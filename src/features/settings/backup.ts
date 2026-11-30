@@ -81,7 +81,7 @@ export async function importAll(rawData: unknown): Promise<void> {
   // program on top of the imported one — two plans, both flagged active.
   // Importing plans is proof enough that this database is already set up.
   if ((tables.plans?.length ?? 0) > 0) {
-    await db.settings.update('singleton', { seeded: true });
+    await db.settings.update('singleton', { seeded: true, showWelcome: false });
   }
 }
 

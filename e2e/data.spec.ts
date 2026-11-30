@@ -411,6 +411,6 @@ test('importing a backup without a settings table does not duplicate the program
   await page.reload();
 
   await page.goto('/#/plan');
-  await expect(page.getByRole('heading', { name: 'עוצמה Upper/Lower' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^עוצמה Upper\/Lower/ })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'תכנית לדוגמה · Upper/Lower' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^תכנית לדוגמה · Upper\/Lower/ })).toHaveCount(1);
 });

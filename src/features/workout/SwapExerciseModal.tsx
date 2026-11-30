@@ -78,7 +78,7 @@ export function SwapExerciseModal({
             targetRepsMin: c.repsMin,
             targetRepsMax: c.repsMax,
             defaultRestSec: target.defaultRestSec,
-            barWeight: 0,
+            barWeight: c.barWeight ?? 0,
             isMachine: !!c.isMachine,
             muscles: c.muscles,
           },

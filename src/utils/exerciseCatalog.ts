@@ -141,95 +141,172 @@ export function similarity(
 }
 
 // ============================================================================
-// Built-in catalog — suggestions for exercises the user does not have yet.
+// Built-in catalog — suggestions for exercises the user does not have yet, and
+// the vocabulary of the onboarding plan builder. Hebrew name + English name.
 // ============================================================================
 
 export interface CatalogExercise {
+  /** Hebrew name, the one stored on the exercise row. */
   name: string;
+  /** English name: shown under the Hebrew one and matched by search. */
+  nameEn: string;
   muscles: MuscleTag[];
   isMachine?: boolean;
+  /** Bar weight in kg for the plate calculator (Olympic bar 20, EZ bar ~10). */
+  barWeight?: number;
   repsMin: number;
   repsMax: number;
 }
 
+type Opt = { machine?: boolean; bar?: number };
+
 const C = (
   name: string,
+  nameEn: string,
   muscles: MuscleTag[],
   repsMin: number,
   repsMax: number,
-  isMachine = false,
-): CatalogExercise => ({ name, muscles, repsMin, repsMax, ...(isMachine ? { isMachine } : {}) });
+  opt: Opt | boolean = {},
+): CatalogExercise => {
+  const o: Opt = typeof opt === 'boolean' ? { machine: opt } : opt;
+  return {
+    name,
+    nameEn,
+    muscles,
+    repsMin,
+    repsMax,
+    ...(o.machine ? { isMachine: true } : {}),
+    ...(o.bar ? { barWeight: o.bar } : {}),
+  };
+};
+
+const M = true; // machine / cable stack
+const BAR = { bar: 20 };
+const EZ = { bar: 10 };
 
 export const EXERCISE_CATALOG: CatalogExercise[] = [
   // Chest
-  C('לחיצת חזה במוט', ['chest', 'frontDelts', 'triceps'], 4, 8),
-  C('לחיצת חזה בשיפוע חיובי במוט', ['chest', 'frontDelts', 'triceps'], 6, 10),
-  C('לחיצת חזה דמבלים', ['chest', 'frontDelts', 'triceps'], 6, 10),
-  C('לחיצת חזה בשיפוע דמבל', ['chest', 'frontDelts', 'triceps'], 6, 10),
-  C('לחיצת חזה במכונה', ['chest', 'frontDelts', 'triceps'], 8, 12, true),
-  C('לחיצת חזה בסמית׳', ['chest', 'frontDelts', 'triceps'], 6, 10, true),
-  C('פרפר במכונה', ['chest', 'frontDelts'], 10, 15, true),
-  C('קרוסאובר בכבלים', ['chest', 'frontDelts'], 10, 15),
-  C('מקבילים', ['chest', 'triceps', 'frontDelts'], 6, 12),
-  C('שכיבות סמיכה', ['chest', 'triceps', 'frontDelts'], 10, 20),
+  C('לחיצת חזה במוט', 'Barbell Bench Press', ['chest', 'frontDelts', 'triceps'], 4, 8, BAR),
+  C('לחיצת חזה בשיפוע חיובי במוט', 'Incline Barbell Bench Press', ['chest', 'frontDelts', 'triceps'], 6, 10, BAR),
+  C('לחיצת חזה בשיפוע שלילי במוט', 'Decline Barbell Bench Press', ['chest', 'triceps', 'frontDelts'], 6, 10, BAR),
+  C('לחיצת חזה דמבלים', 'Dumbbell Bench Press', ['chest', 'frontDelts', 'triceps'], 6, 10),
+  C('לחיצת חזה בשיפוע דמבל', 'Incline Dumbbell Press', ['chest', 'frontDelts', 'triceps'], 6, 10),
+  C('לחיצת חזה במכונה', 'Machine Chest Press', ['chest', 'frontDelts', 'triceps'], 8, 12, M),
+  C('לחיצת חזה בשיפוע במכונה', 'Incline Machine Press', ['chest', 'frontDelts', 'triceps'], 8, 12, M),
+  C('לחיצת חזה בסמית׳', 'Smith Machine Bench Press', ['chest', 'frontDelts', 'triceps'], 6, 10, M),
+  C('פרפר במכונה', 'Pec Deck Fly', ['chest', 'frontDelts'], 10, 15, M),
+  C('פרפר דמבלים', 'Dumbbell Fly', ['chest', 'frontDelts'], 10, 15),
+  C('קרוסאובר בכבלים', 'Cable Crossover', ['chest', 'frontDelts'], 10, 15),
+  C('קרוסאובר מלמטה למעלה', 'Low-to-High Cable Fly', ['chest', 'frontDelts'], 10, 15),
+  C('לחיצת פלטה', 'Plate Squeeze Press', ['chest', 'triceps'], 10, 15),
+  C('מקבילים', 'Dips', ['chest', 'triceps', 'frontDelts'], 6, 12),
+  C('שכיבות סמיכה', 'Push-up', ['chest', 'triceps', 'frontDelts'], 10, 20),
   // Shoulders
-  C('לחיצת כתפיים במוט', ['frontDelts', 'sideDelts', 'triceps'], 4, 8),
-  C('לחיצת כתפיים דמבלים', ['frontDelts', 'sideDelts', 'triceps'], 6, 10),
-  C('לחיצת כתפיים במכונה', ['frontDelts', 'sideDelts', 'triceps'], 8, 12, true),
-  C('הנפה לצד דמבלים', ['sideDelts'], 10, 15),
-  C('הנפה לצד בכבל', ['sideDelts'], 10, 15),
-  C('הנפה לצד במכונה', ['sideDelts'], 10, 15, true),
-  C('פייס פול בכבל', ['rearDelts', 'upperBack'], 12, 15),
-  C('פרפר הפוך במכונה', ['rearDelts', 'upperBack'], 10, 15, true),
+  C('לחיצת כתפיים במוט', 'Overhead Press', ['frontDelts', 'sideDelts', 'triceps'], 4, 8, BAR),
+  C('לחיצת כתפיים דמבלים', 'Dumbbell Shoulder Press', ['frontDelts', 'sideDelts', 'triceps'], 6, 10),
+  C('לחיצת כתפיים במכונה', 'Machine Shoulder Press', ['frontDelts', 'sideDelts', 'triceps'], 8, 12, M),
+  C('לחיצת ארנולד', 'Arnold Press', ['frontDelts', 'sideDelts', 'triceps'], 8, 12),
+  C('הנפה לצד דמבלים', 'Dumbbell Lateral Raise', ['sideDelts'], 10, 15),
+  C('הנפה לצד בשיפוע דמבל', 'Incline Dumbbell Lateral Raise', ['sideDelts'], 10, 15),
+  C('הנפה לצד בכבל', 'Cable Lateral Raise', ['sideDelts'], 10, 15),
+  C('הנפה לצד במכונה', 'Machine Lateral Raise', ['sideDelts'], 10, 15, M),
+  C('חתירה אנכית', 'Upright Row', ['sideDelts', 'upperBack'], 10, 12),
+  C('הנפה קדימה דמבלים', 'Dumbbell Front Raise', ['frontDelts'], 10, 15),
+  C('הנפה קדימה עם פלטה', 'Plate Front Raise', ['frontDelts'], 10, 15),
+  C('פייס פול בכבל', 'Face Pull', ['rearDelts', 'upperBack'], 12, 15),
+  C('פרפר הפוך במכונה', 'Reverse Pec Deck', ['rearDelts', 'upperBack'], 10, 15, M),
+  C('פרפר הפוך דמבלים', 'Rear Delt Dumbbell Fly', ['rearDelts', 'upperBack'], 12, 15),
+  C('שראגים דמבלים', 'Dumbbell Shrug', ['upperBack'], 10, 15),
   // Triceps
-  C('פשיטת מרפקים בכבל (פושדאון)', ['triceps'], 8, 12),
-  C('פשיטת מרפקים מעל הראש בכבל', ['triceps'], 8, 12),
-  C('לחיצה צרפתית', ['triceps'], 8, 12),
-  C('לחיצת חזה באחיזה צרה', ['triceps', 'chest'], 6, 10),
-  C('מקבילים במכונה', ['triceps', 'chest'], 8, 12, true),
+  C('פשיטת מרפקים בכבל (פושדאון)', 'Triceps Pushdown', ['triceps'], 8, 12),
+  C('פשיטת מרפקים בחבל', 'Rope Pushdown', ['triceps'], 10, 15),
+  C('פשיטת מרפקים מעל הראש בכבל', 'Overhead Cable Triceps Extension', ['triceps'], 8, 12),
+  C('פשיטת מרפקים מעל הראש דמבל', 'Overhead Dumbbell Triceps Extension', ['triceps'], 8, 12),
+  C('לחיצה צרפתית', 'Skull Crusher', ['triceps'], 8, 12, EZ),
+  C('קיקבק יד אחורית', 'Triceps Kickback', ['triceps'], 10, 15),
+  C('לחיצת חזה באחיזה צרה', 'Close-Grip Bench Press', ['triceps', 'chest'], 6, 10, BAR),
+  C('מקבילים במכונה', 'Machine Dips', ['triceps', 'chest'], 8, 12, M),
+  C('מקבילים על ספסל', 'Bench Dips', ['triceps', 'chest'], 10, 15),
   // Back
-  C('מתח', ['lats', 'biceps'], 4, 10),
-  C('פולי עליון אחיזה רחבה', ['lats', 'biceps'], 8, 12, true),
-  C('פולי עליון אחיזה צרה', ['lats', 'biceps'], 8, 12, true),
-  C('פולאובר בכבל ידיים ישרות', ['lats'], 10, 15),
-  C('חתירה במוט', ['upperBack', 'lats', 'biceps'], 6, 10),
-  C('חתירה בדמבל יד אחת', ['upperBack', 'lats', 'biceps'], 8, 12),
-  C('חתירה בכבל בישיבה', ['upperBack', 'lats', 'biceps'], 8, 12),
-  C('חתירה במכונה', ['upperBack', 'lats', 'biceps'], 8, 12, true),
-  C('חתירת T-bar', ['upperBack', 'lats', 'biceps'], 6, 10),
-  C('חתירה בשכיבה על ספסל משופע', ['upperBack', 'lats', 'biceps'], 8, 12),
+  C('מתח', 'Pull-up', ['lats', 'biceps'], 4, 10),
+  C('מתח באחיזה הפוכה', 'Chin-up', ['lats', 'biceps'], 4, 10),
+  C('מתח בעזרת מכונה', 'Assisted Pull-up', ['lats', 'biceps'], 6, 12, M),
+  C('פולי עליון אחיזה רחבה', 'Wide-Grip Lat Pulldown', ['lats', 'biceps'], 8, 12, M),
+  C('פולי עליון אחיזה צרה', 'Close-Grip Lat Pulldown', ['lats', 'biceps'], 8, 12, M),
+  C('פולאובר בכבל ידיים ישרות', 'Straight-Arm Pulldown', ['lats'], 10, 15),
+  C('חתירה במוט', 'Barbell Row', ['upperBack', 'lats', 'biceps'], 6, 10, BAR),
+  C('חתירה בדמבל יד אחת', 'One-Arm Dumbbell Row', ['upperBack', 'lats', 'biceps'], 8, 12),
+  C('חתירה בכבל בישיבה', 'Seated Cable Row', ['upperBack', 'lats', 'biceps'], 8, 12),
+  C('חתירה במכונה', 'Machine Row', ['upperBack', 'lats', 'biceps'], 8, 12, M),
+  C('חתירה במכונה עם תמיכת חזה', 'Chest-Supported Machine Row', ['upperBack', 'lats', 'biceps'], 8, 12, M),
+  C('חתירת T-bar', 'T-Bar Row', ['upperBack', 'lats', 'biceps'], 6, 10),
+  C('חתירה בשכיבה על ספסל משופע', 'Incline Dumbbell Row', ['upperBack', 'lats', 'biceps'], 8, 12),
+  C('דדליפט', 'Deadlift', ['hamstrings', 'glutes', 'lowerBack', 'upperBack'], 3, 6, BAR),
+  C('דדליפט סומו', 'Sumo Deadlift', ['glutes', 'hamstrings', 'adductors', 'lowerBack'], 3, 6, BAR),
+  C('דדליפט במוט משושה', 'Trap Bar Deadlift', ['quads', 'glutes', 'hamstrings', 'lowerBack'], 4, 8, BAR),
   // Biceps / forearms
-  C('כפיפת מרפקים במוט', ['biceps'], 6, 10),
-  C('כפיפת מרפקים דמבלים', ['biceps'], 8, 12),
-  C('כפיפת מרפקים בכבל', ['biceps'], 10, 15),
-  C('כפיפת מרפקים על ספסל כומר', ['biceps'], 8, 12),
-  C('פטישים דמבלים', ['biceps', 'forearms'], 8, 12),
-  C('כפיפת מרפקים בשיפוע דמבלים', ['biceps'], 8, 12),
+  C('כפיפת מרפקים במוט', 'Barbell Curl', ['biceps'], 6, 10, BAR),
+  C('כפיפת מרפקים במוט W', 'EZ-Bar Curl', ['biceps'], 8, 12, EZ),
+  C('כפיפת מרפקים דמבלים', 'Dumbbell Curl', ['biceps'], 8, 12),
+  C('כפיפת מרפקים בכבל', 'Cable Curl', ['biceps'], 10, 15),
+  C('כפיפת מרפקים במכונה', 'Machine Biceps Curl', ['biceps'], 8, 12, M),
+  C('כפיפת מרפקים על ספסל כומר', 'Preacher Curl', ['biceps'], 8, 12),
+  C('כפיפת מרפקים בשיפוע דמבלים', 'Incline Dumbbell Curl', ['biceps'], 8, 12),
+  C('כפיפת ריכוז', 'Concentration Curl', ['biceps'], 10, 12),
+  C('פטישים דמבלים', 'Hammer Curl', ['biceps', 'forearms'], 8, 12),
+  C('פטישים בחבל', 'Rope Hammer Curl', ['biceps', 'forearms'], 10, 15),
+  C('כפיפת מרפקים אחיזה הפוכה', 'Reverse Curl', ['forearms', 'biceps'], 10, 15, EZ),
+  C('כפיפת שורש כף יד', 'Wrist Curl', ['forearms'], 12, 20),
   // Quads
-  C('סקוואט במוט', ['quads', 'glutes'], 4, 8),
-  C('סקוואט קדמי', ['quads', 'glutes'], 4, 8),
-  C('האק סקוואט במכונה', ['quads', 'glutes'], 6, 10, true),
-  C('לחיצת רגליים', ['quads', 'glutes'], 8, 12, true),
-  C('סקוואט בולגרי', ['quads', 'glutes'], 8, 12),
-  C('לאנג׳ים עם דמבלים', ['quads', 'glutes'], 8, 12),
-  C('פשיטת ברכיים במכונה', ['quads'], 10, 15, true),
+  C('סקוואט במוט', 'Barbell Back Squat', ['quads', 'glutes'], 4, 8, BAR),
+  C('סקוואט קדמי', 'Front Squat', ['quads', 'glutes'], 4, 8, BAR),
+  C('סקוואט גביע', 'Goblet Squat', ['quads', 'glutes'], 8, 12),
+  C('סקוואט בסמית׳', 'Smith Machine Squat', ['quads', 'glutes'], 6, 10, M),
+  C('האק סקוואט במכונה', 'Hack Squat', ['quads', 'glutes'], 6, 10, M),
+  C('לחיצת רגליים', 'Leg Press', ['quads', 'glutes'], 8, 12, M),
+  C('סקוואט בולגרי', 'Bulgarian Split Squat', ['quads', 'glutes'], 8, 12),
+  C('לאנג׳ים עם דמבלים', 'Dumbbell Lunge', ['quads', 'glutes'], 8, 12),
+  C('לאנג׳ים בהליכה', 'Walking Lunge', ['quads', 'glutes'], 10, 14),
+  C('עליה לספסל', 'Step-up', ['quads', 'glutes'], 8, 12),
+  C('פשיטת ברכיים במכונה', 'Leg Extension', ['quads'], 10, 15, M),
   // Hamstrings / glutes
-  C('דדליפט רומני (RDL)', ['hamstrings', 'glutes', 'lowerBack'], 6, 10),
-  C('כפיפת ברכיים בשכיבה במכונה', ['hamstrings'], 8, 12, true),
-  C('כפיפת ברכיים בישיבה במכונה', ['hamstrings'], 8, 12, true),
-  C('היפ ת׳ראסט', ['glutes', 'hamstrings'], 8, 12),
-  C('גב תחתון אקסטנשן', ['lowerBack', 'glutes', 'hamstrings'], 10, 15),
-  C('מכונת מקרבים', ['adductors'], 10, 15, true),
+  C('דדליפט רומני (RDL)', 'Romanian Deadlift', ['hamstrings', 'glutes', 'lowerBack'], 6, 10, BAR),
+  C('דדליפט רומני דמבלים', 'Dumbbell Romanian Deadlift', ['hamstrings', 'glutes', 'lowerBack'], 8, 12),
+  C('גוד מורנינג', 'Good Morning', ['hamstrings', 'glutes', 'lowerBack'], 8, 10, BAR),
+  C('כפיפת ברכיים בשכיבה במכונה', 'Lying Leg Curl', ['hamstrings'], 8, 12, M),
+  C('כפיפת ברכיים בישיבה במכונה', 'Seated Leg Curl', ['hamstrings'], 8, 12, M),
+  C('כפיפת ברכיים בעמידה בכבל', 'Standing Cable Leg Curl', ['hamstrings'], 10, 12),
+  C('נורדיק', 'Nordic Curl', ['hamstrings'], 4, 8),
+  C('היפ ת׳ראסט', 'Barbell Hip Thrust', ['glutes', 'hamstrings'], 8, 12, BAR),
+  C('היפ ת׳ראסט במכונה', 'Machine Hip Thrust', ['glutes', 'hamstrings'], 8, 12, M),
+  C('היפ ת׳ראסט רגל אחת', 'Single-Leg Hip Thrust', ['glutes', 'hamstrings'], 8, 12),
+  C('גשר ישבן', 'Glute Bridge', ['glutes', 'hamstrings'], 10, 15),
+  C('קיקבק ישבן בכבל', 'Cable Glute Kickback', ['glutes'], 10, 15),
+  C('מכונת מרחיקים', 'Hip Abduction Machine', ['glutes'], 12, 20, M),
+  C('גב תחתון אקסטנשן', 'Back Extension', ['lowerBack', 'glutes', 'hamstrings'], 10, 15),
+  C('מכונת מקרבים', 'Hip Adduction Machine', ['adductors'], 10, 15, M),
   // Calves
-  C('שוקיים בעמידה במכונה', ['calves'], 10, 15, true),
-  C('שוקיים בישיבה במכונה', ['calves'], 12, 15, true),
-  C('שוקיים בלחיצת רגליים', ['calves'], 12, 15, true),
+  C('שוקיים בעמידה במכונה', 'Standing Calf Raise', ['calves'], 10, 15, M),
+  C('שוקיים בישיבה במכונה', 'Seated Calf Raise', ['calves'], 12, 15, M),
+  C('שוקיים בלחיצת רגליים', 'Leg Press Calf Raise', ['calves'], 12, 15, M),
+  C('שוקיים בעמידה עם דמבל', 'Dumbbell Calf Raise', ['calves'], 12, 15),
   // Abs
-  C('כפיפות בטן בכבל', ['abs'], 10, 15),
-  C('הנפות רגליים בתלייה', ['abs'], 8, 15),
-  C('בטן במכונה', ['abs'], 10, 15, true),
-  C('גלגלת בטן', ['abs'], 8, 15),
+  C('כפיפות בטן בכבל', 'Cable Crunch', ['abs'], 10, 15),
+  C('כפיפות בטן', 'Crunch', ['abs'], 15, 25),
+  C('הנפות רגליים בתלייה', 'Hanging Leg Raise', ['abs'], 8, 15),
+  C('הנפות ברכיים בתלייה', 'Hanging Knee Raise', ['abs'], 10, 15),
+  C('בטן במכונה', 'Machine Crunch', ['abs'], 10, 15, M),
+  C('גלגלת בטן', 'Ab Wheel Rollout', ['abs'], 8, 15),
+  C('פנגווין (נגיעות בעקבים)', 'Heel Taps', ['abs'], 15, 25),
+  C('אולרים', 'V-up', ['abs'], 10, 15),
+  C('טוויסט רוסי', 'Russian Twist', ['abs'], 12, 20),
+  C('פאלוף פרס', 'Pallof Press', ['abs'], 10, 15),
 ];
+
+/** Catalog entry by Hebrew name (exact). */
+export function catalogEntry(name: string): CatalogExercise | undefined {
+  return EXERCISE_CATALOG.find((c) => c.name === name);
+}
 
 /** Name comparison that ignores case, punctuation and geresh variants. */
 export function sameExerciseName(a: string, b: string): boolean {

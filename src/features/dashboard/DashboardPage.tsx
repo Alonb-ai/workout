@@ -145,7 +145,7 @@ export function DashboardPage() {
       {/* First run of the iOS app: its storage is separate from the home-screen
           web app's, so the history has to be carried over by file. Disappears
           as soon as there is one saved session. */}
-      {isNativeApp() && completedSessions && completedSessions.length === 0 && (
+      {isNativeApp() && !settings.onboarded && completedSessions && completedSessions.length === 0 && (
         <Link
           to="/settings"
           className="card relative mb-5 block overflow-hidden p-3 ps-4 bg-accent/[0.06]"

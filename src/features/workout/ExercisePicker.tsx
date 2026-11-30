@@ -155,8 +155,8 @@ export function ExercisePicker({
     const owned = (rows ?? []).map((r) => r.exercise.name);
     const fresh = EXERCISE_CATALOG.filter(
       (c) =>
-        !owned.some((n) => sameExerciseName(n, c.name)) &&
-        matches(c.name, c.muscles.map((m) => MUSCLE_LABEL[m]).join(' ')),
+        !owned.some((n) => sameExerciseName(n, c.name) || sameExerciseName(n, c.nameEn)) &&
+        matches(c.name, `${c.nameEn} ${c.muscles.map((m) => MUSCLE_LABEL[m]).join(' ')}`),
     );
     let catalogRows: CatalogExercise[] = [];
     if (reference) {
@@ -310,10 +310,10 @@ function CatalogRow({ entry, onPick }: { entry: CatalogExercise; onPick: () => v
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{entry.name}</p>
           <p className="text-2xs text-fg-dim truncate">
-            חדש · {entry.muscles.slice(0, 2).map((m) => MUSCLE_LABEL[m]).join(', ')}
+            <bdi dir="ltr">{entry.nameEn}</bdi> · {entry.muscles.slice(0, 2).map((m) => MUSCLE_LABEL[m]).join(', ')}
           </p>
         </div>
-        <span className="num text-2xs text-fg-muted shrink-0">
+        <span className="num text-2xs text-fg-muted shrink-0" dir="ltr">
           {entry.repsMin}-{entry.repsMax}
         </span>
       </button>

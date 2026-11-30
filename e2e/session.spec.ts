@@ -241,7 +241,7 @@ test('a lift can be pulled in from another workout and a brand-new one invented'
   // Borrow a lift that lives in Upper B.
   await page.getByRole('button', { name: 'הוסף תרגיל לאימון' }).click();
   await page.getByPlaceholder('חיפוש לפי שם או קבוצת שריר…').fill('Cable Row');
-  await page.getByRole('button', { name: /Cable Row/ }).click();
+  await page.getByRole('button', { name: /^Cable Row/ }).click();
   await expect(page.getByRole('heading', { name: 'Cable Row' })).toBeVisible();
   await expect(page.getByText('0 / 24 סטים')).toBeVisible(); // 21 + 3
 

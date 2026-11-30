@@ -18,6 +18,17 @@ export default defineConfig({
     locale: 'he-IL',
     timezoneId: 'Asia/Jerusalem',
     trace: 'retain-on-failure',
+    // Every spec starts from the seeded sample plan; the first-run onboarding
+    // has its own spec (onboarding.spec.ts), which clears this flag.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:5173',
+          localStorage: [{ name: 'irontrack.e2e.skipOnboarding', value: '1' }],
+        },
+      ],
+    },
   },
   webServer: {
     command: 'npm run dev',

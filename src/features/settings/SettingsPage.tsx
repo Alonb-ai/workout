@@ -19,6 +19,7 @@ import { exportAll, importAll, summarizeBackup, wipeAll } from './backup';
 import { useNotificationPermission, useRequestNotificationPermission } from '@/hooks/useNotifications';
 import { seedIfNeeded } from '@/db/seed';
 import { isNativeApp } from '@/native/platform';
+import { Link } from 'react-router-dom';
 import { shareTextFile } from '@/native/files';
 
 /**
@@ -413,9 +414,15 @@ export function SettingsPage() {
         </p>
       </Section>
 
+      <Section title="עזרה">
+        <Link to="/tour" className="btn-ghost w-full">
+          סיור באפליקציה
+        </Link>
+      </Section>
+
       <Section title="גיבוי ונתונים">
         <div id="backup" className="card p-3 space-y-2">
-          {native && (
+          {native && !settings.onboarded && (
             <div className="field p-3 text-2xs leading-relaxed text-fg-muted">
               <p className="font-semibold text-fg">עוברים מהאפליקציה הישנה (מסך הבית)?</p>
               <ol className="list-decimal space-y-1 pr-4 mt-1">

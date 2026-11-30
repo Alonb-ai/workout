@@ -62,7 +62,7 @@ async function table<T>(page: Page, store: string): Promise<T[]> {
 
 async function openPlan(page: Page) {
   await page.goto('/#/plan');
-  await expect(page.getByRole('heading', { name: 'עוצמה Upper/Lower' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'תכנית לדוגמה · Upper/Lower' })).toBeVisible();
 }
 
 /** Expand a workout card to reveal its muscle groups / exercises. */
@@ -86,12 +86,12 @@ test('a new plan is empty, and the header, card and workout list never disagree'
   await expect(page.getByText('אין אימונים')).toBeVisible();
   // …and it is not active: the seeded program still is.
   await expect(planCard(page).getByRole('button', { name: 'הגדר כפעילה' })).toBeVisible();
-  await expect(planPill(page, 'עוצמה Upper/Lower')).toContainText('פעילה');
+  await expect(planPill(page, 'תכנית לדוגמה · Upper/Lower')).toContainText('פעילה');
 
   // Switching back must move all three together, not just the header.
-  await planPill(page, 'עוצמה Upper/Lower').click();
-  await expect(page.getByRole('heading', { name: 'עוצמה Upper/Lower' })).toBeVisible();
-  await expect(planCard(page)).toContainText('תכנית כוח 4–6 חזרות');
+  await planPill(page, 'תכנית לדוגמה · Upper/Lower').click();
+  await expect(page.getByRole('heading', { name: 'תכנית לדוגמה · Upper/Lower' })).toBeVisible();
+  await expect(planCard(page)).toContainText('תכנית כוח לדוגמה');
   await expect(planCard(page).getByRole('button', { name: 'הגדר כפעילה' })).toBeHidden();
   await expect(workoutCard(page, 'Upper A')).toBeVisible();
   await expect(page.getByText('אין אימונים')).toBeHidden();
@@ -141,7 +141,7 @@ test('duplicating a plan produces an independent deep copy', async ({ page }) =>
   await planCard(page).getByLabel('שכפל').click();
   await expect(planPill(page, /עותק/)).toBeVisible();
   // Duplicating must not steal the "active" flag from the plan he is training on.
-  await expect(planPill(page, 'עוצמה Upper/Lower·')).toContainText('פעילה');
+  await expect(planPill(page, 'תכנית לדוגמה · Upper/Lower·')).toContainText('פעילה');
 
   await planPill(page, /עותק/).click();
   await expect(page.getByRole('heading', { name: /— עותק$/ })).toBeVisible();
@@ -156,7 +156,7 @@ test('duplicating a plan produces an independent deep copy', async ({ page }) =>
   await saveModal(page).click();
   await expect(exerciseRow(page, 'Upper A', 'לחיצת חזה — גרסת העותק')).toBeVisible();
 
-  await planPill(page, 'עוצמה Upper/Lower·').click();
+  await planPill(page, 'תכנית לדוגמה · Upper/Lower·').click();
   await expandWorkout(page, 'UA', 'Upper A');
   await expect(exerciseRow(page, 'Upper A', 'Barbell Bench Press')).toBeVisible();
   await expect(workoutCard(page, 'Upper A')).not.toContainText('גרסת העותק');
@@ -478,7 +478,7 @@ test('a typed-but-unticked draft survives deleting its workout', async ({ page }
 test('deleting the active plan promotes another one', async ({ page }) => {
   await openPlan(page);
   await addPlanBtn(page).click();
-  await planPill(page, 'עוצמה').click();
+  await planPill(page, 'תכנית לדוגמה').click();
   await planCard(page).getByLabel('מחק תכנית').click();
   await confirmDelete(page).click();
 
