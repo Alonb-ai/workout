@@ -38,7 +38,7 @@ src/
 ├── hooks/                   # useSettings (Dexie-backed), useTick, useNotifications
 ├── db/
 │   ├── db.ts                # Dexie schema (versioned). Edit-then-bump.
-│   ├── seed.ts              # First-run seed (the user's "עוצמה Upper/Lower" program)
+│   ├── seed.ts              # First-run sample plan (replaced by onboarding)
 │   └── queries.ts           # Read-only helpers (exercise history, recent sessions, etc.)
 ├── store/                   # Zustand: toast, timer, transient workout-session UI
 ├── utils/                   # Pure functions: scoring, progression, plate math, stall detection, dates, cn
@@ -225,8 +225,27 @@ Covered by `src/utils/progression.test.ts` and the E2E specs; run both after tou
 - **Suggestions** (`src/utils/exerciseCatalog.ts`): muscles are guessed from the name +
   group label (Hebrew & English regex rules; `\b` is ASCII-only, so Hebrew is bounded
   with `(^|\s)…($|\s)`), overridable per exercise (`muscles`, chips in the plan edit
-  modal). `rankSimilar` scores same primary muscle highest. `EXERCISE_CATALOG` holds ~60
+  modal). `rankSimilar` scores same primary muscle highest. `EXERCISE_CATALOG` holds ~107
   Hebrew exercises offered when the user has no good match.
+
+## First run: onboarding for a new trainee
+
+A fresh database is still seeded with a generic sample plan (`db/seed.ts`, no
+starting weights) and `settings.showWelcome = true`. `OnboardingGate`
+(`features/onboarding/Onboarding.tsx`) then covers the app full-screen: pick one of
+the `PRESETS` (`features/onboarding/templates.ts`, every name from
+`EXERCISE_CATALOG`) or start blank → edit in the builder → `installPlan` replaces
+the sample (refuses once any session/log/draft exists) → 6-slide tour →
+`finishOnboarding` sets `showWelcome: false, onboarded: true`.
+- Existing installs never have `showWelcome`, so they never see it. Importing a
+  backup clears it. `/settings` stays reachable during onboarding (restore).
+- `/tour` replays the tour (Settings → עזרה).
+- E2E skips onboarding through the `irontrack.e2e.skipOnboarding` localStorage flag
+  set by `storageState` in `playwright.config.ts` (a test hook, not app data);
+  `e2e/onboarding.spec.ts` clears it.
+- Catalog entries carry `nameEn` (shown + searchable) and `barWeight` for barbells.
+  Muscle groups of a built plan come from each exercise's primary muscle
+  (`groupByMuscle`).
 
 ## Notes, warm-up, drop sets, supersets
 

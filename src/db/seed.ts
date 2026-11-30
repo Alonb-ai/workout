@@ -9,8 +9,10 @@ import type {
 } from '@/types';
 
 /**
- * Seed the database with the user's program: "עוצמה Upper/Lower".
- * Heavy 4–6 rep range; rest 2–3 min; net weights everywhere.
+ * First-run sample program (a generic 4-day Upper/Lower). Nothing in it is any
+ * one person's data: no starting weights, no history. A new user sees a welcome
+ * card (`showWelcome`) offering to keep it, start from an empty plan, or restore
+ * a backup. Existing databases are already `seeded` and never run this again.
  */
 
 interface ExerciseSeed {
@@ -74,7 +76,7 @@ const PROGRAM: WorkoutSeed[] = [
       {
         name: 'ארבע-ראשי',
         exercises: [
-          { name: 'Leg Press', sets: 5, repsMin: 4, repsMax: 6, restSec: 180, isMachine: true, seedWeight: 80 },
+          { name: 'Leg Press', sets: 5, repsMin: 4, repsMax: 6, restSec: 180, isMachine: true },
           { name: 'Leg Extension Machine', sets: 3, repsMin: 8, repsMax: 10, restSec: 90, isMachine: true },
         ],
       },
@@ -208,8 +210,8 @@ export async function seedIfNeeded(): Promise<void> {
 
       const plan: Plan = {
         id: newId(),
-        name: 'עוצמה Upper/Lower',
-        description: 'תכנית כוח 4–6 חזרות, מנוחה 2–3 דקות.',
+        name: 'תכנית לדוגמה · Upper/Lower',
+        description: 'תכנית כוח לדוגמה, 4 ימים. אפשר לערוך אותה או להתחיל מתכנית ריקה.',
         isActive: true,
         order: 0,
         createdAt: t,
@@ -263,7 +265,14 @@ export async function seedIfNeeded(): Promise<void> {
         }
       }
 
-      const merged: AppSettings = { ...DEFAULT_SETTINGS, ...(settings ?? {}), seeded: true };
+      const merged: AppSettings = {
+        ...DEFAULT_SETTINGS,
+        ...(settings ?? {}),
+        seeded: true,
+        // Only a database seeded right now is new; one that predates this
+        // field never gets the welcome card.
+        showWelcome: true,
+      };
       await db.settings.put(merged);
     },
   );

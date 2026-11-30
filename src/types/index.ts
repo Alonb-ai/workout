@@ -308,6 +308,12 @@ export interface AppSettings {
   dismissedStalls: Record<ID, ID>;
   /** Onboarding/seed flag. */
   seeded: boolean;
+  /** First-run welcome card on the dashboard. Set only when the sample plan is
+   *  seeded into an empty database; unset (existing installs) = hidden. */
+  showWelcome?: boolean;
+  /** Set when this database was set up through onboarding (a new trainee, not a
+   *  move from the old home-screen web app), so migration hints stay hidden. */
+  onboarded?: boolean;
   /** Schema version (mirrors Dexie schema version for reference). */
   schemaVersion: number;
   // ----- Web Push (background notifications via the CF Worker) -----

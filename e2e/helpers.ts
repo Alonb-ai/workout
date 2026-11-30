@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Shared E2E vocabulary. Every test gets a fresh browser context, so IndexedDB
- * starts empty and the app re-seeds the "עוצמה Upper/Lower" program on first paint.
+ * starts empty and the app re-seeds the "תכנית לדוגמה · Upper/Lower" program on first paint.
  *
  * Controls are found by their Hebrew accessible names — the same strings a
  * VoiceOver user hears. If a selector here stops matching, that is usually a

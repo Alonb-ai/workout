@@ -97,7 +97,7 @@ export function AddExerciseModal({
         targetRepsMin: c.repsMin,
         targetRepsMax: c.repsMax,
         defaultRestSec: 120,
-        barWeight: 0,
+        barWeight: c.barWeight ?? 0,
         isMachine: !!c.isMachine,
         muscles: c.muscles,
       },

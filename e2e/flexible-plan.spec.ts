@@ -21,7 +21,7 @@ const workoutCard = (page: Page, name: string) =>
 
 async function openPlan(page: Page) {
   await page.goto('/#/plan');
-  await expect(page.getByRole('heading', { name: 'עוצמה Upper/Lower' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'תכנית לדוגמה · Upper/Lower' })).toBeVisible();
 }
 
 async function openLibrary(page: Page) {
