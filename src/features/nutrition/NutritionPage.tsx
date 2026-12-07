@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
 import { db } from '@/db/db';
@@ -8,13 +8,22 @@ import { DayNavigator } from '@/components/DayNavigator';
 import { IconCheck, IconEdit, IconList, IconTarget, IconX } from '@/components/Icon';
 import { confirmDialog } from '@/components/Confirm';
 import { useSettings } from '@/hooks/useSettings';
-import { todayISO, formatHebDateFull, formatHebDate } from '@/utils/dates';
+import { formatHebDateFull, formatHebDate } from '@/utils/dates';
+import { useToday } from '@/hooks/useToday';
 import { cn } from '@/utils/cn';
 import { DailyTabs } from './DailyTabs';
 import { MealSheet } from './MealSheet';
 import { MealSlotsSheet } from './MealSlotsSheet';
 import { TargetsSheet } from './TargetsSheet';
-import { dayTotals, mealHasContent, mealRowsForDay, type DayTotals, type MealRow } from './nutrition';
+import {
+  dayTotals,
+  approxText,
+  isEstimated,
+  mealHasContent,
+  mealRowsForDay,
+  type DayTotals,
+  type MealRow,
+} from './nutrition';
 import { mealKey as keyOf, setMealStatus } from './mealStore';
 import type { NutritionTargets } from '@/types';
 
@@ -34,20 +43,16 @@ const STATE_STYLE: Record<MealState, { rule: string; tint: string }> = {
 };
 
 export function NutritionPage() {
-  // A resumed PWA keeps yesterday's `today` unless it is refreshed — a tick
-  // after midnight would otherwise land on the wrong day.
-  const [today, setToday] = useState<string>(todayISO);
+  const today = useToday();
   const [viewDate, setViewDate] = useState<string>(today);
+  // At midnight, follow the new day only if the user was looking at "today";
+  // someone back-filling last Tuesday stays on last Tuesday.
+  const prevToday = useRef(today);
   useEffect(() => {
-    const sync = () => setToday(todayISO());
-    const id = window.setInterval(sync, 30_000);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, []);
-  useEffect(() => setViewDate(today), [today]);
+    const was = prevToday.current;
+    prevToday.current = today;
+    setViewDate((v) => (v === was ? today : v));
+  }, [today]);
   const isToday = viewDate === today;
 
   const slots = useLiveQuery(() => db.mealSlots.toArray(), []);
@@ -175,12 +180,10 @@ function MealRowItem({
   const log = row.log;
   const thumb = log?.photos?.[0]?.dataUrl;
   const n = log?.nutrition;
-  const summary = [
-    typeof n?.kcal === 'number' ? `${n.kcal} קק״ל` : null,
-    typeof n?.proteinG === 'number' ? `${n.proteinG} ג׳ חלבון` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  // "≈" marks a number that is still an AI estimate, same mark as the sheet.
+  const parts: Array<{ v: number; est: boolean; unit: string }> = [];
+  if (typeof n?.kcal === 'number') parts.push({ v: n.kcal, est: isEstimated(n, 'kcal'), unit: 'קק״ל' });
+  if (typeof n?.proteinG === 'number') parts.push({ v: n.proteinG, est: isEstimated(n, 'proteinG'), unit: 'ג׳ חלבון' });
 
   return (
     <li className={cn('relative flex items-center gap-2 px-2.5 py-2 transition-colors duration-150', style.tint)}>
@@ -211,8 +214,16 @@ function MealRowItem({
             {!row.slot && <span className="ms-1.5 text-2xs font-normal text-fg-dim">(הוסרה מהרשימה)</span>}
           </p>
           <p className="truncate text-2xs text-fg-dim">
+            {/* Numbers first: a long description would truncate them away. */}
+            {parts.map((p) => (
+              <span key={p.unit}>
+                <bdi dir="ltr" className="num">
+                  {approxText(p.v, p.est)}
+                </bdi>{' '}
+                {p.unit} ·{' '}
+              </span>
+            ))}
             {log?.description?.trim() || (state === 'skipped' ? 'דילגת' : 'לחצו לפרטים')}
-            {summary && <span className="num"> · {summary}</span>}
           </p>
         </div>
         <IconEdit size={14} className="shrink-0 text-fg-ghost" />
@@ -268,13 +279,31 @@ function TotalsCard({
         </button>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Meter label="קלוריות" value={totals.kcal} target={targets.kcal} unit="קק״ל" />
-        <Meter label="חלבון" value={totals.proteinG} target={targets.proteinG} unit="ג׳" />
+        <Meter label="קלוריות" value={totals.kcal} target={targets.kcal} unit="קק״ל" estimated={totals.estimated.kcal} />
+        <Meter
+          label="חלבון"
+          value={totals.proteinG}
+          target={targets.proteinG}
+          unit="ג׳"
+          estimated={totals.estimated.proteinG}
+        />
       </div>
       <p className="mt-2.5 text-2xs text-fg-dim">
-        פחמימות <span className="num text-fg-muted">{totals.carbsG}</span> ג׳ · שומן{' '}
-        <span className="num text-fg-muted">{totals.fatG}</span> ג׳
+        פחמימות{' '}
+        <bdi dir="ltr" className="num text-fg-muted">
+          {approxText(totals.carbsG, totals.estimated.carbsG)}
+        </bdi>{' '}
+        ג׳ · שומן{' '}
+        <bdi dir="ltr" className="num text-fg-muted">
+          {approxText(totals.fatG, totals.estimated.fatG)}
+        </bdi>{' '}
+        ג׳
       </p>
+      {anyEstimated(totals) && (
+        <p className="mt-1 text-2xs text-warn" data-testid="totals-estimated">
+          ≈ כולל הערכות AI — מספרים משוערים, לא מדידה
+        </p>
+      )}
       {totals.eatenWithoutValues > 0 && (
         <p className="mt-1 text-2xs text-warn">
           {totals.eatenWithoutValues === 1
@@ -286,14 +315,33 @@ function TotalsCard({
   );
 }
 
-function Meter({ label, value, target, unit }: { label: string; value: number; target?: number; unit: string }) {
+function anyEstimated(t: DayTotals): boolean {
+  return t.estimated.kcal || t.estimated.proteinG || t.estimated.carbsG || t.estimated.fatG;
+}
+
+function Meter({
+  label,
+  value,
+  target,
+  unit,
+  estimated,
+}: {
+  label: string;
+  value: number;
+  target?: number;
+  unit: string;
+  estimated: boolean;
+}) {
   const pct = target ? Math.min(100, Math.round((value / target) * 100)) : 0;
   const over = target !== undefined && value > target * 1.1;
   return (
     <div>
       <p className="text-2xs text-fg-muted">{label}</p>
       <p className="mt-0.5 flex items-baseline gap-1">
-        <span className="num-display text-2xl leading-none">{value}</span>
+        <bdi dir="ltr" className="num-display text-2xl leading-none">
+          {estimated && <span className="text-warn">≈</span>}
+          {value}
+        </bdi>
         {target !== undefined && <span className="num text-sm leading-none text-fg-dim">/ {target}</span>}
         <span className="text-2xs text-fg-dim">{unit}</span>
       </p>

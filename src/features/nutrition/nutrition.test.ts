@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import type { MealLog, MealSlot } from '@/types';
+import type { MealLog, MealSlot, NutritionFieldKey } from '@/types';
 import {
   checkNutritionValue,
   checkTarget,
   dayTotals,
+  isEstimated,
   mealHasContent,
   mealRowsForDay,
   suggestTargets,
@@ -144,6 +145,40 @@ describe('withNutritionField', () => {
     const one = withNutritionField(undefined, 'proteinG', 25);
     expect(one).toEqual({ proteinG: 25, source: 'manual' });
     expect(withNutritionField(one, 'proteinG', '')).toBeUndefined();
+  });
+
+  it('typing one field confirms only that field; the rest stay marked as estimates', () => {
+    const est = { kcal: 500, proteinG: 30, carbsG: 50, fatG: 20, source: 'ai-claude' as const, estimatedFields: ['kcal', 'proteinG', 'carbsG', 'fatG'] as NutritionFieldKey[] };
+    const a = withNutritionField(est, 'proteinG', 35)!;
+    expect(a.source).toBe('ai-claude');
+    expect(a.estimatedFields).toEqual(['kcal', 'carbsG', 'fatG']);
+    expect(isEstimated(a, 'proteinG')).toBe(false);
+    expect(isEstimated(a, 'kcal')).toBe(true);
+    // Clearing an estimated field drops its mark too.
+    const b = withNutritionField(a, 'kcal', '')!;
+    expect(b.estimatedFields).toEqual(['carbsG', 'fatG']);
+    // Typing the last estimated fields makes the record the user's own.
+    const c = withNutritionField(withNutritionField(b, 'carbsG', 40), 'fatG', 15)!;
+    expect(c.source).toBe('manual');
+    expect(c.estimatedFields).toBeUndefined();
+  });
+});
+
+describe('dayTotals estimated flags', () => {
+  it('flags a field only when an eaten meal contributes an estimated number', () => {
+    const s1 = slot('a', 'בוקר', 0);
+    const s2 = slot('b', 'צהריים', 1);
+    const rows = mealRowsForDay(
+      [s1, s2],
+      [
+        log('a', { status: 'eaten', nutrition: { kcal: 300, proteinG: 20, source: 'ai-apple', estimatedFields: ['kcal'] } }),
+        log('b', { status: 'skipped', nutrition: { kcal: 900, proteinG: 50, source: 'ai-apple', estimatedFields: ['kcal', 'proteinG'] } }),
+      ],
+      D,
+    );
+    const t = dayTotals(rows);
+    expect(t.kcal).toBe(300);
+    expect(t.estimated).toEqual({ kcal: true, proteinG: false, carbsG: false, fatG: false });
   });
 });
 

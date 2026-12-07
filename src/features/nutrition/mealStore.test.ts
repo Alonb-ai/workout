@@ -160,3 +160,24 @@ describe('backup', () => {
     expect(await db.mealSlots.count()).toBe(0);
   });
 });
+
+describe('Claude API key never leaves the device in a backup', () => {
+  it('export strips the key; import keeps the device key and ignores one in the file', async () => {
+    await db.settings.update('singleton', { claudeApiKey: 'sk-ant-device' });
+    await ensureMealSlots();
+    const payload = await exportAll();
+    expect(JSON.stringify(payload)).not.toContain('sk-ant-device');
+
+    // A hand-edited file that carries someone else's key.
+    const planted = structuredClone(payload);
+    (planted.tables.settings[0] as Record<string, unknown>).claudeApiKey = 'sk-ant-planted';
+    // importAll needs plans/exercises/sessions arrays to accept the file.
+    planted.tables.plans = planted.tables.plans ?? [];
+    await importAll({ ...planted, tables: { ...planted.tables, plans: [{ id: 'p', name: 'x', isActive: true, order: 0, createdAt: 1, updatedAt: 1 }] } });
+    expect((await db.settings.get('singleton'))?.claudeApiKey).toBe('sk-ant-device');
+
+    await db.settings.update('singleton', { claudeApiKey: undefined });
+    await importAll({ ...planted, tables: { ...planted.tables, plans: [{ id: 'p', name: 'x', isActive: true, order: 0, createdAt: 1, updatedAt: 1 }] } });
+    expect((await db.settings.get('singleton'))?.claudeApiKey).toBeUndefined();
+  });
+});

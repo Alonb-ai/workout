@@ -68,8 +68,8 @@ export async function updateMealLog(
       .where('[slotId+date]')
       .equals([key.slotId, key.date])
       .toArray();
-    // Newest wins if a merge ever left two; the older one is folded away so
-    // the day reads the same as `mealRowsForDay` showed it.
+    // Newest wins if a merge ever left two, matching what `mealRowsForDay`
+    // shows. The older one is left in place, never deleted: it is still data.
     existing.sort((a, b) => b.updatedAt - a.updatedAt);
     const cur: MealLog = existing[0] ?? {
       id: newId(),
