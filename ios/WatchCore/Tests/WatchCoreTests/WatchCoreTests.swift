@@ -70,6 +70,19 @@ final class OverlayTests: XCTestCase {
         XCTAssertEqual(w.exercises[1].sets.count, 2)
     }
 
+    func testUntickOfAMissingSetOrExerciseChangesNothing() {
+        let w = Overlay.apply([ev(1, set: 7, done: false), ev(2, ex: "gone", done: false)], to: workout([ex("a")]))
+        XCTAssertEqual(w.exercises.count, 1)
+        XCTAssertEqual(w.exercises[0].sets.count, 3)
+    }
+
+    func testUntickWithoutRepsKeepsTheNumbers() {
+        let w = Overlay.apply([ev(1, r: 9), ev(2, done: false, w: 0, r: 0)], to: workout([ex("a")]))
+        XCTAssertFalse(w.exercises[0].sets[0].done)
+        XCTAssertEqual(w.exercises[0].sets[0].reps, 9)
+        XCTAssertEqual(w.exercises[0].sets[0].weight, 60)
+    }
+
     func testIgnoresOtherWorkouts() {
         var e = ev(1)
         e.workoutId = "other"

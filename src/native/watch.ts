@@ -143,6 +143,14 @@ function startInboxReader(): void {
       } while (again);
     } catch (err) {
       console.error('Reading the watch inbox failed:', err);
+      // The events are still in the native inbox; try again shortly rather
+      // than wait for the next delivery or resume.
+      if (retryTimer === null) {
+        retryTimer = window.setTimeout(() => {
+          retryTimer = null;
+          void drain();
+        }, RETRY_MS);
+      }
     } finally {
       running = false;
     }

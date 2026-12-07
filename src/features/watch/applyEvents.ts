@@ -102,6 +102,12 @@ export function applyWatchEvents(
 
   for (const ev of sortEvents(events)) {
     let ex = next.find((d) => d.exerciseId === ev.exerciseId);
+    // An untick for a set the draft does not hold has nothing to undo: it must
+    // not bring an exercise back or append empty rows.
+    if (!ev.done && (!ex || ev.setIndex >= ex.sets.length)) {
+      result.applied.push(ev.id);
+      continue;
+    }
     if (!ex) {
       const extra = extras.get(ev.exerciseId);
       ex = extra
@@ -129,7 +135,10 @@ export function applyWatchEvents(
     void _prev;
     const updated: DraftSet = ev.done
       ? { ...rest, weight: ev.weight, reps: ev.reps, completed: true, completedAt: ev.at }
-      : { ...rest, weight: ev.weight, reps: ev.reps, completed: false };
+      : // Unticked with no rep count chosen: leave the row's numbers to the phone.
+        ev.reps > 0
+        ? { ...rest, weight: ev.weight, reps: ev.reps, completed: false }
+        : { ...rest, completed: false };
     const same =
       updated.completed === cur.completed &&
       updated.weight === cur.weight &&

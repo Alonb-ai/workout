@@ -183,6 +183,32 @@ describe('applyWatchEvents', () => {
     expect(r.drafts[0]!.sets[1]).toMatchObject({ isDrop: true, completed: true, weight: 48 });
   });
 
+  it('an untick for a set or exercise the draft lacks changes nothing, but is acked', () => {
+    const r = applyWatchEvents(
+      [exercise('a')],
+      [ev({ setIndex: 7, done: false }), ev({ exerciseId: 'gone', done: false })],
+    );
+    expect(r.changed).toBe(false);
+    expect(r.readded).toEqual([]);
+    expect(r.drafts[0]!.sets).toHaveLength(3);
+    expect(r.applied).toHaveLength(2);
+  });
+
+  it('tick then untick of a re-added exercise in one batch keeps the card, unticked', () => {
+    const r = applyWatchEvents(
+      [],
+      [ev({ exerciseId: 'x', at: 10 }), ev({ exerciseId: 'x', at: 20, done: false })],
+    );
+    expect(r.readded).toEqual(['x']);
+    expect(r.drafts[0]!.sets[0]!.completed).toBe(false);
+  });
+
+  it('an untick without reps leaves the phone row numbers alone', () => {
+    const drafts = [exercise('a', { sets: [set(1, { weight: 60, reps: 9, completed: true, completedAt: 1 })] })];
+    const r = applyWatchEvents(drafts, [ev({ at: 50, done: false, weight: 0, reps: 0 })]);
+    expect(r.drafts[0]!.sets[0]).toMatchObject({ weight: 60, reps: 9, completed: false });
+  });
+
   it('lists missing exercises once each', () => {
     expect(missingExerciseIds([exercise('a')], [ev({ exerciseId: 'b' }), ev({ exerciseId: 'b' }), ev()])).toEqual(['b']);
   });

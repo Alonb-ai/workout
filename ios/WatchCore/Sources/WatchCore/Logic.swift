@@ -13,6 +13,10 @@ public enum Overlay {
             .sorted { $0.at == $1.at ? $0.id < $1.id : $0.at < $1.at }
         for ev in mine {
             var exIndex = w.exercises.firstIndex { $0.id == ev.exerciseId }
+            // Nothing to undo: an untick never brings an exercise back or adds rows.
+            if !ev.done && (exIndex.map { ev.setIndex >= w.exercises[$0].sets.count } ?? true) {
+                continue
+            }
             if exIndex == nil {
                 w.exercises.append(WatchExercise(
                     id: ev.exerciseId, name: ev.exerciseName, targetSets: 0,
@@ -25,8 +29,11 @@ public enum Overlay {
             while ex.sets.count <= ev.setIndex {
                 ex.sets.append(SetLogic.blankSet(after: ex.sets))
             }
-            ex.sets[ev.setIndex].weight = ev.weight
-            ex.sets[ev.setIndex].reps = ev.reps
+            // An untick without a rep count keeps the row's numbers, as on the phone.
+            if ev.done || ev.reps > 0 {
+                ex.sets[ev.setIndex].weight = ev.weight
+                ex.sets[ev.setIndex].reps = ev.reps
+            }
             ex.sets[ev.setIndex].done = ev.done
             w.exercises[i] = ex
         }

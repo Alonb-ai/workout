@@ -43,6 +43,11 @@ final class IronTrackWatchUITests: XCTestCase {
 
         app.buttons["הוסף חזרה"].tap()
         XCTAssertTrue(waitFor(reps, labelContains: "8"), "+ adds a rep, got \(reps.label)")
+        let weight = app.descendants(matching: .any)["weight"]
+        weight.tap()
+        app.buttons["הוסף משקל"].tap()
+        XCTAssertTrue(waitFor(weight, labelContains: "62.5"), "+ on weight adds one loading step, got \(weight.label)")
+        XCTAssertTrue(reps.label.contains("8"), "changing weight keeps the reps")
         shot("04-adjusted")
 
         app.buttons["סיימתי סט"].tap()
