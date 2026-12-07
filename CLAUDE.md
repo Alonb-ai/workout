@@ -53,7 +53,9 @@ v1 initial · v2 push fields · v3 `workoutDrafts` · v4 `bodyMeasurements` + pr
 returns `null` for "leave alone" and only names it is sure about get a bar, since
 a wrong bar weight makes the plate calculator state the wrong load) ·
 **v6 re-attaches orphaned logs** (`repairExerciseLinks` in `db/repair.ts`; also run after
-every import, so a pre-v6 backup restored on iOS is repaired too).
+every import, so a pre-v6 backup restored on iOS is repaired too) ·
+**v7 meal tracking** (`mealSlots`, `mealLogs`; defaults come from `ensureMealSlots()` at boot
+and after import, never from the upgrade block).
 
 ### Dexie entities
 
@@ -69,6 +71,8 @@ every import, so a pre-v6 backup restored on iOS is repaired too).
 | `supplements`  | `id`        | `daysOfWeek`, `times`, `active`, `order`                            |
 | `supplementLogs` | `id`      | `[supplementId+date]`, `scheduledTime`, `status`                    |
 | `settings`     | `id="singleton"` | App-wide preferences, plate inventory, dismissed stall flags    |
+| `mealSlots`    | `id`        | `order`, `time?`, `archivedAt` (removed with history). User-defined; defaults seeded once (`settings.mealSlotsSeeded`). |
+| `mealLogs`     | `id`        | `[slotId+date]` (one per slot+day), `slotName` **snapshot**, `status?`, `description`, `notes`, `photos`, `nutrition` |
 | `workoutDrafts`| `workoutId`     | Autosaved in-progress session (drafts/notes/sessionDate). One per workout. Wiped on Finish & Save or explicit discard. |
 
 **Snapshot fields on logs are intentional.** They preserve session history even if the user later renames or deletes the source exercise.
@@ -246,6 +250,38 @@ the sample (refuses once any session/log/draft exists) → 6-slide tour →
 - Catalog entries carry `nameEn` (shown + searchable) and `barWeight` for barbells.
   Muscle groups of a built plan come from each exercise's primary muscle
   (`groupByMuscle`).
+
+## Nutrition: meals (`src/features/nutrition/`)
+
+Route `/nutrition`; it shares the bottom tab "תזונה" with `/supplements` (`DailyTabs`
+switch at the top of both; the tab lights for either path).
+- **Slots are the user's own** (name, optional time, order). Removing a slot with logs
+  archives it (`removeMealSlot`); a day still shows a meal logged under a removed or
+  deleted slot, by its `slotName` snapshot (`mealRowsForDay`).
+- **Every write is one rw transaction that re-reads the row** (`updateMealLog`), and the
+  meal sheet writes on every keystroke — there is no save button to forget. A row with
+  no status and no content is deleted, not kept as an empty shell.
+- The **first** content typed into an unmarked meal marks it eaten; clearing the mark keeps
+  the content and later typing doesn't re-mark it. Totals (`dayTotals`) sum only meals
+  marked eaten, same rule the list colours by, and say when eaten meals have no numbers.
+- Typed numbers are range-checked and refused with a message (`NUTRITION_RANGE`,
+  `TARGET_RANGE`); no `min`/`max` on the inputs. A typed number makes the record `manual`.
+- Photos: ≤ 4 per meal, shrunk to 640 px q0.7 (~30–50 KB) inline, so they ride in the backup.
+- Targets (`settings.nutritionTargets`): "הצע" = 1.8 g/kg protein + Mifflin-St Jeor × 1.55,
+  from `bodyProfile` + latest weigh-in; names what's missing instead of guessing.
+- **AI estimate** (`estimate.ts`, button "חשב ערכים" in the meal sheet): owner chose Apple
+  Foundation Models first (iOS 27, on-device, no key; `ios/App/App/NutritionEstimatorPlugin.swift`,
+  weak-linked, bridged by `native/nutritionEstimator.ts`), then his own Claude API key
+  (`claudeEstimator.ts`, SDK loaded lazily, default `claude-opus-5-5`, Haiku 5.5 optional,
+  structured output + server-side fallbacks) (2026-12-07). Estimators are injected into
+  `estimateMeal`, which tries them in order and refuses an answer with any missing/absurd number.
+- **Estimates are always marked.** `NutritionValues.estimatedFields` lists the fields still
+  holding an AI number; typing a field removes only that one (`withNutritionField`). The
+  sheet shows "≈ הערכה" per field + a note (source, confidence, items); rows, totals and the
+  dashboard prefix "≈" (render via `<bdi dir="ltr">` + `approxText`, or RTL flips it). An
+  estimate never replaces a typed number unless the user picks "החלף הכל".
+- **`settings.claudeApiKey` never leaves the device**: `exportAll` strips it, `importAll`
+  keeps the device's key and ignores one in a file. Settings → "הערכה תזונתית (AI)".
 
 ## Notes, warm-up, drop sets, supersets
 

@@ -8,5 +8,6 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RestTimerPlugin())
         bridge?.registerPluginInstance(SummaryStorePlugin())
         bridge?.registerPluginInstance(WatchBridgePlugin())
+        bridge?.registerPluginInstance(NutritionEstimatorPlugin())
     }
 }

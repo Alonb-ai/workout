@@ -178,7 +178,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   restTimerSound: true,
   dismissedStalls: {},
   seeded: false,
-  schemaVersion: 6,
+  schemaVersion: 7,
   bodyReminderEnabled: false,
   bodyReminderDow: 0,
   bodyReminderTime: '09:00',

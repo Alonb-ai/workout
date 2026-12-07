@@ -18,9 +18,11 @@ import { confirmDialog } from '@/components/Confirm';
 import { exportAll, importAll, summarizeBackup, wipeAll } from './backup';
 import { useNotificationPermission, useRequestNotificationPermission } from '@/hooks/useNotifications';
 import { seedIfNeeded } from '@/db/seed';
+import { ensureMealSlots } from '@/features/nutrition/mealStore';
 import { isNativeApp } from '@/native/platform';
 import { Link } from 'react-router-dom';
 import { shareTextFile } from '@/native/files';
+import { AiEstimateSettings } from './AiEstimateSettings';
 
 /**
  * One line of a settings list: the label carries the meaning on the leading
@@ -200,13 +202,14 @@ export function SettingsPage() {
   const onReset = async () => {
     const ok = await confirmDialog({
       title: 'איפוס כל הנתונים?',
-      body: 'פעולה זו תמחק תכניות, אימונים, היסטוריה ותוספים. לא ניתן לבטל.',
+      body: 'פעולה זו תמחק תכניות, אימונים, היסטוריה, תוספים וארוחות. לא ניתן לבטל.',
       destructive: true,
       confirmLabel: 'איפוס',
     });
     if (!ok) return;
     await wipeAll();
     await seedIfNeeded();
+    await ensureMealSlots(); // a wiped app starts with the default meals, like a fresh install
     toast.success('האפליקציה אופסה');
   };
 
@@ -413,6 +416,8 @@ export function SettingsPage() {
           <strong className="text-fg">אך ורק</strong> לחישוב הפלטות.
         </p>
       </Section>
+
+      <AiEstimateSettings />
 
       <Section title="עזרה">
         <Link to="/tour" className="btn-ghost w-full">

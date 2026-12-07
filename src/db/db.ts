@@ -11,6 +11,8 @@ import type {
   SupplementLog,
   AppSettings,
   BodyMeasurement,
+  MealSlot,
+  MealLog,
 } from '@/types';
 import type { WorkoutDraft } from '@/features/workout/types';
 import { repairExerciseLinks } from './repair';
@@ -38,6 +40,8 @@ export class IronTrackDB extends Dexie {
   settings!: Table<AppSettings, string>;
   workoutDrafts!: Table<WorkoutDraft, string>;
   bodyMeasurements!: Table<BodyMeasurement, string>;
+  mealSlots!: Table<MealSlot, string>;
+  mealLogs!: Table<MealLog, string>;
 
   constructor() {
     super('iron-track');
@@ -196,6 +200,32 @@ export class IronTrackDB extends Dexie {
         await repairExerciseLinks((name) => tx.table(name));
         const s = await tx.table('settings').get('singleton');
         if (s) await tx.table('settings').put({ ...s, schemaVersion: 6 });
+      });
+
+    // v7 — nutrition: user-defined meal slots and one log per [slot+date].
+    // Two new empty stores; the default slots are created by
+    // `ensureMealSlots()` at boot (an upgrade block never runs on a brand-new
+    // database, and a restored backup needs them too).
+    this.version(7)
+      .stores({
+        plans: 'id, isActive, order',
+        workouts: 'id, planId, order, code',
+        muscleGroups: 'id, workoutId, order',
+        exercises: 'id, muscleGroupId, order',
+        sessions: 'id, workoutId, planId, date, status, [workoutId+date]',
+        exerciseLogs: 'id, sessionId, exerciseId, order',
+        setLogs: 'id, exerciseLogId, sessionId, exerciseId, setNumber',
+        supplements: 'id, active, order',
+        supplementLogs: 'id, supplementId, date, [supplementId+date]',
+        settings: 'id',
+        workoutDrafts: 'workoutId, updatedAt',
+        bodyMeasurements: 'id, date',
+        mealSlots: 'id, order',
+        mealLogs: 'id, slotId, date, [slotId+date]',
+      })
+      .upgrade(async (tx) => {
+        const s = await tx.table('settings').get('singleton');
+        if (s) await tx.table('settings').put({ ...s, schemaVersion: 7 });
       });
   }
 }
