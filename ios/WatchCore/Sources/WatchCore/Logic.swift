@@ -81,7 +81,8 @@ public enum SetLogic {
     }
 
     /// What the editor starts from: typed numbers, else the prescription's
-    /// ghost, else the previous set's numbers. Same precedence as the phone's ✓.
+    /// ghost, else the previous set's numbers — the phone's ✓ precedence, plus
+    /// one watch rule: a weight changed on the last set carries to this one.
     public static func prefill(_ ex: WatchExercise, setIndex: Int) -> SetValues {
         guard setIndex >= 0 else { return SetValues(weight: 0, reps: nil) }
         let s: WatchSet = setIndex < ex.sets.count ? ex.sets[setIndex] : blankSet(after: ex.sets)
@@ -93,7 +94,9 @@ public enum SetLogic {
             guard !s.isDrop, let p = lastWork, let pw = p.weight, let pg = p.ghostWeight, pw != pg else { return nil }
             return pw
         }()
-        let weight = s.weight ?? carried ?? s.ghostWeight ?? previous?.weight ?? ex.prescription?.weight ?? 0
+        let planned: Double? = s.ghostWeight ?? previous?.weight ?? ex.prescription?.weight
+        let fromPlan: Double = planned ?? 0
+        let weight: Double = s.weight ?? carried ?? fromPlan
         let ghostReps = (s.ghostReps ?? 0) > 0 ? s.ghostReps : nil
         let reps = s.reps ?? ghostReps ?? previous?.reps
         return SetValues(weight: max(0, weight), reps: reps.flatMap { $0 > 0 ? $0 : nil })
