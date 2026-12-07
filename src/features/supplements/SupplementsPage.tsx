@@ -30,6 +30,7 @@ import { useSettings, updateSettings } from '@/hooks/useSettings';
 import { useRequestNotificationPermission, useNotificationPermission, usePlatformInfo } from '@/hooks/useNotifications';
 import { isNativeApp } from '@/native/platform';
 import { computeAdherence } from './adherence';
+import { DailyTabs } from '@/features/nutrition/DailyTabs';
 import {
   LineChart,
   Line,
@@ -306,6 +307,7 @@ export function SupplementsPage() {
 
   return (
     <div className="pt-3">
+      <DailyTabs />
       <header className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
           <p className="eyebrow">תוספים</p>

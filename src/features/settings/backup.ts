@@ -1,6 +1,7 @@
 import { db } from '@/db/db';
 import { ensureSettings } from '@/db/seed';
 import { repairLiveDatabase } from '@/db/exerciseLibrary';
+import { ensureMealSlots } from '@/features/nutrition/mealStore';
 
 /**
  * Backup/restore/wipe are all driven off `db.tables` rather than a hand-written
@@ -83,6 +84,12 @@ export async function importAll(rawData: unknown): Promise<void> {
   if ((tables.plans?.length ?? 0) > 0) {
     await db.settings.update('singleton', { seeded: true, showWelcome: false });
   }
+  // A backup from before meal tracking has no meal slots; give it the
+  // defaults. One that has its own slots (or its own flag) is left as is.
+  if ((tables.mealSlots?.length ?? 0) > 0) {
+    await db.settings.update('singleton', { mealSlotsSeeded: true });
+  }
+  await ensureMealSlots();
 }
 
 export async function wipeAll(): Promise<void> {

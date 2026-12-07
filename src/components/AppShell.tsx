@@ -12,11 +12,18 @@ import { GlobalRestTimerBar } from '@/features/workout/RestTimerBar';
 import { useTimerStore } from '@/store/timer';
 import { cn } from '@/utils/cn';
 
-const TABS = [
+const TABS: Array<{
+  to: string;
+  label: string;
+  icon: typeof IconHome;
+  end?: boolean;
+  /** Other routes that light this tab (meals and supplements share one). */
+  also?: string[];
+}> = [
   { to: '/', label: 'בית', icon: IconHome, end: true },
   { to: '/workout', label: 'אימון', icon: IconBarbell },
   { to: '/plan', label: 'תכנית', icon: IconList },
-  { to: '/supplements', label: 'תוספים', icon: IconPill },
+  { to: '/nutrition', label: 'תזונה', icon: IconPill, also: ['/supplements'] },
   { to: '/progress', label: 'התקדמות', icon: IconChart },
 ];
 
@@ -68,22 +75,26 @@ export function AppShell() {
         <ul className="flex items-stretch max-w-2xl mx-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;
+            const alsoActive = tab.also?.some((p) => pathname.startsWith(p)) ?? false;
             return (
               <li key={tab.to} className="flex-1">
                 <NavLink
                   to={tab.to}
                   end={tab.end}
-                  className={({ isActive }) =>
-                    cn(
+                  className={({ isActive: own }) => {
+                    const isActive = own || alsoActive;
+                    return cn(
                       'relative flex flex-col items-center justify-center gap-0.5 text-2xs transition-colors duration-150',
                       isActive
                         ? 'text-accent-text font-semibold'
                         : 'text-fg-dim font-medium hover:text-fg',
-                    )
-                  }
+                    );
+                  }}
                   style={{ height: BAR_H }}
                 >
-                  {({ isActive }) => (
+                  {({ isActive: own }) => {
+                    const isActive = own || alsoActive;
+                    return (
                     <>
                       {isActive && (
                         <motion.span
@@ -105,7 +116,8 @@ export function AppShell() {
                       </span>
                       <span>{tab.label}</span>
                     </>
-                  )}
+                    );
+                  }}
                 </NavLink>
               </li>
             );

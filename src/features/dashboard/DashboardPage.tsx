@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TodayMealsCard } from '@/features/nutrition/TodayMealsCard';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '@/db/db';
@@ -303,6 +304,8 @@ export function DashboardPage() {
         </motion.div>
       )}
 
+      <TodayMealsCard />
+
       {/* Today's supplements */}
       <Section
         title="תוספים להיום"
@@ -314,7 +317,7 @@ export function DashboardPage() {
       >
         {supplements.length === 0 ? (
           <div className="card p-3 text-sm text-fg-muted text-center">
-            לא הוגדרו תוספים. הוסיפו תוסף ראשון בלשונית התוספים.
+            לא הוגדרו תוספים. הוסיפו תוסף ראשון בלשונית התזונה.
           </div>
         ) : (
           <ul className="card divide-y divide-line overflow-hidden">

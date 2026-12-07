@@ -172,10 +172,11 @@ describe('repairExerciseLinks — logs whose exercise row was deleted', () => {
     v5.close();
 
     await db.open();
-    expect(db.verno).toBe(6);
+    // Upgrades run through every later version too (v7 adds the meal stores).
+    expect(db.verno).toBe(7);
     expect((await db.exercises.get('live'))?.historyIds).toEqual(['gone1']);
     expect((await db.exercises.get('gone2'))?.archivedAt).toBeDefined();
-    expect((await db.settings.get('singleton'))?.schemaVersion).toBe(6);
+    expect((await db.settings.get('singleton'))?.schemaVersion).toBe(7);
     expect(await db.exerciseLogs.count()).toBe(2);
   });
 
