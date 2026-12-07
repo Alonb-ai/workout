@@ -228,6 +228,75 @@ export interface SupplementLog {
   status: SupplementLogStatus;
 }
 
+// ============================================================================
+// Nutrition (meal tracking)
+// ============================================================================
+
+/**
+ * A meal the user tracks every day ("בוקר", "צהריים", "ערב", or anything they
+ * add). Defaults are seeded once per database; after that the list is the
+ * user's own. A slot with logged meals is archived, never deleted, so its
+ * history keeps a home; logs also snapshot the name.
+ */
+export interface MealSlot {
+  id: ID;
+  name: string;
+  /** Optional "HH:MM" — used to order the day and, later, for reminders. */
+  time?: string;
+  order: number;
+  /** Set when the user removed a slot that already had logged meals. */
+  archivedAt?: Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type MealStatus = 'eaten' | 'skipped';
+
+/** Where a set of nutrition numbers came from. Typed numbers are always `manual`. */
+export type NutritionSource = 'manual' | 'ai-apple' | 'ai-claude';
+
+/** Estimated nutrition of one meal. Every field optional: a user may know only protein. */
+export interface NutritionValues {
+  kcal?: number;
+  proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
+  source: NutritionSource;
+}
+
+export interface MealPhoto {
+  id: ID;
+  /** `data:image/jpeg;base64,…`, long edge ≤ 640 px (~30–50 KB). */
+  dataUrl: string;
+}
+
+/**
+ * What happened with one meal slot on one day. One row per [slotId+date].
+ * `status` undefined = not marked yet (the row may still hold a typed
+ * description or a photo — content is never thrown away with a status).
+ */
+export interface MealLog {
+  id: ID;
+  slotId: ID;
+  date: ISODate;
+  /** Snapshot of the slot name, so history reads right after a rename/removal. */
+  slotName: string;
+  status?: MealStatus;
+  /** Free text: what was eaten. */
+  description?: string;
+  notes?: string;
+  photos?: MealPhoto[];
+  nutrition?: NutritionValues;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** Daily targets. Unset = no target shown for that measure. */
+export interface NutritionTargets {
+  kcal?: number;
+  proteinG?: number;
+}
+
 /**
  * Self-reported body measurement (manual entry; no API integration).
  * `bodyWeight` is required; the rest are optional so the entry form stays
@@ -338,6 +407,11 @@ export interface AppSettings {
   bodyReminderDow?: number;
   /** HH:MM time the weekly reminder fires (user-local). */
   bodyReminderTime?: string;
+  // ----- Nutrition -----
+  /** Daily calorie / protein targets for the nutrition screen. */
+  nutritionTargets?: NutritionTargets;
+  /** Default meal slots were created once; never re-seed after the user edits them. */
+  mealSlotsSeeded?: boolean;
 }
 
 // ============================================================================

@@ -6,6 +6,8 @@ import { ConfirmProvider } from './components/Confirm';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { seedIfNeeded, ensureSettings } from './db/seed';
 import { purgeEmptyWorkoutDrafts } from './db/queries';
+import { ensureMealSlots } from './features/nutrition/mealStore';
+import { NutritionPage } from './features/nutrition/NutritionPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { WorkoutPage } from './features/workout/WorkoutPage';
 import { PlanPage } from './features/plan/PlanPage';
@@ -34,6 +36,8 @@ export function App() {
       try {
         await ensureSettings();
         await seedIfNeeded();
+        // Default meals (בוקר/צהריים/ערב), once per database.
+        await ensureMealSlots();
         // Drop only EMPTY abandoned drafts (>24h). Drafts with logged sets are
         // kept forever and surfaced on the dashboard — losing a session because
         // the user forgot to press Save is the one failure mode that matters.
@@ -102,6 +106,7 @@ export function App() {
             />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/supplements" element={<SupplementsPage />} />
+            <Route path="/nutrition" element={<NutritionPage />} />
             <Route path="/progress" element={<ProgressPage />} />
             <Route
               path="/progress/session/:sessionId"
