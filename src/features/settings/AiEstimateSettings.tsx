@@ -11,7 +11,7 @@ const APPLE_REASON: Record<string, string> = {
   deviceNotEligible: 'המכשיר הזה לא תומך ב-Apple Intelligence',
   appleIntelligenceNotEnabled: 'Apple Intelligence כבוי — מפעילים ב"הגדרות" של האייפון',
   modelNotReady: 'המודל של Apple עדיין יורד למכשיר — נסו שוב מאוחר יותר',
-  unsupportedOS: 'דורש iOS 27 ומעלה',
+  unsupportedOS: 'דורש iOS 26 ומעלה',
   unsupported: 'לא זמין בגרסה הזו של האפליקציה',
 };
 

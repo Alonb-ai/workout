@@ -6,7 +6,7 @@ import FoundationModels
 #endif
 
 /// Estimates a meal's nutrition with Apple Intelligence (the on-device
-/// Foundation Model, iOS 27+ for image input). Free, no key, nothing leaves the
+/// Foundation Model, iOS 26+; photos from iOS 27). Free, no key, nothing leaves the
 /// phone. JS side: `src/features/nutrition/estimate.ts`, which falls back to the
 /// owner's Claude API key when this is unavailable or fails.
 ///
@@ -23,7 +23,7 @@ public class NutritionEstimatorPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func availability(_ call: CAPPluginCall) {
         #if canImport(FoundationModels)
-        if #available(iOS 27.0, *) {
+        if #available(iOS 26.0, *) {
             switch SystemLanguageModel.default.availability {
             case .available:
                 call.resolve(["available": true])
@@ -42,14 +42,22 @@ public class NutritionEstimatorPlugin: CAPPlugin, CAPBridgedPlugin {
         let photos = call.getArray("photos", String.self) ?? []
 
         #if canImport(FoundationModels)
-        if #available(iOS 27.0, *) {
+        if #available(iOS 26.0, *) {
             guard case .available = SystemLanguageModel.default.availability else {
                 call.reject("Apple Intelligence is not available", "unavailable")
                 return
             }
             // One photo is enough to recognise a plate, and it keeps the
-            // on-device model inside its context window.
-            let image = photos.first.flatMap(Self.cgImage(fromDataUrl:))
+            // on-device model inside its context window. Image input needs
+            // iOS 27 at run time AND the iOS 27 SDK at build time
+            // (FM_IMAGE_INPUT is set only for *27* SDKs in the build settings),
+            // so an older Xcode still builds a text-only estimator.
+            var image: CGImage? = nil
+            #if FM_IMAGE_INPUT
+            if #available(iOS 27.0, *) {
+                image = photos.first.flatMap(Self.cgImage(fromDataUrl:))
+            }
+            #endif
             if description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && image == nil {
                 call.reject("Nothing to estimate", "empty")
                 return
@@ -57,18 +65,7 @@ public class NutritionEstimatorPlugin: CAPPlugin, CAPBridgedPlugin {
             let prompt = Self.prompt(description: description, notes: notes, hasPhoto: image != nil)
             Task {
                 do {
-                    let session = LanguageModelSession(instructions: Self.instructions)
-                    let estimate: MealEstimate
-                    if let image {
-                        estimate = try await session.respond(generating: MealEstimate.self) {
-                            prompt
-                            Attachment(image)
-                        }.content
-                    } else {
-                        estimate = try await session.respond(generating: MealEstimate.self) {
-                            prompt
-                        }.content
-                    }
+                    let estimate = try await Self.run(prompt: prompt, image: image)
                     call.resolve([
                         "kcal": estimate.kcal,
                         "proteinG": estimate.proteinGrams,
@@ -85,7 +82,7 @@ public class NutritionEstimatorPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         #endif
-        call.reject("Apple Intelligence needs iOS 27", "unavailable")
+        call.reject("Apple Intelligence needs iOS 26", "unavailable")
     }
 
     private static let instructions = """
@@ -107,6 +104,20 @@ public class NutritionEstimatorPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     #if canImport(FoundationModels)
+    @available(iOS 26.0, *)
+    private static func run(prompt: String, image: CGImage?) async throws -> MealEstimate {
+        let session = LanguageModelSession(instructions: instructions)
+        #if FM_IMAGE_INPUT
+        if #available(iOS 27.0, *), let image {
+            return try await session.respond(generating: MealEstimate.self) {
+                prompt
+                Attachment(image)
+            }.content
+        }
+        #endif
+        return try await session.respond(to: prompt, generating: MealEstimate.self).content
+    }
+
     @available(iOS 26.0, *)
     private static func label(_ c: EstimateConfidence) -> String {
         switch c {

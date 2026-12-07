@@ -5,7 +5,7 @@ import type { EstimateInput, Estimator, RawEstimate } from '@/features/nutrition
 /**
  * Bridge to `ios/App/App/NutritionEstimatorPlugin.swift`: Apple's on-device
  * Foundation Models (Apple Intelligence). Free, no key, nothing leaves the
- * phone. Needs iOS 27+ with Apple Intelligence on;
+ * phone. Needs iOS 26+ with Apple Intelligence on (photos: iOS 27 + an app built with the iOS 27 SDK);
  * anywhere else `availability()` says no and the next estimator is tried.
  */
 interface NutritionEstimatorPlugin {
