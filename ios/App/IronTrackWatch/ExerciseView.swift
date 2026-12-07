@@ -88,6 +88,8 @@ struct ExerciseView: View {
                     }
                 }
             }
+            // Right-aligned Hebrew ran under the scroll indicator by the crown.
+            .padding(.leading, 6)
         }
         .navigationTitle(w.code)
         .onAppear {
