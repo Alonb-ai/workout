@@ -428,6 +428,18 @@ copy into Xcode project.
   `ios/App/App/SummaryShortcuts.swift`) return text that the web layer renders
   (`utils/summaryText.ts`) and stores in UserDefaults via the `SummaryStore`
   plugin on every session change and app foreground — Swift can't read IndexedDB.
+- **Apple Watch app** (`ios/App/IronTrackWatch/`, SwiftUI, watchOS 10+, embedded
+  in the app; logic in the `ios/WatchCore` Swift package with XCTest). Sets logged
+  on the watch must never be lost: the watch keeps each event on disk until acked;
+  `WatchSync.swift` (started in `AppDelegate`) keeps a file inbox; JS
+  (`native/watch.ts` → `features/watch/deliver.ts`) writes them into the draft and
+  acks only after IndexedDB has them. While `WorkoutPage` shows a workout it
+  registers a handler (`registerWatchTarget`) so watch sets go through its state
+  and `persistDraft`, never behind its back; otherwise they go into the stored
+  draft. Phone → watch is a "pack" rebuilt by a live query
+  (`features/watch/pack.ts`). Wire format: `features/watch/protocol.ts` ↔
+  `WatchCore/Models.swift`, change both. CI: `.github/workflows/ios.yml` (macOS)
+  runs `swift test` and an unsigned simulator build; nothing here compiles Swift.
 - The app's IndexedDB is separate from the PWA's (different origin). Moving
   data = export → import. Never tell the owner to delete the PWA before the app
   shows the imported data.

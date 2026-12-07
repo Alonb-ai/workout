@@ -7,6 +7,7 @@ class AppViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RestTimerPlugin())
         bridge?.registerPluginInstance(SummaryStorePlugin())
+        bridge?.registerPluginInstance(WatchBridgePlugin())
         bridge?.registerPluginInstance(NutritionEstimatorPlugin())
     }
 }

@@ -7,7 +7,12 @@ import { PlateCalcModal } from './PlateCalcModal';
 import { WarmupModal } from './WarmupModal';
 import { ExerciseNotesModal } from './ExerciseNotesModal';
 import type { DraftExercise, DraftSet } from './types';
-import { formatSetReps, type Prescription, type ProgressionKind } from '@/utils/progression';
+import {
+  formatSetReps,
+  PRESCRIPTION_KIND_LABEL,
+  type Prescription,
+  type ProgressionKind,
+} from '@/utils/progression';
 import {
   IconChart,
   IconDots,
@@ -47,14 +52,6 @@ const PRESCRIPTION_STYLE: Record<ProgressionKind, { rule: string; tint: string; 
   first: { rule: 'bg-fg-ghost', tint: 'bg-ink-800/50', text: 'text-fg-muted' },
 };
 
-const KIND_LABEL: Record<ProgressionKind, string> = {
-  increase: 'העלאת משקל',
-  break: 'פריצת תקיעה',
-  'add-rep': 'עוד חזרה',
-  hold: 'החזק',
-  deload: 'דה-לוד',
-  first: 'התחלה',
-};
 
 /**
  * Grow or shrink the visible set rows to match a new target, without ever
@@ -110,7 +107,7 @@ function PrescriptionStrip({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-1.5">
-          <span className={cn('eyebrow', style.text)}>{KIND_LABEL[prescription.kind]}</span>
+          <span className={cn('eyebrow', style.text)}>{PRESCRIPTION_KIND_LABEL[prescription.kind]}</span>
           {showDelta && delta !== 0 && (
             <span className={cn('num text-2xs font-bold', style.text)}>
               {delta > 0 ? '+' : ''}
