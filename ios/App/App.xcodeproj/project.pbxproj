@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8B2E00260000000000D00026 /* DemoPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00270000000000D00027 /* DemoPack.swift */; };
+		8B2F00010000000000E00001 /* IronTrackWatchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2F00020000000000E00002 /* IronTrackWatchUITests.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -38,6 +40,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		8B2F000C0000000000E0000C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8B2E001A0000000000D0001A;
+			remoteInfo = IronTrackWatch;
+		};
 		7A1C00190000000000B00013 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -80,6 +89,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		8B2E00270000000000D00027 /* DemoPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoPack.swift; sourceTree = "<group>"; };
+		8B2F00020000000000E00002 /* IronTrackWatchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronTrackWatchUITests.swift; sourceTree = "<group>"; };
+		8B2F00030000000000E00003 /* IronTrackWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IronTrackWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -113,6 +125,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		8B2F00060000000000E00006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -139,6 +158,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		8B2F00040000000000E00004 /* IronTrackWatchUITests */ = {
+			isa = PBXGroup;
+			children = (
+				8B2F00020000000000E00002 /* IronTrackWatchUITests.swift */,
+			);
+			path = IronTrackWatchUITests;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
@@ -147,6 +174,7 @@
 				7A1C00120000000000B0000C /* Shared */,
 				7A1C00130000000000B0000D /* RestTimerWidget */,
 				8B2E00190000000000D00019 /* IronTrackWatch */,
+				8B2F00040000000000E00004 /* IronTrackWatchUITests */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -157,6 +185,7 @@
 				504EC3041FED79650016851F /* App.app */,
 				7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */,
 				8B2E000A0000000000D0000A /* IronTrackWatch.app */,
+				8B2F00030000000000E00003 /* IronTrackWatchUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -209,6 +238,7 @@
 				8B2E00050000000000D00005 /* WorkoutView.swift */,
 				8B2E00060000000000D00006 /* ExerciseView.swift */,
 				8B2E00070000000000D00007 /* RestView.swift */,
+				8B2E00270000000000D00027 /* DemoPack.swift */,
 				8B2E00080000000000D00008 /* Assets.xcassets */,
 				8B2E00090000000000D00009 /* Info.plist */,
 			);
@@ -218,6 +248,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		8B2F00080000000000E00008 /* IronTrackWatchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B2F00090000000000E00009 /* Build configuration list for PBXNativeTarget "IronTrackWatchUITests" */;
+			buildPhases = (
+				8B2F00050000000000E00005 /* Sources */,
+				8B2F00060000000000E00006 /* Frameworks */,
+				8B2F00070000000000E00007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8B2F000D0000000000E0000D /* PBXTargetDependency */,
+			);
+			name = IronTrackWatchUITests;
+			productName = IronTrackWatchUITests;
+			productReference = 8B2F00030000000000E00003 /* IronTrackWatchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -301,6 +349,11 @@
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
+					8B2F00080000000000E00008 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 8B2E001A0000000000D0001A;
+					};
 				};
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
@@ -323,11 +376,19 @@
 				504EC3031FED79650016851F /* App */,
 				7A1C00140000000000B0000E /* RestTimerWidgetExtension */,
 				8B2E001A0000000000D0001A /* IronTrackWatch */,
+				8B2F00080000000000E00008 /* IronTrackWatchUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		8B2F00070000000000E00007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3021FED79650016851F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -359,6 +420,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		8B2F00050000000000E00005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B2F00010000000000E00001 /* IronTrackWatchUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -394,12 +463,18 @@
 				8B2E00110000000000D00011 /* WorkoutView.swift in Sources */,
 				8B2E00120000000000D00012 /* ExerciseView.swift in Sources */,
 				8B2E00130000000000D00013 /* RestView.swift in Sources */,
+				8B2E00260000000000D00026 /* DemoPack.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		8B2F000D0000000000E0000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8B2E001A0000000000D0001A /* IronTrackWatch */;
+			targetProxy = 8B2F000C0000000000E0000C /* PBXContainerItemProxy */;
+		};
 		7A1C00200000000000B00014 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 7A1C00140000000000B0000E /* RestTimerWidgetExtension */;
@@ -432,6 +507,44 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		8B2F000A0000000000E0000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alonb.irontrack.watchkitapp.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = IronTrackWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		8B2F000B0000000000E0000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alonb.irontrack.watchkitapp.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = IronTrackWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -694,6 +807,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		8B2F00090000000000E00009 /* Build configuration list for PBXNativeTarget "IronTrackWatchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8B2F000A0000000000E0000A /* Debug */,
+				8B2F000B0000000000E0000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

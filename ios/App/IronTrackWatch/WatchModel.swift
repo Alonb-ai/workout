@@ -25,6 +25,14 @@ final class WatchModel: NSObject, ObservableObject {
     }()
 
     override init() {
+        if Demo.isOn {
+            // Sample plan, sets kept in memory only, phone link off: see DemoPack.swift.
+            store = PendingStore(url: nil)
+            super.init()
+            pack = Demo.pack()
+            refreshOverlay()
+            return
+        }
         store = PendingStore(url: PendingStore.defaultURL())
         super.init()
         if let json = try? String(contentsOf: packURL, encoding: .utf8), let saved = WatchPack.decode(json) {
@@ -72,7 +80,7 @@ final class WatchModel: NSObject, ObservableObject {
     // MARK: Phone link
 
     private func send(_ events: [WatchEvent], queued: Bool = true) {
-        guard !events.isEmpty, WCSession.isSupported() else { return }
+        guard !events.isEmpty, !Demo.isOn, WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         let payload: [String: Any] = ["events": events.map { $0.json() }]
@@ -111,7 +119,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Asks the phone for its latest pack (fresh install, or "try again").
     func requestPack() {
-        guard WCSession.isSupported() else { return }
+        guard !Demo.isOn, WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
         session.sendMessage(["request": "pack"], replyHandler: { reply in

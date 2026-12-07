@@ -67,6 +67,8 @@ final class RestTimer: NSObject, ObservableObject, UNUserNotificationCenterDeleg
     }
 
     private func scheduleNotification(in interval: TimeInterval) {
+        // The demo (simulator, UI tests) must not raise the permission alert over the screen.
+        guard !Demo.isOn else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.notificationId])
         let add = {

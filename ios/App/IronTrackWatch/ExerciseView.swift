@@ -112,6 +112,7 @@ struct ExerciseView: View {
                     field = .weight
                     editorFocused = true
                 }
+                .accessibilityIdentifier("weight")
                 ValueBox(title: "חזרות",
                          value: values.reps.map(String.init) ?? "—",
                          selected: field == .reps && editorFocused,
@@ -119,6 +120,7 @@ struct ExerciseView: View {
                     field = .reps
                     editorFocused = true
                 }
+                .accessibilityIdentifier("reps")
             }
             .focusable(true)
             .focused($editorFocused)

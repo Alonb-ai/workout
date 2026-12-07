@@ -65,6 +65,7 @@ private struct WorkoutListView: View {
                 NavigationLink(value: Route.workout(w.id)) {
                     WorkoutRow(workout: w, suggested: w.id == model.suggestedWorkoutId)
                 }
+                .accessibilityIdentifier("workout-\(w.code)")
             }
             if model.pendingCount > 0 {
                 PendingFooter(count: model.pendingCount)

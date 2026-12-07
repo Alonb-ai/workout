@@ -3,6 +3,8 @@ name: iOS + Apple Watch build
 # Proves the native side compiles without anyone's Mac: the WatchCore logic
 # tests, the iPhone app with its plugins, and the watchOS app embedded in it.
 # Unsigned simulator builds only — signing and TestFlight stay on the Mac.
+# Then the watch UI tests run in a watchOS simulator on the built-in demo plan,
+# and their screenshots are uploaded as the "watch-screenshots" artifact.
 on:
   push:
     branches:
@@ -34,7 +36,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
 
@@ -89,6 +91,60 @@ jobs:
           test -d "$APP/Watch/IronTrackWatch.app"
           /usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$APP/Watch/IronTrackWatch.app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :WKApplication' "$APP/Watch/IronTrackWatch.app/Info.plist"
+
+      - name: Pick a watchOS simulator
+        id: sim
+        run: |
+          xcrun simctl list runtimes
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          watches = [d for rt, ds in data.items() if "watchOS" in rt for d in ds]
+          rank = lambda d: (("Ultra" in d["name"]) * 2 + ("46mm" in d["name"] or "49mm" in d["name"]), d["name"])
+          watches.sort(key=rank, reverse=True)
+          print(watches[0]["udid"] if watches else "")
+          '
+          }
+          UDID=$(pick)
+          if [ -z "$UDID" ]; then
+            echo "No watchOS simulator runtime on this runner; downloading one."
+            xcodebuild -downloadPlatform watchOS
+            UDID=$(pick)
+          fi
+          test -n "$UDID"
+          xcrun simctl list devices | grep "$UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Watch UI tests (simulator, demo plan)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project ios/App/App.xcodeproj \
+            -scheme IronTrackWatch \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd-watch \
+            -resultBundlePath build/watch-ui.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/watch-ui.log | grep -E 'error:|Test Case|Executed|TEST (SUCCEEDED|FAILED)|XCTAssert' || true
+          grep -q 'TEST SUCCEEDED' build/watch-ui.log
+
+      - name: Export watch screenshots
+        if: always()
+        run: |
+          mkdir -p build/screens
+          if [ -d build/watch-ui.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/watch-ui.xcresult --output-path build/screens || true
+          fi
+          ls -la build/screens
+
+      - name: Upload watch screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-screenshots
+          path: build/screens
+          if-no-files-found: ignore
 
       - name: Upload build log
         if: failure()

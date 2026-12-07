@@ -18,6 +18,7 @@ struct WorkoutView: View {
                     NavigationLink(value: Route.exercise(workoutId: w.id, exerciseId: ex.id)) {
                         ExerciseRow(exercise: ex, isCurrent: i == current)
                     }
+                    .accessibilityIdentifier("exercise-\(ex.id)")
                 }
                 Section {
                     Text("סיום ושמירה — באייפון. כל סט שסימנת כאן נכנס לטיוטה שם.")
