@@ -1,0 +1,28 @@
+name = "iron-track-ai"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# Meal-estimate proxy for Iron Track. Holds the owner's Claude API key as a
+# secret so the app never contains it:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+# (the GitHub workflow .github/workflows/ai-worker.yml does this from the
+# repository secret of the same name).
+
+# One Durable Object instance keeps every rate-limit counter: exact and atomic,
+# and it costs no KV writes (the free KV quota is shared with the push worker).
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "RateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
+
+[vars]
+# Estimates allowed per day. Per device id, per IP address, and for everyone
+# together; whichever is hit first. Change here and redeploy.
+DAILY_PER_DEVICE = "30"
+DAILY_PER_IP = "60"
+DAILY_TOTAL = "300"
+# Minimum seconds between two estimates from one device.
+MIN_GAP_SECONDS = "5"

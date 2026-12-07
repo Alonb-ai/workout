@@ -1,0 +1,157 @@
+name: TestFlight upload
+
+# Archives the iPhone app (with the Apple Watch app and the widget inside) from
+# main and uploads it to App Store Connect / TestFlight — no Mac needed.
+#
+# Signing is Xcode's automatic signing, driven by an App Store Connect API key
+# (Admin role, so Xcode may create the distribution certificate and the
+# profiles, including the watch app's App ID, in the cloud). One-time setup,
+# repository → Settings → Secrets and variables → Actions:
+#   ASC_KEY_ID      the key's Key ID
+#   ASC_ISSUER_ID   the Issuer ID shown above the keys list
+#   ASC_KEY_P8      the full text of the downloaded AuthKey_XXXX.p8 file
+# Then Actions → "TestFlight upload" → Run workflow. See docs/ios.md.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number (blank = next after the last run; must be higher than any uploaded build)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  TEAM_ID: 65RTDSYV94
+
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check the API key secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see the comment at the top of this workflow)"
+            exit 1
+          fi
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Web build + cap sync
+        run: npm run build && npx cap sync ios
+
+      - name: Build number
+        id: num
+        run: |
+          N="${{ github.event.inputs.build_number }}"
+          # Build 1 was uploaded from the Mac before this workflow existed.
+          [ -n "$N" ] || N=$(( GITHUB_RUN_NUMBER + 1 ))
+          echo "Build number: $N"
+          echo "n=$N" >> "$GITHUB_OUTPUT"
+
+      - name: Write the API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey.p8"
+
+      # CURRENT_PROJECT_VERSION on the command line applies to every target,
+      # so the app, the widget and the watch app always carry the same number
+      # (App Store Connect rejects a mismatch).
+      - name: Archive
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/IronTrack.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ steps.num.outputs.n }}" \
+            | tee build/archive.log | grep -E 'error:|warning: .*(sign|provision)|ARCHIVE (SUCCEEDED|FAILED)' || true
+          grep -q 'ARCHIVE SUCCEEDED' build/archive.log
+
+      - name: Check the archive carries the watch app
+        run: |
+          APP=build/IronTrack.xcarchive/Products/Applications/App.app
+          test -d "$APP/Watch/IronTrackWatch.app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Watch/IronTrackWatch.app/Info.plist"
+
+      - name: Upload to App Store Connect
+        run: |
+          set -o pipefail
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/IronTrack.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
+            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
+            | tee build/export.log | grep -E 'error:|Upload|EXPORT (SUCCEEDED|FAILED)' || true
+          grep -q 'EXPORT SUCCEEDED' build/export.log
+          echo "::notice::Build ${{ steps.num.outputs.n }} uploaded. App Store Connect processes it for ~5-30 minutes before it shows in TestFlight."
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc/AuthKey.p8"
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: build/*.log
+          if-no-files-found: ignore

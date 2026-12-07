@@ -6,6 +6,7 @@ import { appleIntelligenceStatus } from '@/native/nutritionEstimator';
 import { CLAUDE_MODEL_LABEL, DEFAULT_CLAUDE_MODEL, makeClaudeEstimator } from '@/features/nutrition/claudeEstimator';
 import { EstimateError, estimateMeal } from '@/features/nutrition/estimate';
 import type { ClaudeEstimateModel } from '@/types';
+import { AI_PROXY_URL } from '@/features/nutrition/proxyEstimator';
 
 const APPLE_REASON: Record<string, string> = {
   deviceNotEligible: 'המכשיר הזה לא תומך ב-Apple Intelligence',
@@ -76,7 +77,12 @@ export function AiEstimateSettings() {
   };
 
   return (
-    <Section title="הערכה תזונתית (AI)" description="לחצן ״חשב ערכים״ בארוחה. קודם Apple Intelligence, ואם הוא לא זמין — Claude עם המפתח שלך.">
+    <Section
+      title="הערכה תזונתית (AI)"
+      description={`לחצן ״חשב ערכים״ בארוחה. קודם Apple Intelligence, ואם הוא לא זמין — Claude${
+        AI_PROXY_URL ? ' דרך השירות של Iron Track (מספר הערכות מוגבל ביום), או עם מפתח משלך' : ' עם המפתח שלך'
+      }.`}
+    >
       <div className="card space-y-4 p-3">
         <div>
           <p className="text-sm font-medium">Apple Intelligence</p>
@@ -88,8 +94,12 @@ export function AiEstimateSettings() {
         <div>
           <p className="text-sm font-medium">Claude (גיבוי)</p>
           <p className="mt-0.5 text-2xs text-fg-dim">
-            {hasKey ? 'מפתח שמור במכשיר הזה.' : 'אין מפתח. יוצרים מפתח ב-console.anthropic.com ומדביקים כאן.'} המפתח לא
-            נכלל בקובץ הגיבוי. כל הערכה עולה סנטים בודדים ונגבית מהחשבון שלך ב-Anthropic. נשלחים רק התיאור, ההערות
+            {hasKey
+              ? 'מפתח שמור במכשיר הזה.'
+              : AI_PROXY_URL
+                ? 'לא חובה: בלי מפתח ההערכה עוברת דרך השירות של Iron Track. מפתח משלך (מ-console.anthropic.com) מסיר את המגבלה היומית.'
+                : 'אין מפתח. יוצרים מפתח ב-console.anthropic.com ומדביקים כאן.'}{' '}
+            המפתח לא נכלל בקובץ הגיבוי. עם מפתח משלך, כל הערכה עולה סנטים בודדים ונגבית מהחשבון שלך ב-Anthropic. נשלחים רק התיאור, ההערות
             והתמונות של הארוחה.
           </p>
           {hasKey ? (
