@@ -109,7 +109,31 @@ Wire format: `src/features/watch/protocol.ts` ↔
 in the `ios/WatchCore` Swift package (`swift test --package-path
 ios/WatchCore` on a Mac). The **iOS + Apple Watch build** GitHub Actions
 workflow runs those tests and builds the iPhone app with the watch app
-embedded (unsigned, simulator) on every push that touches `ios/`.
+embedded (unsigned, simulator) on every push that touches `ios/`, then runs
+the watch UI tests (`ios/App/IronTrackWatchUITests`) in a watchOS simulator
+and uploads a screenshot of every screen as the **watch-screenshots** artifact.
+
+**Demo plan (no iPhone, no real watch).** Debug builds launched with
+`-IronTrackDemo` open on a sample plan (`IronTrackWatch/DemoPack.swift`): sets
+stay in memory, nothing goes to the phone, no notification prompt. The UI tests
+use it; to try it by hand, Product → Scheme → Edit Scheme… → Run → Arguments →
+add `-IronTrackDemo`. Release builds ignore it.
+
+**Trying it in the simulator on the Mac (no watch needed):**
+
+1. Xcode → Settings → Components: install the **watchOS** simulator runtime.
+2. *Watch alone, demo plan:* scheme **IronTrackWatch**, destination any Apple
+   Watch simulator, add `-IronTrackDemo` as above, ▶︎. No signing needed for the
+   simulator.
+3. *With the phone, your real plan:* scheme **App**, destination an iPhone
+   simulator that has a paired watch (Window → Devices and Simulators shows
+   pairs; Xcode creates one per iPhone model). ▶︎ installs both; open the watch
+   app from the watch simulator's home screen. The iPhone simulator starts
+   empty: Settings → restore a backup to see your own workouts there.
+4. *UI tests:* scheme **IronTrackWatch**, ⌘U.
+
+Haptics, the Digital Crown's feel and the wrist notification are only felt on
+a real watch; everything else behaves the same in the simulator.
 
 ## First-time setup (Mac)
 
@@ -140,8 +164,9 @@ In Xcode:
 5. Plug in the iPhone (or pick it over Wi-Fi), select it as the run
    destination, press ▶︎ to test on the device first. On first run, trust the
    developer profile on the phone: Settings → General → VPN & Device Management.
-6. Watch: Xcode → Settings → Components → install **watchOS** (simulator and
-   device support). On the watch: Settings → Privacy & Security → Developer
+6. Watch (only with a real Apple Watch; without one, see "Trying it in the
+   simulator" above): Xcode → Settings → Components → install **watchOS**
+   (simulator and device support). On the watch: Settings → Privacy & Security → Developer
    Mode → on. Pick the **IronTrackWatch** scheme with the watch as
    destination and press ▶︎ once; afterwards it installs with the iPhone app.
 
