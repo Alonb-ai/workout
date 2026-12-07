@@ -21,11 +21,23 @@ export async function exportAll(): Promise<ExportPayload> {
   const entries = await Promise.all(
     db.tables.map(async (t) => [t.name, await t.toArray()] as const),
   );
+  const tables: Record<string, unknown[]> = Object.fromEntries(entries);
+  // The Claude API key is a secret of this device, not data: a backup file
+  // gets shared, mailed and uploaded, so it never carries the key.
+  if (tables.settings) tables.settings = tables.settings.map(withoutSecrets);
   return {
     version: db.verno,
     exportedAt: Date.now(),
-    tables: Object.fromEntries(entries),
+    tables,
   };
+}
+
+/** A settings row minus anything that must stay on this device. */
+function withoutSecrets(row: unknown): unknown {
+  if (typeof row !== 'object' || row === null || !('claudeApiKey' in row)) return row;
+  const copy: Record<string, unknown> = { ...row };
+  delete copy.claudeApiKey;
+  return copy;
 }
 
 /**
@@ -65,6 +77,11 @@ export async function importAll(rawData: unknown): Promise<void> {
     throw new Error('הגיבוי ריק — לא בוצע שינוי');
   }
 
+  // The key belongs to this device: keep the one set here, and never take one
+  // from a file (exports strip it; a hand-edited file shouldn't plant one).
+  const deviceKey = (await db.settings.get('singleton'))?.claudeApiKey;
+  if (tables.settings) tables.settings = tables.settings.map(withoutSecrets);
+
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) {
       await t.clear();
@@ -73,6 +90,7 @@ export async function importAll(rawData: unknown): Promise<void> {
     }
   });
   await ensureSettings();
+  if (deviceKey) await db.settings.update('singleton', { claudeApiKey: deviceKey });
   // Backups taken before v6 can carry logs whose exercise row an older version
   // deleted. Re-attach them exactly as the v6 upgrade does, so a restored (or
   // migrated-to-iOS) database is never worse off than an upgraded one.

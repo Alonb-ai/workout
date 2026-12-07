@@ -8,16 +8,19 @@ import { compressImage } from '@/utils/image';
 import { formatHebDate } from '@/utils/dates';
 import { cn } from '@/utils/cn';
 import { newId } from '@/db/db';
-import type { MealLog, MealStatus } from '@/types';
+import type { MealEstimateInfo, MealLog, MealStatus } from '@/types';
 import {
   MAX_MEAL_PHOTOS,
   NUTRITION_FIELDS,
   checkNutritionValue,
+  isEstimated,
   withNutritionField,
   type MealRow,
   type NutritionField,
 } from './nutrition';
 import { deleteMealLog, editMealContent, mealKey, setMealStatus } from './mealStore';
+import { EstimateError, applyEstimate, canEstimate, estimateMeal, hasTypedValues } from './estimate';
+import { defaultEstimators } from './estimators';
 
 /** Meal photos are for recognising the plate later, not for zooming in: small on purpose. */
 const PHOTO_EDGE = 640;
@@ -29,6 +32,24 @@ const FIELD_LABEL: Record<NutritionField, string> = {
   carbsG: 'פחמימות (ג׳)',
   fatG: 'שומן (ג׳)',
 };
+
+const SOURCE_LABEL: Record<MealEstimateInfo['source'], string> = {
+  'ai-apple': 'Apple Intelligence',
+  'ai-claude': 'Claude',
+};
+
+const CONFIDENCE_LABEL: Record<MealEstimateInfo['confidence'], string> = {
+  low: 'ביטחון נמוך',
+  medium: 'ביטחון בינוני',
+  high: 'ביטחון גבוה',
+};
+
+const valuesOf = (log: MealLog | undefined | null): Record<NutritionField, number | ''> => ({
+  kcal: log?.nutrition?.kcal ?? '',
+  proteinG: log?.nutrition?.proteinG ?? '',
+  carbsG: log?.nutrition?.carbsG ?? '',
+  fatG: log?.nutrition?.fatG ?? '',
+});
 
 /**
  * One meal: mark, what was eaten, photos, numbers, notes. Every change is
@@ -51,14 +72,11 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
   // otherwise round-trip through IndexedDB and move the caret.
   const [description, setDescription] = useState(log?.description ?? '');
   const [notes, setNotes] = useState(log?.notes ?? '');
-  const [values, setValues] = useState<Record<NutritionField, number | ''>>(() => ({
-    kcal: log?.nutrition?.kcal ?? '',
-    proteinG: log?.nutrition?.proteinG ?? '',
-    carbsG: log?.nutrition?.carbsG ?? '',
-    fatG: log?.nutrition?.fatG ?? '',
-  }));
+  const [values, setValues] = useState<Record<NutritionField, number | ''>>(() => valuesOf(log));
   const [errors, setErrors] = useState<Partial<Record<NutritionField, string>>>({});
   const [busyPhoto, setBusyPhoto] = useState(false);
+  const [busyEstimate, setBusyEstimate] = useState(false);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
 
   const status = log?.status;
   const photos = log?.photos ?? [];
@@ -83,9 +101,43 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
       const next: MealLog = { ...cur };
       const n = withNutritionField(cur.nutrition, field, v);
       if (n) next.nutrition = n;
-      else delete next.nutrition;
+      else {
+        delete next.nutrition;
+        delete next.estimate; // the breakdown goes with the numbers it explained
+      }
       return next;
     });
+  };
+
+  const estimateInput = { description, notes, photos: photos.map((p) => p.dataUrl) };
+
+  const onEstimate = async () => {
+    if (busyEstimate) return;
+    setEstimateError(null);
+    let overwrite = false;
+    if (hasTypedValues(log?.nutrition)) {
+      overwrite = await confirmDialog({
+        title: 'להחליף את המספרים שהקלדת?',
+        body: 'ההערכה תמלא את השדות הריקים. אפשר גם להחליף בה את כל המספרים.',
+        confirmLabel: 'החלף הכל',
+        cancelLabel: 'רק שדות ריקים',
+      });
+      const allTyped = NUTRITION_FIELDS.every((f) => values[f] !== '' && !isEstimated(log?.nutrition, f));
+      if (!overwrite && allTyped) return; // nothing left to fill
+    }
+    setBusyEstimate(true);
+    try {
+      const est = await estimateMeal(estimateInput, defaultEstimators());
+      // Applied inside the write transaction against the row as it is now, so
+      // a number typed while the estimate was running is not overwritten.
+      const saved = await editMealContent(key, (cur) => applyEstimate(cur, est, overwrite));
+      setValues(valuesOf(saved));
+      setErrors({});
+    } catch (err) {
+      setEstimateError(err instanceof EstimateError ? err.message : 'ההערכה נכשלה — נסו שוב');
+    } finally {
+      setBusyEstimate(false);
+    }
   };
 
   const onStatus = (s: MealStatus | undefined) => void setMealStatus(key, s);
@@ -248,12 +300,32 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
       </div>
 
       <div>
-        <p className="eyebrow mb-1">ערכים תזונתיים</p>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <p className="eyebrow">ערכים תזונתיים</p>
+          <button
+            type="button"
+            onClick={() => void onEstimate()}
+            disabled={busyEstimate || !canEstimate(estimateInput)}
+            className="btn-ghost min-h-11 text-sm text-accent-text disabled:text-fg-ghost"
+            title={canEstimate(estimateInput) ? undefined : 'כתבו מה אכלתם או הוסיפו תמונה'}
+          >
+            {busyEstimate ? 'מחשב…' : '✨ חשב ערכים'}
+          </button>
+        </div>
+        {estimateError && (
+          <p role="alert" className="relative mb-2 overflow-hidden rounded-xl bg-bad/[0.06] px-3 py-2 text-xs text-fg">
+            <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-bad" />
+            {estimateError}
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {NUTRITION_FIELDS.map((f) => (
             <div key={f}>
-              <label htmlFor={`meal-${f}`} className="mb-0.5 block text-2xs text-fg-muted">
+              <label htmlFor={`meal-${f}`} className="mb-0.5 flex items-center gap-1 text-2xs text-fg-muted">
                 {FIELD_LABEL[f]}
+                {isEstimated(log?.nutrition, f) && (
+                  <span className="rounded-md bg-warn/[0.12] px-1.5 text-2xs font-semibold text-warn">≈ הערכה</span>
+                )}
               </label>
               {/* No min/max: NumberInput clamps on blur, which would silently
                   rewrite a typo. Range is checked here and refused instead. */}
@@ -268,9 +340,28 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             </div>
           ))}
         </div>
-        {log?.nutrition && log.nutrition.source !== 'manual' && (
-          <p className="mt-1 text-2xs text-fg-dim">הערכה אוטומטית · אפשר לתקן כל מספר</p>
-        )}
+        {log?.estimate && log.nutrition?.estimatedFields?.length ? (
+          <div
+            data-testid="estimate-note"
+            className="relative mt-2 overflow-hidden rounded-xl bg-warn/[0.06] px-3 py-2 text-2xs text-fg-dim"
+          >
+            <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-warn" />
+            <p className="font-semibold text-fg">
+              ≈ הערכה של {SOURCE_LABEL[log.estimate.source]} · {CONFIDENCE_LABEL[log.estimate.confidence]}
+            </p>
+            <p>מספרים משוערים, לא מדידה. מספר שתקלידו מחליף את ההערכה בשדה שלו.</p>
+            {log.estimate.items.length > 0 && (
+              <ul className="mt-1 list-disc ps-4">
+                {log.estimate.items.map((it, i) => (
+                  <li key={i}>
+                    {it.name}
+                    {it.amount && <span className="text-fg-muted"> · {it.amount}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <div>

@@ -4,6 +4,7 @@ import type {
   MealLog,
   MealSlot,
   NutritionTargets,
+  NutritionFieldKey,
   NutritionValues,
 } from '@/types';
 
@@ -27,7 +28,7 @@ export const NUTRITION_RANGE = {
   fatG: { max: 400, label: 'שומן' },
 } as const;
 
-export type NutritionField = keyof typeof NUTRITION_RANGE;
+export type NutritionField = NutritionFieldKey;
 export const NUTRITION_FIELDS: NutritionField[] = ['kcal', 'proteinG', 'carbsG', 'fatG'];
 
 /** Daily targets are checked against these, same rule: refuse, never rewrite. */
@@ -120,6 +121,8 @@ export interface DayTotals {
   pending: number;
   /** Eaten meals with no numbers at all — the totals understate the day by these. */
   eatenWithoutValues: number;
+  /** Per field: true when an AI estimate is part of the sum. */
+  estimated: Record<NutritionField, boolean>;
 }
 
 /**
@@ -139,6 +142,7 @@ export function dayTotals(rows: MealRow[]): DayTotals {
     skipped: 0,
     pending: 0,
     eatenWithoutValues: 0,
+    estimated: { kcal: false, proteinG: false, carbsG: false, fatG: false },
   };
   for (const r of rows) {
     const log = r.log;
@@ -156,7 +160,10 @@ export function dayTotals(rows: MealRow[]): DayTotals {
       t.eatenWithoutValues += 1;
       continue;
     }
-    for (const f of NUTRITION_FIELDS) t[f] += n?.[f] ?? 0;
+    for (const f of NUTRITION_FIELDS) {
+      t[f] += n?.[f] ?? 0;
+      if (isEstimated(n, f)) t.estimated[f] = true;
+    }
   }
   t.kcal = Math.round(t.kcal);
   t.proteinG = round1(t.proteinG);
@@ -189,7 +196,7 @@ export function checkTarget(field: keyof NutritionTargets, v: number | ''): stri
 
 /**
  * Apply one typed field to a nutrition record. A typed number is the user's
- * own, so the record becomes `manual` even if an estimate filled it before.
+ * own: that field stops being an estimate, the others keep their mark.
  * Returns `undefined` once every field is empty, so an all-cleared record
  * doesn't linger as "has values".
  */
@@ -198,10 +205,21 @@ export function withNutritionField(
   field: NutritionField,
   v: number | '',
 ): NutritionValues | undefined {
-  const next: NutritionValues = { ...(cur ?? { source: 'manual' }), source: 'manual' };
+  const next: NutritionValues = { ...(cur ?? { source: 'manual' }) };
   if (v === '') delete next[field];
   else next[field] = v;
+  const est = (next.estimatedFields ?? []).filter((f) => f !== field && typeof next[f] === 'number');
+  if (est.length > 0) next.estimatedFields = est;
+  else {
+    delete next.estimatedFields;
+    next.source = 'manual';
+  }
   return hasAnyValue(next) ? next : undefined;
+}
+
+/** True when this field's number is an unconfirmed AI estimate. */
+export function isEstimated(n: NutritionValues | undefined, field: NutritionField): boolean {
+  return Boolean(n?.estimatedFields?.includes(field) && typeof n[field] === 'number');
 }
 
 export type TargetSuggestion =
@@ -249,3 +267,11 @@ export function nextSlotOrder(slots: MealSlot[]): number {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * Text for a number that may be an estimate: "≈610". Wrap it in a
+ * `<bdi dir="ltr">` when rendering, or RTL puts the sign after the digits.
+ */
+export function approxText(value: number, estimated: boolean): string {
+  return `${estimated ? '≈' : ''}${value}`;
+}

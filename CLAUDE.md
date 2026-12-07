@@ -269,9 +269,19 @@ switch at the top of both; the tab lights for either path).
 - Photos: ≤ 4 per meal, shrunk to 640 px q0.7 (~30–50 KB) inline, so they ride in the backup.
 - Targets (`settings.nutritionTargets`): "הצע" = 1.8 g/kg protein + Mifflin-St Jeor × 1.55,
   from `bodyProfile` + latest weigh-in; names what's missing instead of guessing.
-- **AI estimate (stage 2, not built yet):** owner chose Apple Foundation Models (iOS 27,
-  on-device / Private Cloud Compute, no key) with fallback to his own Claude API key
-  (2026-12-07). `NutritionValues.source` already has `ai-apple` / `ai-claude`.
+- **AI estimate** (`estimate.ts`, button "חשב ערכים" in the meal sheet): owner chose Apple
+  Foundation Models first (iOS 27, on-device, no key; `ios/App/App/NutritionEstimatorPlugin.swift`,
+  weak-linked, bridged by `native/nutritionEstimator.ts`), then his own Claude API key
+  (`claudeEstimator.ts`, SDK loaded lazily, default `claude-opus-5-5`, Haiku 5.5 optional,
+  structured output + server-side fallbacks) (2026-12-07). Estimators are injected into
+  `estimateMeal`, which tries them in order and refuses an answer with any missing/absurd number.
+- **Estimates are always marked.** `NutritionValues.estimatedFields` lists the fields still
+  holding an AI number; typing a field removes only that one (`withNutritionField`). The
+  sheet shows "≈ הערכה" per field + a note (source, confidence, items); rows, totals and the
+  dashboard prefix "≈" (render via `<bdi dir="ltr">` + `approxText`, or RTL flips it). An
+  estimate never replaces a typed number unless the user picks "החלף הכל".
+- **`settings.claudeApiKey` never leaves the device**: `exportAll` strips it, `importAll`
+  keeps the device's key and ignores one in a file. Settings → "הערכה תזונתית (AI)".
 
 ## Notes, warm-up, drop sets, supersets
 

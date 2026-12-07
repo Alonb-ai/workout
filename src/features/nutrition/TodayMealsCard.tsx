@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { useSettings } from '@/hooks/useSettings';
-import { todayISO } from '@/utils/dates';
+import { useToday } from '@/hooks/useToday';
 import { cn } from '@/utils/cn';
-import { dayTotals, mealRowsForDay } from './nutrition';
+import { approxText, dayTotals, mealRowsForDay } from './nutrition';
 
 /**
  * Dashboard glance: which of today's meals are marked, and protein / calories
@@ -14,7 +14,7 @@ import { dayTotals, mealRowsForDay } from './nutrition';
  * one tap away.
  */
 export function TodayMealsCard() {
-  const today = todayISO();
+  const today = useToday();
   const slots = useLiveQuery(() => db.mealSlots.toArray(), []);
   const logs = useLiveQuery(() => db.mealLogs.where('date').equals(today).toArray(), [today]);
   const targets = useSettings().nutritionTargets ?? {};
@@ -57,10 +57,15 @@ export function TodayMealsCard() {
           })}
         </ul>
         <p className="mt-2 text-2xs text-fg-dim">
-          <span className="num text-fg">{totals.kcal}</span>
+          <bdi dir="ltr" className="num text-fg">
+            {approxText(totals.kcal, totals.estimated.kcal)}
+          </bdi>
           {targets.kcal !== undefined && <span className="num"> / {targets.kcal}</span>} קק״ל ·{' '}
-          <span className="num text-fg">{totals.proteinG}</span>
+          <bdi dir="ltr" className="num text-fg">
+            {approxText(totals.proteinG, totals.estimated.proteinG)}
+          </bdi>
           {targets.proteinG !== undefined && <span className="num"> / {targets.proteinG}</span>} ג׳ חלבון
+          {(totals.estimated.kcal || totals.estimated.proteinG) && <span className="text-warn"> · ≈ הערכה</span>}
         </p>
       </Link>
     </Section>

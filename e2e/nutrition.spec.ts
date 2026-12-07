@@ -159,3 +159,96 @@ test('meals and supplements share the tab', async ({ page }) => {
   await expect(page).toHaveURL(/#\/supplements/);
   await expect(page.getByRole('link', { name: 'תזונה' })).toHaveClass(/text-accent-text/);
 });
+
+test('AI estimate via the Claude key: fills empty fields, marks them as estimates, keeps typed ones', async ({ page }) => {
+  const errors = failOnConsoleErrors(page);
+  const bodies: string[] = [];
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+  };
+  await page.route('https://api.anthropic.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    bodies.push(route.request().postData() ?? '');
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        id: 'msg_test',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-opus-5-5',
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 10 },
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              items: [{ name: 'שקשוקה', amount: '2 ביצים' }],
+              kcal: 420,
+              proteinG: 22,
+              carbsG: 18,
+              fatG: 28,
+              confidence: 'medium',
+            }),
+          },
+        ],
+      }),
+    });
+  });
+
+  // Store a key (web build: Apple Intelligence is iPhone-only, so Claude runs).
+  await page.goto('/#/settings');
+  await expect(page.getByTestId('apple-status')).toHaveText(/רק באפליקציית האייפון/);
+  await page.getByLabel('מפתח Claude API').fill('sk-ant-test-key');
+  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'מחק מפתח' })).toBeVisible();
+
+  await openMeals(page);
+  await page.getByRole('button', { name: 'פרטי ארוחה: בוקר' }).click();
+  const estimate = page.getByRole('button', { name: /חשב ערכים/ });
+  await expect(estimate).toBeDisabled(); // nothing to estimate from yet
+  await page.getByLabel('מה אכלת?').fill('שקשוקה עם לחם');
+  await page.getByLabel('חלבון (ג׳)').fill('30'); // the user's own number
+  await estimate.click();
+  // Typed protein exists: asked whether to replace it; keep it.
+  await page.getByRole('button', { name: 'רק שדות ריקים' }).click();
+
+  await expect(page.getByLabel('קלוריות', { exact: true })).toHaveValue('420');
+  await expect(page.getByLabel('חלבון (ג׳)')).toHaveValue('30');
+  await expect(page.getByTestId('estimate-note')).toContainText('הערכה של Claude');
+  await expect(page.getByTestId('estimate-note')).toContainText('שקשוקה');
+  await expect(page.getByText('≈ הערכה', { exact: true })).toHaveCount(3); // kcal, carbs, fat — not the typed protein
+  expect(bodies[0]).toContain('שקשוקה עם לחם');
+  expect(bodies[0]).toContain('claude-opus-5-5');
+
+  // Correcting one estimated number confirms just that one.
+  await page.getByLabel('פחמימות (ג׳)').fill('25');
+  await expect(page.getByText('≈ הערכה', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'סיום' }).click();
+
+  await expect(mealRow(page, 'בוקר')).toContainText('≈420 קק״ל');
+  await expect(mealRow(page, 'בוקר')).not.toContainText('≈30');
+  await expect(page.getByTestId('totals-estimated')).toBeVisible();
+
+  // Survives a reload, marks and all.
+  await page.reload();
+  await expect(mealRow(page, 'בוקר')).toContainText('≈420 קק״ל');
+  await page.getByRole('button', { name: 'פרטי ארוחה: בוקר' }).click();
+  await expect(page.getByText('≈ הערכה', { exact: true })).toHaveCount(2);
+
+  expect(errors).toEqual([]);
+});
+
+test('AI estimate with no key on the web explains what is missing', async ({ page }) => {
+  const errors = failOnConsoleErrors(page);
+  await openMeals(page);
+  await page.getByRole('button', { name: 'פרטי ארוחה: ערב' }).click();
+  await page.getByLabel('מה אכלת?').fill('פסטה');
+  await page.getByRole('button', { name: /חשב ערכים/ }).click();
+  await expect(page.getByRole('alert')).toContainText('מפתח Claude לא הוגדר');
+  await expect(page.getByLabel('קלוריות', { exact: true })).toHaveValue('');
+  expect(errors).toEqual([]);
+});

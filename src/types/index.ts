@@ -255,13 +255,34 @@ export type MealStatus = 'eaten' | 'skipped';
 /** Where a set of nutrition numbers came from. Typed numbers are always `manual`. */
 export type NutritionSource = 'manual' | 'ai-apple' | 'ai-claude';
 
-/** Estimated nutrition of one meal. Every field optional: a user may know only protein. */
+export type NutritionFieldKey = 'kcal' | 'proteinG' | 'carbsG' | 'fatG';
+
+export type ClaudeEstimateModel = 'claude-opus-5-5' | 'claude-haiku-5-5';
+
+/** Nutrition of one meal. Every field optional: a user may know only protein. */
 export interface NutritionValues {
   kcal?: number;
   proteinG?: number;
   carbsG?: number;
   fatG?: number;
+  /** Who produced the AI numbers, or `manual` when none came from an estimate. */
   source: NutritionSource;
+  /**
+   * Fields whose value is still an AI estimate. Typing a field removes it from
+   * here, so the screen can mark exactly the numbers the user hasn't confirmed.
+   * Unset = nothing estimated (also every record written before estimates).
+   */
+  estimatedFields?: NutritionFieldKey[];
+}
+
+/** What the estimator said about the meal, kept to show next to the numbers. */
+export interface MealEstimateInfo {
+  source: Exclude<NutritionSource, 'manual'>;
+  /** Model id, e.g. `apple-on-device` or `claude-opus-5-5`. */
+  model: string;
+  items: Array<{ name: string; amount: string }>;
+  confidence: 'low' | 'medium' | 'high';
+  at: Timestamp;
 }
 
 export interface MealPhoto {
@@ -287,6 +308,8 @@ export interface MealLog {
   notes?: string;
   photos?: MealPhoto[];
   nutrition?: NutritionValues;
+  /** Last AI estimate's breakdown (items, confidence). Cleared with the numbers. */
+  estimate?: MealEstimateInfo;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -412,6 +435,14 @@ export interface AppSettings {
   nutritionTargets?: NutritionTargets;
   /** Default meal slots were created once; never re-seed after the user edits them. */
   mealSlotsSeeded?: boolean;
+  /**
+   * The owner's own Claude API key, the fallback estimator when Apple
+   * Intelligence can't run. Kept on this device only: stripped from every
+   * export so a shared backup file never carries it.
+   */
+  claudeApiKey?: string;
+  /** Model for the Claude fallback. Unset = Claude Opus 5.5. */
+  claudeModel?: ClaudeEstimateModel;
 }
 
 // ============================================================================
