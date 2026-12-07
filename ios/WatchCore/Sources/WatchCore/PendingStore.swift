@@ -61,7 +61,9 @@ public final class PendingStore {
     /// A pack built at `generatedAt` already shows every event acked before it.
     public func prune(packGeneratedAt generatedAt: Double) {
         let before = state.ackedEvents.count
-        state.ackedEvents.removeAll { (state.acked[$0.id] ?? 0) <= generatedAt }
+        // Copy first: reading `state` inside its own mutation is an exclusivity violation.
+        let ackedAt = state.acked
+        state.ackedEvents.removeAll { (ackedAt[$0.id] ?? 0) <= generatedAt }
         let keep = Set(state.ackedEvents.map(\.id))
         state.acked = state.acked.filter { keep.contains($0.key) }
         if state.ackedEvents.count != before { save() }

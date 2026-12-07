@@ -69,6 +69,48 @@ by hand, from the share sheet, or by Siri ("סיכום האימון האחרון
 If the app hasn't been opened since the week started, the weekly action says
 so and returns the last stored week instead of presenting it as this week.
 
+### Apple Watch app
+
+The iOS app carries a watchOS app (target **IronTrackWatch**, SwiftUI, watchOS
+10+, `ios/App/IronTrackWatch/`). It installs on the paired watch together with
+the iPhone app, from Xcode or TestFlight: no separate App Store record.
+
+What it does: pick a workout (the one the dashboard would suggest is marked),
+see each exercise with today's prescription, and log sets. The editor starts
+from the same numbers the phone's one-tap ✓ would log; the Digital Crown (or
+− / +) moves the selected number, weight by the exercise's loading step. ✓
+logs the set and starts the rest timer: a haptic when it ends, or a
+notification on the wrist if the watch went back to the clock. Supersets and
+drop sets follow the phone's rules (`Rest.after`). Finish & Save stays on the
+phone.
+
+**How a set gets from the wrist to the history, without loss:**
+
+1. The watch writes the set to its own disk first (`PendingStore`), then
+   sends it twice: a message if the phone is in range, and a queued
+   `transferUserInfo` that WatchConnectivity delivers whenever it can.
+2. `ios/App/App/WatchSync.swift` (started in `AppDelegate`, before the web
+   view) stores it in a file inbox, once per event id.
+3. JS (`src/native/watch.ts`) reads the inbox and writes the set into the
+   workout's draft (`src/features/watch/deliver.ts`): through the workout
+   screen if it is showing that workout, otherwise straight into
+   `workoutDrafts` (a draft is created if needed).
+4. Only then does JS ack; the inbox drops the event and forwards the ack, and
+   only then does the watch forget it. A set ticked on the phone after the
+   watch event keeps the phone's numbers (`applyWatchEvents`).
+
+The other way, JS rebuilds a "pack" (every workout of the active plan with its
+prescription and the sets already in its draft) whenever the plan, drafts or
+history change, and sends it as the application context. The phone caches it
+and resends it when the watch app appears or asks.
+
+Wire format: `src/features/watch/protocol.ts` ↔
+`ios/WatchCore/Sources/WatchCore/Models.swift`. The watch's pure logic lives
+in the `ios/WatchCore` Swift package (`swift test --package-path
+ios/WatchCore` on a Mac). The **iOS + Apple Watch build** GitHub Actions
+workflow runs those tests and builds the iPhone app with the watch app
+embedded (unsigned, simulator) on every push that touches `ios/`.
+
 ## First-time setup (Mac)
 
 Requires Node ≥ 22 and Xcode 16+. The lockfile is npm 11's; if `npm ci` complains
@@ -87,14 +129,21 @@ In Xcode:
 1. Select the **App** project → **App** target → **Signing & Capabilities**.
 2. Tick **Automatically manage signing**, pick your **Team** (the paid
    developer account).
-3. Do the same for the **RestTimerWidgetExtension** target (same Team). Its
-   bundle id must start with the app's: `com.alonb.irontrack.RestTimerWidget`.
+3. Do the same for the **RestTimerWidgetExtension** and **IronTrackWatch**
+   targets (same Team). Their bundle ids must start with the app's:
+   `com.alonb.irontrack.RestTimerWidget`, `com.alonb.irontrack.watchkitapp`.
+   The watch app's `WKCompanionAppBundleIdentifier` (in its Info.plist and
+   build settings) must equal the app's bundle id.
 4. If the bundle id `com.alonb.irontrack` is taken, change it here (and in
    `capacitor.config.ts`) to something unique, and change the widget's to
    `<new id>.RestTimerWidget`.
 5. Plug in the iPhone (or pick it over Wi-Fi), select it as the run
    destination, press ▶︎ to test on the device first. On first run, trust the
    developer profile on the phone: Settings → General → VPN & Device Management.
+6. Watch: Xcode → Settings → Components → install **watchOS** (simulator and
+   device support). On the watch: Settings → Privacy & Security → Developer
+   Mode → on. Pick the **IronTrackWatch** scheme with the watch as
+   destination and press ▶︎ once; afterwards it installs with the iPhone app.
 
 ## Upload to TestFlight
 
@@ -117,8 +166,8 @@ git pull && npm ci && npm run ios:sync
 ```
 
 Then bump the build number (every upload needs a higher one) with
-`npm run ios:bump`. It raises it on both the App and the widget target, which
-must match. Then Archive → Distribute as above.
+`npm run ios:bump`. It raises it on the App, the widget and the watch target,
+which must all match (so must `MARKETING_VERSION`, if it is ever changed). Then Archive → Distribute as above.
 
 ## Icons / splash
 
