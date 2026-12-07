@@ -300,7 +300,8 @@ private struct SetDots: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("סט \(i + 1)\(s?.done == true ? ", בוצע" : "")")
+                .accessibilityLabel(s?.done == true ? "סט \(i + 1), בוצע" : "סט \(i + 1)")
+                .accessibilityIdentifier("set-\(i + 1)")
             }
         }
     }

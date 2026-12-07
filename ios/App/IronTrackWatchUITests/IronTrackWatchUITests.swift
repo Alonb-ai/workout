@@ -57,17 +57,19 @@ final class IronTrackWatchUITests: XCTestCase {
         shot("06-rest-over")
         app.buttons["המשך"].tap()
 
-        let doneDot = app.buttons["סט 2, בוצע"]
-        XCTAssertTrue(doneDot.waitForExistence(timeout: 5), "set 2 shows as done")
+        let doneDot = app.buttons["set-2"]
+        XCTAssertTrue(waitFor(doneDot, labelContains: "בוצע"), "set 2 shows as done, got \(doneDot.label)")
         XCTAssertTrue(has("סט 3/3"), "moves on to set 3")
+        XCTAssertTrue(waitFor(app.descendants(matching: .any)["weight"], labelContains: "62.5"),
+                      "the weight just used carries to the next set")
         shot("07-next-set")
 
         doneDot.tap()
         let untick = app.buttons["בטל סימון"]
         XCTAssertTrue(untick.waitForExistence(timeout: 5))
         untick.tap()
-        XCTAssertTrue(app.buttons["סט 2"].waitForExistence(timeout: 5), "unticked set is open again")
-        XCTAssertFalse(app.buttons["סט 2, בוצע"].exists)
+        XCTAssertTrue(waitFor(doneDot, labelNotContains: "בוצע"), "unticked set is open again, got \(doneDot.label)")
+        XCTAssertTrue(app.buttons["סיימתי סט"].waitForExistence(timeout: 5), "and can be ticked again")
         shot("08-unticked")
     }
 
@@ -78,15 +80,16 @@ final class IronTrackWatchUITests: XCTestCase {
         app.buttons["workout-A"].tapWhenReady()
         scrollTo(app.buttons["exercise-demo-lateral"]).tap()
 
-        app.buttons["סיימתי סט"].tapWhenReady()
-        let partner = app.buttons["סופרסט · עכשיו פשיטת מרפקים בכבל"]
+        scrollTo(app.buttons["סיימתי סט"], crown: false).tap()
+        let partner = button(containing: "סופרסט")
         XCTAssertTrue(partner.waitForExistence(timeout: 5), "first member points to its partner")
+        XCTAssertTrue(partner.label.contains("פשיטת מרפקים בכבל"), partner.label)
         XCTAssertFalse(app.staticTexts["מנוחה"].exists, "no rest in the middle of a superset round")
         shot("09-superset-next")
 
         partner.tap()
         XCTAssertTrue(has("פשיטת מרפקים בכבל"))
-        app.buttons["סיימתי סט"].tapWhenReady()
+        scrollTo(app.buttons["סיימתי סט"], crown: false).tap()
         XCTAssertTrue(app.staticTexts["מנוחה"].waitForExistence(timeout: 5), "rest after the whole round")
         shot("10-superset-rest")
         app.buttons["דלג"].tap()
@@ -106,13 +109,13 @@ final class IronTrackWatchUITests: XCTestCase {
         shot("11-bodyweight")
 
         for _ in 0..<2 {
-            app.buttons["סיימתי סט"].tapWhenReady()
+            scrollTo(app.buttons["סיימתי סט"], crown: false).tap()
             app.buttons["דלג"].tapWhenReady()
         }
-        XCTAssertTrue(app.buttons["סט 1, בוצע"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["סט 2, בוצע"].exists)
-        XCTAssertTrue(app.buttons["הוסף סט"].waitForExistence(timeout: 5), "a finished exercise offers another set")
-        XCTAssertTrue(has("התרגיל הבא"), "and the next exercise")
+        XCTAssertTrue(waitFor(app.buttons["set-1"], labelContains: "בוצע"))
+        XCTAssertTrue(waitFor(app.buttons["set-2"], labelContains: "בוצע"))
+        XCTAssertTrue(scrollTo(button(containing: "התרגיל הבא"), crown: false).exists, "a finished exercise points to the next one")
+        XCTAssertTrue(scrollTo(app.buttons["הוסף סט"], crown: false).exists, "and offers another set")
         shot("12-exercise-finished")
     }
 
@@ -128,15 +131,34 @@ final class IronTrackWatchUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Lists on watchOS are lazy: a row below the fold does not exist until scrolled to.
+    /// Lists on watchOS are lazy: a row below the fold does not exist until
+    /// scrolled to. Turns the Digital Crown, then falls back to a drag. On the
+    /// exercise screen the crown edits the number, so only drags (`crown: false`).
     @discardableResult
-    private func scrollTo(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        for _ in 0..<10 {
+    private func scrollTo(_ element: XCUIElement, crown: Bool = true,
+                          file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        for attempt in 0..<12 {
             if element.exists && element.isHittable { return element }
-            app.swipeUp()
+            if crown && attempt < 8 {
+                XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+            } else {
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+                from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+            }
+        }
+        if !(element.exists && element.isHittable) {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "hierarchy after scrolling"
+            tree.lifetime = .keepAlways
+            add(tree)
+            shot("scroll-failed")
         }
         XCTAssertTrue(element.exists, "\(element) not found after scrolling", file: file, line: line)
         return element
+    }
+
+    private func button(containing text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     private func has(_ text: String) -> Bool {
@@ -146,6 +168,11 @@ final class IronTrackWatchUITests: XCTestCase {
 
     private func waitFor(_ element: XCUIElement, labelContains text: String) -> Bool {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
+        return XCTWaiter().wait(for: [exp], timeout: 5) == .completed
+    }
+
+    private func waitFor(_ element: XCUIElement, labelNotContains text: String) -> Bool {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (label CONTAINS %@)", text), object: element)
         return XCTWaiter().wait(for: [exp], timeout: 5) == .completed
     }
 

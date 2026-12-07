@@ -15,18 +15,19 @@ struct RootView: View {
                     WorkoutListView()
                 }
             }
+            .hebrewContent()
             .navigationTitle("Iron Track")
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .workout(let id):
-                    WorkoutView(workoutId: id, path: $path)
+                    WorkoutView(workoutId: id, path: $path).hebrewContent()
                 case .exercise(let workoutId, let exerciseId):
-                    ExerciseView(workoutId: workoutId, exerciseId: exerciseId, path: $path)
+                    ExerciseView(workoutId: workoutId, exerciseId: exerciseId, path: $path).hebrewContent()
                 }
             }
         }
         .fullScreenCover(isPresented: Binding(get: { rest.isActive }, set: { if !$0 { rest.stop() } })) {
-            RestView()
+            RestView().hebrewContent()
         }
     }
 }

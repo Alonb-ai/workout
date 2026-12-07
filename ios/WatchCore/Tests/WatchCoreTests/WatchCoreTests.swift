@@ -101,6 +101,22 @@ final class SetLogicTests: XCTestCase {
         XCTAssertEqual(SetLogic.prefill(bare, setIndex: 1), SetValues(weight: 40, reps: 12))
     }
 
+    func testAWeightChangeCarriesToTheNextUntouchedSet() {
+        var e = ex("a")
+        e.sets[0].weight = 62.5; e.sets[0].reps = 8; e.sets[0].done = true
+        XCTAssertEqual(SetLogic.prefill(e, setIndex: 1), SetValues(weight: 62.5, reps: 10))
+        // Logged at the planned weight: the plan's ghost stays.
+        var f = ex("a")
+        f.sets[0].weight = 60; f.sets[0].reps = 10; f.sets[0].done = true
+        XCTAssertEqual(SetLogic.prefill(f, setIndex: 1).weight, 60)
+        // Typed numbers still win, and a drop set keeps its own lighter ghost.
+        e.sets[1].weight = 55
+        XCTAssertEqual(SetLogic.prefill(e, setIndex: 1).weight, 55)
+        let g = ex("a", sets: [WatchSet(index: 0, weight: 70, reps: 8, ghostWeight: 60, ghostReps: 8, done: true),
+                               WatchSet(index: 1, ghostWeight: 45, ghostReps: 10, isDrop: true)])
+        XCTAssertEqual(SetLogic.prefill(g, setIndex: 1).weight, 45)
+    }
+
     func testFirstEverLiftIsNotOneTapFromAZeroKgSet() {
         var first = ex("a", sets: [WatchSet(index: 0), WatchSet(index: 1)])
         first.prescription = nil

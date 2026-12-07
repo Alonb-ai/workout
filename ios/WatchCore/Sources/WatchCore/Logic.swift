@@ -86,7 +86,14 @@ public enum SetLogic {
         guard setIndex >= 0 else { return SetValues(weight: 0, reps: nil) }
         let s: WatchSet = setIndex < ex.sets.count ? ex.sets[setIndex] : blankSet(after: ex.sets)
         let previous = ex.sets.prefix(min(setIndex, ex.sets.count)).last { $0.done }
-        let weight = s.weight ?? s.ghostWeight ?? previous?.weight ?? ex.prescription?.weight ?? 0
+        // You changed the weight on the set before (logged it off its ghost): the
+        // next untouched work set starts from the weight you just used, not the plan.
+        let lastWork = ex.sets.prefix(min(setIndex, ex.sets.count)).last { $0.done && !$0.isDrop }
+        let carried: Double? = {
+            guard !s.isDrop, let p = lastWork, let pw = p.weight, let pg = p.ghostWeight, pw != pg else { return nil }
+            return pw
+        }()
+        let weight = s.weight ?? carried ?? s.ghostWeight ?? previous?.weight ?? ex.prescription?.weight ?? 0
         let ghostReps = (s.ghostReps ?? 0) > 0 ? s.ghostReps : nil
         let reps = s.reps ?? ghostReps ?? previous?.reps
         return SetValues(weight: max(0, weight), reps: reps.flatMap { $0 > 0 ? $0 : nil })

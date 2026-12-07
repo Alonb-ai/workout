@@ -14,7 +14,6 @@ struct IronTrackWatchApp: App {
             RootView()
                 .environmentObject(model)
                 .environmentObject(rest)
-                .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he"))
                 .tint(Theme.accent)
         }
@@ -32,4 +31,13 @@ enum Theme {
 enum Route: Hashable {
     case workout(String)
     case exercise(workoutId: String, exerciseId: String)
+}
+
+extension View {
+    /// Hebrew content reads right to left. Applied per screen, not to the
+    /// NavigationStack: forcing RTL on the navigation chrome of a watch whose
+    /// system language is left-to-right moved the back button under the clock.
+    func hebrewContent() -> some View {
+        environment(\.layoutDirection, .rightToLeft)
+    }
 }
