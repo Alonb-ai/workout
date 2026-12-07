@@ -101,7 +101,7 @@ final class SetLogicTests: XCTestCase {
         var e = ex("a")
         e.sets[0].done = true
         XCTAssertEqual(SetLogic.currentSetIndex(e), 1)
-        let w = workout([e, ex("b", target: 4, sets: [])])
+        let w = workout([e, ex("b", sets: [], target: 4)])
         XCTAssertEqual(SetLogic.progress(w).done, 1)
         XCTAssertEqual(SetLogic.progress(w).planned, 7)
     }
