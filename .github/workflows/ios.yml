@@ -137,6 +137,24 @@ jobs:
             xcrun xcresulttool export attachments --path build/watch-ui.xcresult --output-path build/screens || true
           fi
           ls -la build/screens
+          # Artifact downloads are not reachable from every environment, so the
+          # UI hierarchy dumps and screenshots also go into the job log.
+          if [ -f build/screens/manifest.json ]; then
+            echo "=== manifest"; cat build/screens/manifest.json
+          fi
+          for f in build/screens/*.txt; do
+            [ -f "$f" ] || continue
+            echo "=== TEXT $(basename "$f")"; head -c 30000 "$f"; echo
+          done
+          for f in build/screens/*; do
+            [ -f "$f" ] || continue
+            if file "$f" | grep -q PNG; then
+              echo "=== PNG-BEGIN $(basename "$f")"
+              base64 -i "$f" | tr -d '\n' | fold -w 4000
+              echo
+              echo "=== PNG-END"
+            fi
+          done
 
       - name: Upload watch screenshots
         if: always()

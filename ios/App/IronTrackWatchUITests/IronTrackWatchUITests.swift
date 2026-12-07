@@ -76,7 +76,7 @@ final class IronTrackWatchUITests: XCTestCase {
     func testSupersetGoesToPartnerThenRests() {
         app.launch()
         app.buttons["workout-A"].tapWhenReady()
-        app.buttons["exercise-demo-lateral"].tapWhenReady()
+        scrollTo(app.buttons["exercise-demo-lateral"]).tap()
 
         app.buttons["סיימתי סט"].tapWhenReady()
         let partner = app.buttons["סופרסט · עכשיו פשיטת מרפקים בכבל"]
@@ -98,7 +98,7 @@ final class IronTrackWatchUITests: XCTestCase {
     func testBodyweightExerciseAndNextExercise() {
         app.launch()
         app.buttons["workout-A"].tapWhenReady()
-        app.buttons["exercise-demo-dips"].tapWhenReady()
+        scrollTo(app.buttons["exercise-demo-dips"]).tap()
 
         let weight = app.descendants(matching: .any)["weight"]
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
@@ -127,6 +127,17 @@ final class IronTrackWatchUITests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Lists on watchOS are lazy: a row below the fold does not exist until scrolled to.
+    @discardableResult
+    private func scrollTo(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        for _ in 0..<10 {
+            if element.exists && element.isHittable { return element }
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.exists, "\(element) not found after scrolling", file: file, line: line)
+        return element
+    }
 
     private func has(_ text: String) -> Bool {
         let p = NSPredicate(format: "label CONTAINS %@", text)
