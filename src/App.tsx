@@ -21,6 +21,7 @@ import { isNativeApp } from './native/platform';
 import { startNativeReminders } from './native/reminders';
 import { startNativeRestTimer } from './native/restTimer';
 import { startShortcutSummaries } from './native/shortcutSummaries';
+import { startWatchSync } from './native/watch';
 import { startUnsavedWorkoutReminders } from './native/workoutReminders';
 import { OnboardingGate } from './features/onboarding/Onboarding';
 import { WeeklySummaryPage } from './features/progress/WeeklySummaryPage';
@@ -47,6 +48,8 @@ export function App() {
           startUnsavedWorkoutReminders();
           // Workout/weekly summaries for the iOS Shortcuts actions.
           startShortcutSummaries();
+          // Apple Watch: send it the workouts, take in the sets logged on it.
+          startWatchSync();
         } else {
           // Start in-app supplement scheduler (also handles delivering notifications).
           startSupplementScheduler();

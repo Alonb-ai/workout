@@ -23,6 +23,18 @@
 		7A1C00030000000000B00003 /* RestTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* RestTimerAttributes.swift */; };
 		7A1C00040000000000B00004 /* RestTimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00090000000000B00009 /* RestTimerWidget.swift */; };
 		7A1C00050000000000B00005 /* RestTimerWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8B2E000D0000000000D0000D /* IronTrackWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00010000000000D00001 /* IronTrackWatchApp.swift */; };
+		8B2E000E0000000000D0000E /* WatchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00020000000000D00002 /* WatchModel.swift */; };
+		8B2E000F0000000000D0000F /* RestTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00030000000000D00003 /* RestTimer.swift */; };
+		8B2E00100000000000D00010 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00040000000000D00004 /* RootView.swift */; };
+		8B2E00110000000000D00011 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00050000000000D00005 /* WorkoutView.swift */; };
+		8B2E00120000000000D00012 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00060000000000D00006 /* ExerciseView.swift */; };
+		8B2E00130000000000D00013 /* RestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00070000000000D00007 /* RestView.swift */; };
+		8B2E00140000000000D00014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B2E00080000000000D00008 /* Assets.xcassets */; };
+		8B2E00150000000000D00015 /* WatchCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8B2E00250000000000D00025 /* WatchCore */; };
+		8B2E00160000000000D00016 /* IronTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 8B2E000A0000000000D0000A /* IronTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8B2E00170000000000D00017 /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E000B0000000000D0000B /* WatchSync.swift */; };
+		8B2E00180000000000D00018 /* WatchBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E000C0000000000D0000C /* WatchBridgePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +44,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 7A1C00140000000000B0000E;
 			remoteInfo = RestTimerWidgetExtension;
+		};
+		8B2E001F0000000000D0001F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8B2E001A0000000000D0001A;
+			remoteInfo = IronTrackWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -45,6 +64,17 @@
 				7A1C00050000000000B00005 /* RestTimerWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8B2E001E0000000000D0001E /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				8B2E00160000000000D00016 /* IronTrackWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -68,6 +98,18 @@
 		7A1C00090000000000B00009 /* RestTimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerWidget.swift; sourceTree = "<group>"; };
 		7A1C00100000000000B0000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RestTimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2E00010000000000D00001 /* IronTrackWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronTrackWatchApp.swift; sourceTree = "<group>"; };
+		8B2E00020000000000D00002 /* WatchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModel.swift; sourceTree = "<group>"; };
+		8B2E00030000000000D00003 /* RestTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimer.swift; sourceTree = "<group>"; };
+		8B2E00040000000000D00004 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		8B2E00050000000000D00005 /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
+		8B2E00060000000000D00006 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
+		8B2E00070000000000D00007 /* RestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestView.swift; sourceTree = "<group>"; };
+		8B2E000B0000000000D0000B /* WatchSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSync.swift; sourceTree = "<group>"; };
+		8B2E000C0000000000D0000C /* WatchBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridgePlugin.swift; sourceTree = "<group>"; };
+		8B2E00080000000000D00008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8B2E00090000000000D00009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		8B2E000A0000000000D0000A /* IronTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IronTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +128,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8B2E001C0000000000D0001C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B2E00150000000000D00015 /* WatchCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,6 +146,7 @@
 				504EC3061FED79650016851F /* App */,
 				7A1C00120000000000B0000C /* Shared */,
 				7A1C00130000000000B0000D /* RestTimerWidget */,
+				8B2E00190000000000D00019 /* IronTrackWatch */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -105,6 +156,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */,
+				8B2E000A0000000000D0000A /* IronTrackWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -116,6 +168,8 @@
 				7A1C00060000000000B00006 /* AppViewController.swift */,
 				7A1C00070000000000B00007 /* RestTimerPlugin.swift */,
 				5D1E00020000000000C00002 /* SummaryShortcuts.swift */,
+				8B2E000B0000000000D0000B /* WatchSync.swift */,
+				8B2E000C0000000000D0000C /* WatchBridgePlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -145,6 +199,22 @@
 			path = RestTimerWidget;
 			sourceTree = "<group>";
 		};
+		8B2E00190000000000D00019 /* IronTrackWatch */ = {
+			isa = PBXGroup;
+			children = (
+				8B2E00010000000000D00001 /* IronTrackWatchApp.swift */,
+				8B2E00020000000000D00002 /* WatchModel.swift */,
+				8B2E00030000000000D00003 /* RestTimer.swift */,
+				8B2E00040000000000D00004 /* RootView.swift */,
+				8B2E00050000000000D00005 /* WorkoutView.swift */,
+				8B2E00060000000000D00006 /* ExerciseView.swift */,
+				8B2E00070000000000D00007 /* RestView.swift */,
+				8B2E00080000000000D00008 /* Assets.xcassets */,
+				8B2E00090000000000D00009 /* Info.plist */,
+			);
+			path = IronTrackWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -156,11 +226,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				7A1C00180000000000B00012 /* Embed Foundation Extensions */,
+				8B2E001E0000000000D0001E /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				7A1C00200000000000B00014 /* PBXTargetDependency */,
+				8B2E00200000000000D00020 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -187,6 +259,26 @@
 			productReference = 7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		8B2E001A0000000000D0001A /* IronTrackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B2E00210000000000D00021 /* Build configuration list for PBXNativeTarget "IronTrackWatch" */;
+			buildPhases = (
+				8B2E001B0000000000D0001B /* Sources */,
+				8B2E001C0000000000D0001C /* Frameworks */,
+				8B2E001D0000000000D0001D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IronTrackWatch;
+			packageProductDependencies = (
+				8B2E00250000000000D00025 /* WatchCore */,
+			);
+			productName = IronTrackWatch;
+			productReference = 8B2E000A0000000000D0000A /* IronTrackWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -205,6 +297,10 @@
 						CreatedOnToolsVersion = 15.0;
 						ProvisioningStyle = Automatic;
 					};
+					8B2E001A0000000000D0001A = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
@@ -218,6 +314,7 @@
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+				8B2E00240000000000D00024 /* XCLocalSwiftPackageReference "../WatchCore" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -225,6 +322,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				7A1C00140000000000B0000E /* RestTimerWidgetExtension */,
+				8B2E001A0000000000D0001A /* IronTrackWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -250,6 +348,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8B2E001D0000000000D0001D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B2E00140000000000D00014 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -263,6 +369,8 @@
 				7A1C00010000000000B00001 /* RestTimerPlugin.swift in Sources */,
 				5D1E00010000000000C00001 /* SummaryShortcuts.swift in Sources */,
 				7A1C00020000000000B00002 /* RestTimerAttributes.swift in Sources */,
+				8B2E00170000000000D00017 /* WatchSync.swift in Sources */,
+				8B2E00180000000000D00018 /* WatchBridgePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +383,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8B2E001B0000000000D0001B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B2E000D0000000000D0000D /* IronTrackWatchApp.swift in Sources */,
+				8B2E000E0000000000D0000E /* WatchModel.swift in Sources */,
+				8B2E000F0000000000D0000F /* RestTimer.swift in Sources */,
+				8B2E00100000000000D00010 /* RootView.swift in Sources */,
+				8B2E00110000000000D00011 /* WorkoutView.swift in Sources */,
+				8B2E00120000000000D00012 /* ExerciseView.swift in Sources */,
+				8B2E00130000000000D00013 /* RestView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -282,6 +404,11 @@
 			isa = PBXTargetDependency;
 			target = 7A1C00140000000000B0000E /* RestTimerWidgetExtension */;
 			targetProxy = 7A1C00190000000000B00013 /* PBXContainerItemProxy */;
+		};
+		8B2E00200000000000D00020 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8B2E001A0000000000D0001A /* IronTrackWatch */;
+			targetProxy = 8B2E001F0000000000D0001F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -504,6 +631,66 @@
 			};
 			name = Release;
 		};
+		8B2E00220000000000D00022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IronTrackWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Iron Track";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.alonb.irontrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alonb.irontrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		8B2E00230000000000D00023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = IronTrackWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Iron Track";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.alonb.irontrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alonb.irontrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -534,12 +721,25 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		8B2E00210000000000D00021 /* Build configuration list for PBXNativeTarget "IronTrackWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8B2E00220000000000D00022 /* Debug */,
+				8B2E00230000000000D00023 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
 		D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "CapApp-SPM";
+		};
+		8B2E00240000000000D00024 /* XCLocalSwiftPackageReference "../WatchCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../WatchCore;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -548,6 +748,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		8B2E00250000000000D00025 /* WatchCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8B2E00240000000000D00024 /* XCLocalSwiftPackageReference "../WatchCore" */;
+			productName = WatchCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

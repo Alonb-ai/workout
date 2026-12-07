@@ -37,6 +37,8 @@ import { confirmDialog } from '@/components/Confirm';
 import { useStallFlags } from '../dashboard/useStallFlags';
 import { useTimerStore } from '@/store/timer';
 import { WorkoutDock } from './WorkoutDock';
+import { loadExtras, registerWatchTarget } from '@/features/watch/deliver';
+import { applyWatchEvents, missingExerciseIds } from '@/features/watch/applyEvents';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /** Has the user typed/marked anything meaningful that's worth persisting? */
@@ -146,6 +148,9 @@ export function WorkoutPage() {
   // overwriting the just-saved/discarded draft. When true, the autosave
   // callback bails before touching the DB.
   const savingRef = useRef(false);
+  // The workout whose drafts are currently in state, or null while one is
+  // being loaded. Sets from the watch are only merged into a loaded editor.
+  const loadedIdRef = useRef<string | null>(null);
   const stopTimer = useTimerStore((s) => s.stop);
 
   const stallFlags = useStallFlags();
@@ -194,6 +199,7 @@ export function WorkoutPage() {
 
   useEffect(() => {
     if (!selectedWorkoutId) return;
+    loadedIdRef.current = null;
     setLoading(true);
     setRestoredFromDraft(false);
     setLastSavedAt(null);
@@ -238,6 +244,7 @@ export function WorkoutPage() {
         setReordered(false);
         if (res) setDrafts(res.drafts);
       }
+      loadedIdRef.current = selectedWorkoutId;
       setLoading(false);
     })();
     return () => {
@@ -266,10 +273,10 @@ export function WorkoutPage() {
   };
 
   const persistDraft = useCallback(
-    async (id: string, snap: DraftSnapshot, startedAt: number) => {
-      if (savingRef.current) return;
+    async (id: string, snap: DraftSnapshot, startedAt: number): Promise<boolean> => {
+      if (savingRef.current) return false;
       const workout = id === selectedWorkout?.id ? selectedWorkout : await db.workouts.get(id);
-      if (!workout) return;
+      if (!workout) return false;
       if (isDraftDirty(snap.drafts, snap.notes, snap.removedIds, snap.reordered)) {
         const updatedAt = Date.now();
         await db.workoutDrafts.put({
@@ -287,13 +294,43 @@ export function WorkoutPage() {
         });
         if (!savingRef.current) setLastSavedAt(updatedAt);
       } else if (await db.workoutDrafts.get(id)) {
-        if (savingRef.current) return;
+        if (savingRef.current) return false;
         await db.workoutDrafts.delete(id);
         setLastSavedAt(null);
       }
+      return true;
     },
     [selectedWorkout],
   );
+
+  // Sets logged on the Apple Watch for the workout on screen. They are merged
+  // into the editor's state and written through the same persistDraft as a
+  // tap here, so the next autosave cannot overwrite them. The watch is told the
+  // set is safe only after that write; while the editor is loading or saving
+  // the events wait in the native inbox (see features/watch/deliver.ts).
+  useEffect(() => {
+    const id = selectedWorkoutId;
+    if (!id) return;
+    return registerWatchTarget(id, async (events) => {
+      const ready = () => loadedIdRef.current === id && !savingRef.current;
+      if (!ready()) return 'busy';
+      const extras = await loadExtras(missingExerciseIds(latest.current.drafts, events));
+      if (!ready()) return 'busy';
+      const r = applyWatchEvents(latest.current.drafts, events, extras);
+      if (!r.changed) return 'applied';
+      const removed = latest.current.removedIds.filter((x) => !r.readded.includes(x));
+      const snap = { ...latest.current, drafts: r.drafts, removedIds: removed };
+      latest.current = snap;
+      setDrafts(r.drafts);
+      setRemovedIds(removed);
+      if (r.readded.length > 0) {
+        toast.info(`נוסף מהשעון: ${r.drafts.filter((d) => r.readded.includes(d.exerciseId)).map((d) => d.exerciseName).join(', ')}`);
+      }
+      // Not written (workout deleted, or a save started meanwhile): the sets
+      // are in the editor; keep the events so they are delivered again.
+      return (await persistDraft(id, snap, startedAtRef.current)) ? 'applied' : 'busy';
+    });
+  }, [selectedWorkoutId, persistDraft]);
 
   // Debounced autosave for typing. Skipped while the initial draft is loading
   // (would churn an identical write) and while the post-save score modal is up —

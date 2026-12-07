@@ -21,6 +21,16 @@ import { smallestPairIncrement } from './plateMath';
  */
 export type ProgressionKind = 'first' | 'increase' | 'break' | 'add-rep' | 'hold' | 'deload';
 
+/** Hebrew name of each coaching kind, shown above the prescribed numbers. */
+export const PRESCRIPTION_KIND_LABEL: Record<ProgressionKind, string> = {
+  increase: 'העלאת משקל',
+  break: 'פריצת תקיעה',
+  'add-rep': 'עוד חזרה',
+  hold: 'החזק',
+  deload: 'דה-לוד',
+  first: 'התחלה',
+};
+
 export interface Prescription {
   /** Net weight to load (kg). */
   weight: number;

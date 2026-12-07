@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Apple Watch link: up before the web view, so sets the watch delivers
+        // while iOS only wakes the app in the background still reach the inbox.
+        WatchSync.shared.activate()
         return true
     }
 
