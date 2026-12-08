@@ -10,7 +10,9 @@ import { EstimateError, type EstimateInput, type Estimator, type RawEstimate } f
  */
 
 /** Public URL of the deployed worker. Override per build with VITE_AI_PROXY_URL. */
-export const AI_PROXY_URL: string = (import.meta.env.VITE_AI_PROXY_URL ?? '').replace(/\/+$/, '');
+export const AI_PROXY_URL: string = (
+  import.meta.env.VITE_AI_PROXY_URL ?? 'https://iron-track-ai.abazak.workers.dev'
+).replace(/\/+$/, '');
 
 const TIMEOUT_MS = 60_000;
 
