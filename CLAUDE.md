@@ -280,6 +280,13 @@ switch at the top of both; the tab lights for either path).
   sheet shows "≈ הערכה" per field + a note (source, confidence, items); rows, totals and the
   dashboard prefix "≈" (render via `<bdi dir="ltr">` + `approxText`, or RTL flips it). An
   estimate never replaces a typed number unless the user picks "החלף הכל".
+- **No key ships in the app.** Without the user's own key, estimates go through
+  `ai-worker/` (Cloudflare Worker `iron-track-ai`, deployed by `.github/workflows/ai-worker.yml`):
+  it holds the owner's key as the `ANTHROPIC_API_KEY` secret, fixes prompt + schema, and a
+  Durable Object rate-limits per device id (`settings.aiDeviceId`, stripped from backups),
+  per IP and in total per day (`wrangler.toml` vars). App side: `proxyEstimator.ts`, URL from
+  `VITE_AI_PROXY_URL` or its default. `vite.config.ts` fails any build containing `sk-ant-…`.
+  Order: Apple → own key (if typed) → proxy (owner, 2026-12-07).
 - **`settings.claudeApiKey` never leaves the device**: `exportAll` strips it, `importAll`
   keeps the device's key and ignores one in a file. Settings → "הערכה תזונתית (AI)".
 

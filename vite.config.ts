@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
@@ -9,10 +9,31 @@ import path from 'node:path';
 // Override at build time with: BASE_PATH=/workout/ npm run build
 const BASE = process.env.BASE_PATH ?? '/';
 
+const KEY_PATTERN = /sk-ant-[A-Za-z0-9_-]{16,}/;
+
+/**
+ * Fails any build that contains a Claude API key (pasted into source, or
+ * leaked in through an env var). The app never carries one: estimates without
+ * the user's own key go through the proxy in ai-worker/, which holds the key.
+ */
+function refuseLeakedKey(): Plugin {
+  return {
+    name: 'irontrack-refuse-leaked-key',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const [file, out] of Object.entries(bundle)) {
+        const text = out.type === 'chunk' ? out.code : typeof out.source === 'string' ? out.source : '';
+        if (KEY_PATTERN.test(text)) this.error(`${file} contains a Claude API key; the app must never ship one.`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: BASE,
   plugins: [
     react(),
+    refuseLeakedKey(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',

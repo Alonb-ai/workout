@@ -34,9 +34,10 @@ export async function exportAll(): Promise<ExportPayload> {
 
 /** A settings row minus anything that must stay on this device. */
 function withoutSecrets(row: unknown): unknown {
-  if (typeof row !== 'object' || row === null || !('claudeApiKey' in row)) return row;
+  if (typeof row !== 'object' || row === null || !('claudeApiKey' in row || 'aiDeviceId' in row)) return row;
   const copy: Record<string, unknown> = { ...row };
   delete copy.claudeApiKey;
+  delete copy.aiDeviceId;
   return copy;
 }
 
@@ -79,7 +80,9 @@ export async function importAll(rawData: unknown): Promise<void> {
 
   // The key belongs to this device: keep the one set here, and never take one
   // from a file (exports strip it; a hand-edited file shouldn't plant one).
-  const deviceKey = (await db.settings.get('singleton'))?.claudeApiKey;
+  const before = await db.settings.get('singleton');
+  const deviceKey = before?.claudeApiKey;
+  const deviceAiId = before?.aiDeviceId;
   if (tables.settings) tables.settings = tables.settings.map(withoutSecrets);
 
   await db.transaction('rw', db.tables, async () => {
@@ -91,6 +94,7 @@ export async function importAll(rawData: unknown): Promise<void> {
   });
   await ensureSettings();
   if (deviceKey) await db.settings.update('singleton', { claudeApiKey: deviceKey });
+  if (deviceAiId) await db.settings.update('singleton', { aiDeviceId: deviceAiId });
   // Backups taken before v6 can carry logs whose exercise row an older version
   // deleted. Re-attach them exactly as the v6 upgrade does, so a restored (or
   // migrated-to-iOS) database is never worse off than an upgraded one.

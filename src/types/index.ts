@@ -443,6 +443,11 @@ export interface AppSettings {
   claudeApiKey?: string;
   /** Model for the Claude fallback. Unset = Claude Opus 5.5. */
   claudeModel?: ClaudeEstimateModel;
+  /**
+   * Anonymous id the meal-estimate proxy counts this device's daily estimates
+   * by (`proxyEstimator.ts`). Per device: stripped from backups like the key.
+   */
+  aiDeviceId?: string;
 }
 
 // ============================================================================
