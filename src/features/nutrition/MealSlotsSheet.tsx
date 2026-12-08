@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Modal } from '@/components/Modal';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash } from '@/components/Icon';
@@ -20,9 +20,19 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
   const slots = useLiveQuery(async () => (await db.mealSlots.toArray()).filter(isLiveSlot).sort(bySlotOrder), []);
   const [newName, setNewName] = useState('');
   const [newTime, setNewTime] = useState('');
+  // A second tap while the first add is still writing (or right after, before the
+  // list refreshed) used to show "already exists" / "give it a name" over a meal
+  // that had just been added. Ignore taps until the add settles.
+  const adding = useRef(false);
+  const added = useRef({ name: '', at: 0 });
 
   const onAdd = async () => {
+    if (adding.current) return;
     const name = newName.trim();
+    // Second tap of a double tap: the form is already cleared, or still shows the
+    // name that was just added.
+    const justAdded = Date.now() - added.current.at < 1000;
+    if (justAdded && (!name || name === added.current.name)) return;
     if (!name) {
       toast.error('תנו שם לארוחה');
       return;
@@ -31,10 +41,16 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
       toast.error('כבר יש ארוחה בשם הזה');
       return;
     }
-    await addMealSlot(name, newTime || undefined);
-    setNewName('');
-    setNewTime('');
-    toast.success('הארוחה נוספה');
+    adding.current = true;
+    try {
+      await addMealSlot(name, newTime || undefined);
+      setNewName('');
+      setNewTime('');
+      toast.success('הארוחה נוספה');
+      added.current = { name, at: Date.now() };
+    } finally {
+      adding.current = false;
+    }
   };
 
   const onRemove = async (s: MealSlot) => {

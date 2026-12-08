@@ -122,8 +122,13 @@ test('own meal list: add, rename, remove keeps a logged day', async ({ page }) =
   await page.getByRole('button', { name: 'ניהול ארוחות' }).click();
   await page.getByLabel('שם ארוחה חדשה').fill('אחרי אימון');
   await page.getByLabel('שעה לארוחה חדשה').fill('18:30');
-  await page.getByRole('button', { name: 'הוסף ארוחה' }).click();
+  // A double tap adds once and shows no error over the new meal.
+  await page.getByRole('button', { name: 'הוסף ארוחה' }).dblclick();
   await expect(page.getByLabel('שם הארוחה אחרי אימון')).toBeVisible();
+  await expect(page.getByLabel('שם הארוחה אחרי אימון')).toHaveCount(1);
+  await expect(page.getByText('כבר יש ארוחה בשם הזה')).toHaveCount(0);
+  await expect(page.getByText('תנו שם לארוחה')).toHaveCount(0);
+  await page.waitForTimeout(1100);
 
   // Duplicate names are refused.
   await page.getByLabel('שם ארוחה חדשה').fill('בוקר');
@@ -242,13 +247,42 @@ test('AI estimate via the Claude key: fills empty fields, marks them as estimate
   expect(errors).toEqual([]);
 });
 
-test('AI estimate with no key on the web explains what is missing', async ({ page }) => {
+test('AI estimate without a key goes through the Iron Track service (mocked, never the real one)', async ({ page }) => {
   const errors = failOnConsoleErrors(page);
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+  };
+  const bodies: string[] = [];
+  await page.route('https://iron-track-ai.*/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    bodies.push(route.request().postData() ?? '');
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        estimate: {
+          items: [{ name: 'פסטה', amount: 'צלחת' }],
+          kcal: 600,
+          proteinG: 20,
+          carbsG: 95,
+          fatG: 14,
+          confidence: 'medium',
+        },
+        model: 'claude-opus-5-5',
+        remainingToday: 29,
+      }),
+    });
+  });
   await openMeals(page);
   await page.getByRole('button', { name: 'פרטי ארוחה: ערב' }).click();
   await page.getByLabel('מה אכלת?').fill('פסטה');
   await page.getByRole('button', { name: /חשב ערכים/ }).click();
-  await expect(page.getByRole('alert')).toContainText('מפתח Claude לא הוגדר');
-  await expect(page.getByLabel('קלוריות', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('קלוריות', { exact: true })).toHaveValue('600');
+  expect(bodies).toHaveLength(1);
+  const sent = JSON.parse(bodies[0]) as { description: string; deviceId: string };
+  expect(sent.description).toBe('פסטה');
+  expect(sent.deviceId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
   expect(errors).toEqual([]);
 });
