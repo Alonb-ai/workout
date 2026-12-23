@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SetRow } from './SetRow';
 import { PlateCalcModal } from './PlateCalcModal';
 import { WarmupModal } from './WarmupModal';
+import { RpeModal } from './RpeModal';
 import { ExerciseNotesModal } from './ExerciseNotesModal';
 import type { DraftExercise, DraftSet } from './types';
 import {
@@ -221,6 +222,8 @@ function PrescriptionStrip({
       // a restored draft opens as it was left. Any edit path (summary tap, an
       // unticked set) opens it again.
       const [folded, setFolded] = useState(false);
+      // Index of the set whose tick finished the exercise, while its RPE is asked.
+      const [rpeFor, setRpeFor] = useState<number | null>(null);
       const cardRef = useRef<HTMLDivElement>(null);
       const [renameOpen, setRenameOpen] = useState(false);
       const [renameDraft, setRenameDraft] = useState('');
@@ -261,6 +264,7 @@ function PrescriptionStrip({
         onChange(next);
         if (finished) {
           setFolded(true);
+          if (s.rpe === undefined || s.rpe === '') setRpeFor(index);
           // Bring the next lift up under the thumb once the fold has settled.
           window.setTimeout(() => {
             const sib = cardRef.current?.nextElementSibling;
@@ -379,6 +383,7 @@ function PrescriptionStrip({
       const isFolded = folded && draft.sets.length > 0 && draft.sets.every((x) => x.completed);
       // "67.5×5,5,4" per weight, in set order — the same shorthand as "קודם" on
       // the prescription strip, so a folded card reads like last time's line.
+      const foldRpe = [...draft.sets].reverse().find((x) => x.rpe !== undefined && x.rpe !== '')?.rpe;
       const foldSummary = (() => {
         const groups: { w: number; reps: number[] }[] = [];
         for (const x of draft.sets) {
@@ -478,6 +483,9 @@ function PrescriptionStrip({
               <span className="absolute inset-y-0 start-0 w-[3px] bg-good" aria-hidden />
               <IconCheck size={16} className="text-good shrink-0" />
               <span className="flex-1 min-w-0 num text-sm text-fg truncate">{foldSummary}</span>
+              {foldRpe !== undefined && foldRpe !== '' && (
+                <span className="num text-2xs text-fg-dim shrink-0">RPE {foldRpe}</span>
+              )}
               <span className="text-2xs text-fg-muted shrink-0">הצג</span>
             </button>
           ) : (
@@ -617,6 +625,17 @@ function PrescriptionStrip({
         onClose={() => setWarmupOpen(false)}
         draft={draft}
         workWeight={workWeight}
+      />
+
+      <RpeModal
+        open={rpeFor !== null}
+        exerciseName={draft.exerciseName}
+        onSkip={() => setRpeFor(null)}
+        onPick={(rpe) => {
+          const set = rpeFor === null ? undefined : draft.sets[rpeFor];
+          if (rpeFor !== null && set) updateSet(rpeFor, { ...set, rpe });
+          setRpeFor(null);
+        }}
       />
 
       <ExerciseNotesModal
