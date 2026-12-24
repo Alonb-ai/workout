@@ -9,5 +9,6 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SummaryStorePlugin())
         bridge?.registerPluginInstance(WatchBridgePlugin())
         bridge?.registerPluginInstance(NutritionEstimatorPlugin())
+        bridge?.registerPluginInstance(SpotifyAuthPlugin())
     }
 }

@@ -2,6 +2,8 @@ import { db } from '@/db/db';
 import { ensureSettings } from '@/db/seed';
 import { repairLiveDatabase } from '@/db/exerciseLibrary';
 import { ensureMealSlots } from '@/features/nutrition/mealStore';
+import { updateSettings } from '@/hooks/useSettings';
+import type { AppSettings } from '@/types';
 
 /**
  * Backup/restore/wipe are all driven off `db.tables` rather than a hand-written
@@ -22,8 +24,8 @@ export async function exportAll(): Promise<ExportPayload> {
     db.tables.map(async (t) => [t.name, await t.toArray()] as const),
   );
   const tables: Record<string, unknown[]> = Object.fromEntries(entries);
-  // The Claude API key is a secret of this device, not data: a backup file
-  // gets shared, mailed and uploaded, so it never carries the key.
+  // The Claude API key and the Spotify login are secrets of this device, not
+  // data: a backup file gets shared, mailed and uploaded, so it never carries them.
   if (tables.settings) tables.settings = tables.settings.map(withoutSecrets);
   return {
     version: db.verno,
@@ -32,12 +34,14 @@ export async function exportAll(): Promise<ExportPayload> {
   };
 }
 
+/** Settings that belong to this device: never exported, never taken from a file. */
+const DEVICE_ONLY = ['claudeApiKey', 'aiDeviceId', 'spotifyEnabled', 'spotifyAuth'] as const satisfies readonly (keyof AppSettings)[];
+
 /** A settings row minus anything that must stay on this device. */
 function withoutSecrets(row: unknown): unknown {
-  if (typeof row !== 'object' || row === null || !('claudeApiKey' in row || 'aiDeviceId' in row)) return row;
+  if (typeof row !== 'object' || row === null) return row;
   const copy: Record<string, unknown> = { ...row };
-  delete copy.claudeApiKey;
-  delete copy.aiDeviceId;
+  for (const k of DEVICE_ONLY) delete copy[k];
   return copy;
 }
 
@@ -78,11 +82,9 @@ export async function importAll(rawData: unknown): Promise<void> {
     throw new Error('הגיבוי ריק — לא בוצע שינוי');
   }
 
-  // The key belongs to this device: keep the one set here, and never take one
+  // Secrets belong to this device: keep the ones set here, and never take one
   // from a file (exports strip it; a hand-edited file shouldn't plant one).
   const before = await db.settings.get('singleton');
-  const deviceKey = before?.claudeApiKey;
-  const deviceAiId = before?.aiDeviceId;
   if (tables.settings) tables.settings = tables.settings.map(withoutSecrets);
 
   await db.transaction('rw', db.tables, async () => {
@@ -93,8 +95,10 @@ export async function importAll(rawData: unknown): Promise<void> {
     }
   });
   await ensureSettings();
-  if (deviceKey) await db.settings.update('singleton', { claudeApiKey: deviceKey });
-  if (deviceAiId) await db.settings.update('singleton', { aiDeviceId: deviceAiId });
+  if (before) {
+    const kept: Partial<AppSettings> = Object.fromEntries(DEVICE_ONLY.filter((k) => before[k]).map((k) => [k, before[k]]));
+    await updateSettings(kept);
+  }
   // Backups taken before v6 can carry logs whose exercise row an older version
   // deleted. Re-attach them exactly as the v6 upgrade does, so a restored (or
   // migrated-to-iOS) database is never worse off than an upgraded one.

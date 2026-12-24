@@ -23,6 +23,8 @@ import { isNativeApp } from '@/native/platform';
 import { Link } from 'react-router-dom';
 import { shareTextFile } from '@/native/files';
 import { AiEstimateSettings } from './AiEstimateSettings';
+import { SpotifySettings } from '@/features/spotify/SpotifySettings';
+import { useSpotifyUnlock } from '@/features/spotify/useSpotifyUnlock';
 
 /**
  * One line of a settings list: the label carries the meaning on the leading
@@ -103,6 +105,7 @@ export function SettingsPage() {
 
   const notificationsOn = settings.notificationsEnabled && permission === 'granted';
   const native = isNativeApp();
+  const { showSpotify, onTitleTap } = useSpotifyUnlock();
 
   const enableNotifications = async () => {
     const res = await requestPerm();
@@ -217,7 +220,7 @@ export function SettingsPage() {
     <div className="pt-3">
       <header className="mb-4 px-1">
         <p className="eyebrow">הגדרות</p>
-        <h1 className="text-2xl font-extrabold tracking-tight mt-0.5">העדפות והנתונים</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 select-none" onClick={onTitleTap}>העדפות והנתונים</h1>
       </header>
 
       <Section title="אימון">
@@ -418,6 +421,8 @@ export function SettingsPage() {
       </Section>
 
       <AiEstimateSettings />
+
+      {showSpotify && <SpotifySettings />}
 
       <Section title="עזרה">
         <Link to="/tour" className="btn-ghost w-full">

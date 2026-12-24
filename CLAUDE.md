@@ -290,6 +290,28 @@ switch at the top of both; the tab lights for either path).
 - **`settings.claudeApiKey` never leaves the device**: `exportAll` strips it, `importAll`
   keeps the device's key and ignores one in a file. Settings → "הערכה תזונתית (AI)".
 
+## Spotify (`src/features/spotify/`)
+
+A music bar on top of `WorkoutDock` (current track, previous / play-pause / next), shown
+whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spotifyAuth.ts` →
+`SpotifyAuthPlugin.swift`, system sign-in sheet), offered in Settings once
+`SPOTIFY_CLIENT_ID` (`config.ts`) is set.
+- **Hidden from everyone but the owner for now** (owner, 2026-12-24): the Settings section
+  shows only with `settings.spotifyEnabled` (or a connected account), turned on per device by seven quick taps on the
+  Settings title (`useSpotifyUnlock`) and never carried by a backup. Everything else
+  (bar, Dynamic Island choice) needs a connected account, so it stays hidden too.
+- **Web API with PKCE, no client secret and no server.** The client id is public; never add
+  a secret. Redirect: `irontrack-spotify://callback`, registered in the owner's dashboard.
+- `spotifyAuth` is device-only: `DEVICE_ONLY` in `backup.ts` keeps it out of exports and
+  keeps the device's own on import. Add any future secret to that list.
+- **Personal tier** (checked 2026-12-24): owner + 5 allowlisted Premium users, a shared
+  unpublished request quota, logins end after 6 months. Hence slow polling (`nextPollMs`),
+  only while the logger is on screen, and silence until `Retry-After` on a 429.
+- Spotify's rules: artwork uncropped with nothing over it, the mark visible, artwork and
+  title link to Spotify, no voice / gesture / heart-rate control of playback, no BPM analysis.
+- iOS suspends Spotify when it has been paused a while; the API then answers 404 (no
+  active device) and the bar says to open Spotify.
+
 ## Notes, warm-up, drop sets, supersets
 
 - **Two notes per exercise.** `Exercise.notes` is the *pinned* note (seat height, grip),

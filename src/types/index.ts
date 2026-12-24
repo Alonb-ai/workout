@@ -448,6 +448,18 @@ export interface AppSettings {
    * by (`proxyEstimator.ts`). Per device: stripped from backups like the key.
    */
   aiDeviceId?: string;
+  /** Spotify is offered on this device (`useSpotifyUnlock`). Never in backups, so
+   *  a shared file can't turn it on for someone else. */
+  spotifyEnabled?: boolean;
+  /** Login to the user's Spotify account. Device-only: stripped from backups. */
+  spotifyAuth?: SpotifyAuth;
+}
+
+export interface SpotifyAuth {
+  accessToken: string;
+  refreshToken: string;
+  /** When the access token ends (about an hour after it was issued). */
+  expiresAt: Timestamp;
 }
 
 // ============================================================================
