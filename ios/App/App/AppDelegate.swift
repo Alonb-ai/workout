@@ -13,7 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Same for the Live Activity's buttons, which run in this process.
         WorkoutActivityStore.shared.installHandler()
         #if DEBUG
-        if CommandLine.arguments.contains("-activityDemo") { ActivityDemo.start() }
+        if ActivityDemo.requested { ActivityDemo.start() }
         #endif
         return true
     }
@@ -54,14 +54,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 /// Puts a sample workout on the Live Activity so CI can photograph the real
 /// Dynamic Island in a simulator. Launch argument: -activityDemo
 enum ActivityDemo {
+    static let requested = CommandLine.arguments.contains("-activityDemo")
+
     static func start() {
         let now = Date().timeIntervalSince1970 * 1000
         let step = ActivityStep(exerciseId: "demo", exerciseName: "לחיצת חזה במוט", setIndex: 2, setNumber: 3,
                                 setCount: 4, isDrop: false, weight: 62.5, reps: 9, restSec: 120, restLabel: "לחיצת חזה במוט", last: .init(weight: 60, reps: 9))
         let plan = ActivityPlan(workoutId: "demo", workoutName: "אימון A", startedAt: now - 1_260_000,
                                 done: 7, planned: 18, record: false, steps: [step])
-        // After the web layer's first sync, which would otherwise clear it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+        // The app has to be in front for iOS to allow a new activity.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             let t = Date().timeIntervalSince1970 * 1000
             Task { @MainActor in
                 let store = WorkoutActivityStore.shared

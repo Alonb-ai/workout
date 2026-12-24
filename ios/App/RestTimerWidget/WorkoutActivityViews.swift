@@ -167,10 +167,14 @@ struct RestSwitch<Content: View>: View {
                 content(look.afterRest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
                     .background(background)
-                    // The unfilled part of the bar is faint, not clear; two
+                    // The unfilled part of the bar is faint, not clear; four
                     // masks multiply it down to nothing.
-                    .mask { Wipe(at: range.upperBound) }
-                    .mask { Wipe(at: range.upperBound) }
+                    .mask {
+                        Wipe(at: range.upperBound)
+                            .mask { Wipe(at: range.upperBound) }
+                            .mask { Wipe(at: range.upperBound) }
+                            .mask { Wipe(at: range.upperBound) }
+                    }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

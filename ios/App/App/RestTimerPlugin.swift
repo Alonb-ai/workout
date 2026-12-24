@@ -55,6 +55,14 @@ public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
             spotify = .init(accessToken: access, refreshToken: refresh, expiresAt: expiresAt, clientId: clientId)
         }
 
+        #if DEBUG
+        // The web layer has no workout, so its sync would end the sample one.
+        if ActivityDemo.requested {
+            call.resolve(["accepted": true, "rev": rev])
+            return
+        }
+        #endif
+
         Task { @MainActor in
             let result = await WorkoutActivityStore.shared.sync(
                 rev: rev, plan: plan, rest: rest, sound: sound, view: view, spotify: spotify)
