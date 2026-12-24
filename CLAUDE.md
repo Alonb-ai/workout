@@ -311,6 +311,10 @@ switch at the top of both; the tab lights for either path).
   persisted when linked from the logger ⋯ menu). Membership is by adjacency
   (`supersetRuns`). Rest starts only when every member has done the round, using the
   longest member rest; until then a toast names the next exercise.
+- **RPE is asked, not waited for** (`RpeModal`): ticking the set that finishes an exercise
+  opens a 1–10 popup; one tap stores it as that set's `rpe`, and skipping is always allowed
+  (owner, 2026-12-23). Never per set, never when the set already has an RPE. Sets logged on
+  the watch don't trigger it. E2E: `logSet` / `finishAndSave` skip it via `skipRpe`.
 
 ## Design system
 
