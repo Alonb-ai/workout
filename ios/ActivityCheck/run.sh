@@ -49,19 +49,25 @@ cat "$OUT/banner.log"; grep -h "fits 160" "$OUT/island.log" "$OUT/music.log" || 
 
 if [ -n "$APP" ]; then
   xcrun simctl install "$UDID" "$APP"
+  MARK="$(xcrun simctl get_app_container "$UDID" com.alonb.irontrack data)/tmp/activity-demo-end"
+  rm -f "$MARK"
   xcrun simctl launch "$UDID" com.alonb.irontrack -activityDemo
-  # The demo's 40 s rest starts 12 s after launch. Another app in front moves
-  # the activity into the island.
-  SECONDS=0
-  sleep 22
+  # The demo starts a 75 s rest and writes down when it ends.
+  for _ in $(seq 90); do [ -s "$MARK" ] && break; sleep 1; done
+  END=$(cat "$MARK")
+  # Another app in front moves the activity into the island.
   xcrun simctl launch "$UDID" com.apple.Preferences
-  sleep 5
-  shot() { xcrun simctl io "$UDID" screenshot "$OUT/activity-real-$1.png"; echo "$1 at ${SECONDS}s"; }
-  shot rest
-  while [ "$SECONDS" -lt 45 ]; do sleep 0.5; done
-  shot last1; sleep 1; shot last2; sleep 1; shot last3
-  while [ "$SECONDS" -lt 64 ]; do sleep 0.5; done
-  shot go
+  # shot <name> <seconds relative to the end of the rest>
+  shot() {
+    while [ "$(date +%s)" -lt $((END + $2)) ]; do sleep 0.3; done
+    echo "$1 at $(($(date +%s) - END))s"
+    xcrun simctl io "$UDID" screenshot "$OUT/activity-real-$1.png"
+  }
+  shot rest -35
+  shot last1 -8
+  shot last2 -5
+  shot last3 -3
+  shot go 15
 fi
 
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"

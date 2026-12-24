@@ -180,33 +180,41 @@ struct ActivityGlyph: View {
 struct CompactTrailing: View {
     let look: ActivityLook
 
+    /// "12:30" needs a smaller size than "1:30".
+    private func isLong(_ range: ClosedRange<Date>) -> Bool {
+        range.upperBound.timeIntervalSince(range.lowerBound) >= 600
+    }
+
     var body: some View {
         switch look.phase {
         case .rest(let range):
-            // Timer text claims all the width it is offered; cap it so the
-            // island stays snug around the camera.
-            Countdown(range: range)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+            // The number is the message, so it fills its side of the camera.
+            // Timer text claims all the width it is offered: the fixed frame
+            // caps it, and centring keeps it off the island's round end.
+            Countdown(range: range, alignment: .center)
+                .font(.system(size: isLong(range) ? 18 : 23, weight: .bold, design: .rounded))
                 .foregroundColor(ActivityColor.accentText)
-                .frame(width: 44)
-                .padding(.trailing, 2)
+                .lineLimit(1)
+                .frame(width: 62)
         case .go where look.state.showsMusic:
             Text(verbatim: look.songTitle ?? "")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.white)
                 .lineLimit(1)
                 .frame(maxWidth: 64)
+                .padding(.horizontal, 5)
         case .go:
             Text(verbatim: look.next?.shortTarget ?? "")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .font(.system(size: 19, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(look.tint)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
                 .frame(maxWidth: 64)
+                .padding(.horizontal, 5)
                 .ltr()
         case .finished:
-            Text("לשמור").font(.system(size: 14, weight: .semibold)).foregroundColor(look.tint)
+            Text("לשמור").font(.system(size: 16, weight: .bold)).foregroundColor(look.tint).padding(.horizontal, 6)
         }
     }
 }
@@ -217,11 +225,14 @@ struct CompactLeading: View {
     let look: ActivityLook
 
     var body: some View {
-        if look.state.showsMusic, case .go = look.phase {
-            SpotifyMark().frame(width: 21, height: 21)
-        } else {
-            ActivityGlyph(look: look)
+        Group {
+            if look.state.showsMusic, case .go = look.phase {
+                SpotifyMark().frame(width: 22, height: 22)
+            } else {
+                ActivityGlyph(look: look)
+            }
         }
+        .padding(.horizontal, 5)
     }
 }
 
@@ -402,6 +413,8 @@ private struct ProgressLine: View {
     let state: WorkoutActivityState
     /// The lock screen has room for exercises left and the clock.
     var clock = true
+    /// Dropped when a record's headline needs the room.
+    var exercises = true
 
     var body: some View {
         HStack(spacing: 6) {
@@ -411,7 +424,7 @@ private struct ProgressLine: View {
                     Text("סטים")
                 }
                 .fixedSize()
-                if clock, state.exercisesLeft > 0 {
+                if clock, exercises, state.exercisesLeft > 0 {
                     Text(state.exercisesLeft == 1 ? "תרגיל אחרון" : "עוד \(state.exercisesLeft) תרגילים").fixedSize()
                 }
             }
@@ -588,6 +601,7 @@ struct ActivityLockScreen: View {
                 Text(look.headline)
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(look.tint)
+                    .fixedSize()
                 if case .rest(let range) = look.phase {
                     Countdown(range: range, alignment: .leading)
                         .font(.system(size: 20, weight: .bold, design: .rounded))
@@ -595,7 +609,7 @@ struct ActivityLockScreen: View {
                         .frame(width: 62, height: 18, alignment: .leading)
                 }
                 Spacer(minLength: 4)
-                ProgressLine(state: look.state)
+                ProgressLine(state: look.state, exercises: !look.celebrates)
             }
             NextSetRow(look: look)
             if case .rest(let range) = look.phase { RestBar(range: range) }

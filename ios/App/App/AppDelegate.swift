@@ -65,9 +65,12 @@ enum ActivityDemo {
             let t = Date().timeIntervalSince1970 * 1000
             Task { @MainActor in
                 let store = WorkoutActivityStore.shared
-                let rest = ActivityRest(startedAt: t, endsAt: t + 40_000, label: step.exerciseName)
+                let rest = ActivityRest(startedAt: t, endsAt: t + 75_000, label: step.exerciseName)
                 let rev = await store.sync(rev: -1, plan: nil, rest: nil, sound: true).rev
                 _ = await store.sync(rev: rev, plan: plan, rest: rest, sound: true)
+                // Tells run.sh when to press the shutter; launch times vary a lot on CI.
+                let mark = FileManager.default.temporaryDirectory.appendingPathComponent("activity-demo-end")
+                try? String(Int(rest.endsAt / 1000)).write(to: mark, atomically: true, encoding: .utf8)
             }
         }
     }

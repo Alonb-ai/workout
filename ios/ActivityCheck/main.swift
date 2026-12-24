@@ -175,9 +175,9 @@ struct Compact: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            CompactLeading(look: look).padding(.leading, 8)
+            CompactLeading(look: look)
             Color.clear.frame(width: 120)
-            CompactTrailing(look: look).padding(.trailing, 8)
+            CompactTrailing(look: look)
         }
         .frame(height: 37)
         .background(Capsule().fill(.black))
@@ -205,7 +205,7 @@ struct Gallery: View {
                 case "banner":
                     Banner(look: rest); Banner(look: rate); Banner(look: go); Banner(look: kilos); Banner(look: end)
                 case "island":
-                    Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos)
+                    Compact(look: rest); Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos)
                 default:
                     Compact(look: musicGo); Compact(look: music)
                     Island(look: music); Island(look: musicGo); Island(look: noDevice)
