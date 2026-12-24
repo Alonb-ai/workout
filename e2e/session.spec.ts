@@ -175,8 +175,10 @@ test('renaming without "החל גם על אימונים הבאים" only touches
   await logSet(page, 1, '60', '5', LONG);
   await finishAndSave(page);
 
-  // History keeps the name it was logged under…
-  await expect(page.getByText(LONG).first()).toBeVisible();
+  // History keeps the name it was logged under… (checked on the session itself:
+  // the journal list shows no exercise names)
+  await page.getByRole('link', { name: /Upper A/ }).first().click();
+  await expect(page.getByText(LONG)).toBeVisible();
   // …but the plan exercise was untouched, so the next session is back to normal.
   await openWorkout(page);
   await expect(page.getByRole('heading', { name: BENCH })).toBeVisible();

@@ -334,7 +334,7 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   (`supersetRuns`). Rest starts only when every member has done the round, using the
   longest member rest; until then a toast names the next exercise.
 - **RPE is asked, not waited for** (`RpeModal`): ticking the set that finishes an exercise
-  opens a 1–10 popup; one tap stores it as that set's `rpe`, and skipping is always allowed
+  opens a small centred 1–10 popup (`Modal placement="center"`, owner's choice over a sheet); one tap stores it as that set's `rpe`, and skipping is always allowed
   (owner, 2026-12-23). Never per set, never when the set already has an RPE. Sets logged on
   the watch don't trigger it. E2E: `logSet` / `finishAndSave` skip it via `skipRpe`.
 
