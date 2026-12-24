@@ -1,0 +1,178 @@
+import SwiftUI
+import UIKit
+
+// A throwaway simulator app, built by ./run.sh together with the Live
+// Activity's own sources: tests the rules behind the buttons, then draws every
+// state of the lock-screen banner and the expanded island for a screenshot.
+
+// MARK: Rules
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, line: Int = #line) {
+    if !ok { failures += 1 }
+    print("\(ok ? "ok  " : "FAIL") \(what)\(ok ? "" : " (line \(line))")")
+}
+
+func step(_ i: Int, reps: Int? = 9, rest: Int = 90, drop: Bool = false) -> ActivityStep {
+    ActivityStep(exerciseId: "bench", exerciseName: "לחיצת חזה במוט", setIndex: i, setNumber: i + 1, setCount: 4,
+                 isDrop: drop, weight: 62.5, reps: reps, restSec: rest, restLabel: "לחיצת חזה במוט")
+}
+func plan(_ steps: [ActivityStep], done: Int = 1) -> ActivityPlan {
+    ActivityPlan(workoutId: "w", workoutName: "אימון A", startedAt: 1000, done: done, planned: 4, steps: steps)
+}
+
+func runChecks() {
+    let t = 1_000_000.0
+    var m = ActivityModel()
+    check(m.state(now: t) == nil, "nothing to show before a workout")
+    check(m.accept(rev: 0, plan: plan([step(1), step(2)]), rest: nil, sound: true, inbox: []), "an up-to-date sync is taken")
+    check(!m.accept(rev: -1, plan: nil, rest: nil, sound: true, inbox: []) && m.plan != nil, "a cold-start sync is refused")
+
+    m.adjustReps(key: "bench#1", by: -1)
+    check(m.state(now: t)?.next?.reps == 8, "reps can be corrected before ticking")
+    _ = m.accept(rev: 0, plan: plan([step(1), step(2)]), rest: nil, sound: true, inbox: [])
+    check(m.state(now: t)?.next?.reps == 8, "a correction survives a sync of the same target")
+
+    let event = m.logSet(key: "bench#1", eventId: "e1", now: t)
+    check(event?.reps == 8 && event?.setIndex == 1 && event?.weight == 62.5, "the event carries what was on screen")
+    check(m.rest == ActivityRest(startedAt: t, endsAt: t + 90_000, label: "לחיצת חזה במוט") && m.rev == 1, "ticking starts the rest")
+    check(m.state(now: t)?.next?.key == "bench#2" && m.state(now: t)?.done == 2, "and moves to the next set")
+    check(m.logSet(key: "bench#1", eventId: "e2", now: t) == nil, "a second tap on the old button does nothing")
+
+    check(!m.accept(rev: 0, plan: plan([step(1), step(2)]), rest: nil, sound: true, inbox: ["e1"]), "a sync from before the tap is refused")
+    check(m.accept(rev: 1, plan: plan([step(1), step(2)]), rest: m.rest, sound: true, inbox: ["e1"]), "then taken")
+    check(m.plan?.steps.first?.key == "bench#2" && m.plan?.done == 2, "a set still in the inbox is not offered again")
+    _ = m.accept(rev: 1, plan: plan([step(2)], done: 2), rest: m.rest, sound: true, inbox: [])
+    check(m.plan?.done == 2 && m.pending.isEmpty, "a written set is counted once")
+
+    check(m.addRest(15, now: t) && m.rest?.endsAt == t + 105_000, "+15")
+    check(!m.addRest(15, now: t + 200_000), "a finished rest cannot be extended")
+    check(m.addRest(-15, now: t + 100_000) && m.rest == nil, "-15 past the end finishes the rest")
+
+    _ = m.accept(rev: m.rev, plan: plan([step(2, reps: nil)]), rest: nil, sound: true, inbox: [])
+    check(m.logSet(key: "bench#2", eventId: "e3", now: t) == nil, "a set without a target cannot be ticked")
+    _ = m.accept(rev: m.rev, plan: plan([step(2, rest: 0), step(3, drop: true)]), rest: nil, sound: true, inbox: [])
+    _ = m.logSet(key: "bench#2", eventId: "e4", now: t)
+    check(m.rest == nil && m.state(now: t)?.next?.isDrop == true, "no rest before a drop set")
+    _ = m.logSet(key: "bench#3", eventId: "e5", now: t)
+    check(m.plan?.done == 2 && m.plan?.steps.isEmpty == true, "a drop set is not counted as a set")
+
+    m.markShown()
+    check(!m.mayOpen, "a dismissed activity stays away")
+    m.rest = ActivityRest(startedAt: t + 500_000, endsAt: t + 600_000, label: "")
+    check(m.mayOpen, "until the next rest")
+
+    let size = (try? JSONEncoder().encode(m.state(now: t)))?.count ?? 0
+    check(size > 0 && size < 4096, "state fits the 4 KB limit (\(size) B)")
+    if let data = try? JSONEncoder().encode(event), let json = String(data: data, encoding: .utf8) { print("event \(json)") }
+}
+
+// MARK: Pictures
+
+func sample(rest: ClosedRange<Double>? = nil, over: Bool = false, name: String = "לחיצת חזה במוט", weight: Double = 62.5,
+            reps: Int? = 9, finished: Bool = false) -> ActivityLook {
+    let now = Date()
+    let state = WorkoutActivityState(
+        workoutId: "w", workoutName: "אימון A", startedAt: now.addingTimeInterval(-1264), done: finished ? 18 : 7, planned: 18,
+        restStartedAt: rest.map { now.addingTimeInterval($0.lowerBound) }, restEndsAt: rest.map { now.addingTimeInterval($0.upperBound) },
+        restLabel: "", next: finished ? nil : .init(key: "k", exerciseName: name, setNumber: 3, setCount: 4, isDrop: false,
+                                                     weight: weight, reps: reps))
+    return ActivityLook(state, isStale: over)
+}
+
+struct Banner: View {
+    let look: ActivityLook
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        ActivityLockScreen(look: look)
+            .background(ActivityColor.background)
+            .background(GeometryReader { g in
+                Color.clear.onAppear {
+                    check(g.size.height <= 160, "banner fits 160 pt (\(Int(g.size.height)))")
+                }
+            })
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+/// Roughly how iOS lays the expanded regions out around the camera.
+struct Island: View {
+    let look: ActivityLook
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack {
+                ExpandedLeading(look: look)
+                Spacer(minLength: 110)
+                ExpandedTrailing(look: look)
+            }
+            .frame(height: 36)
+            ExpandedBottom(look: look)
+        }
+        .padding(14)
+        .background(Color.black)
+        .clipShape(RoundedRectangle(cornerRadius: 42))
+    }
+}
+
+struct Compact: View {
+    let look: ActivityLook
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ActivityGlyph(look: look).padding(.leading, 8)
+            Color.clear.frame(width: 120)
+            CompactTrailing(look: look).padding(.trailing, 8)
+        }
+        .frame(height: 37)
+        .background(Capsule().fill(.black))
+    }
+}
+
+struct Gallery: View {
+    let page: String
+
+    var body: some View {
+        let rest = sample(rest: -30...60)
+        let go = sample(rest: -90 ... -1, over: true)
+        let long = sample(name: "פשיטת מרפקים בכבל עליון עם חבל בעמידה", weight: 0, reps: 12)
+        let blank = sample(name: "חתירה במכונה", weight: 0, reps: nil)
+        let end = sample(finished: true)
+        ZStack {
+            Color(white: 0.45).ignoresSafeArea()
+            VStack(spacing: 10) {
+                if page == "banner" {
+                    Banner(look: rest); Banner(look: go); Banner(look: long); Banner(look: blank); Banner(look: end)
+                } else {
+                    Compact(look: rest); Compact(look: go); Compact(look: end)
+                    Island(look: rest); Island(look: go); Island(look: long); Island(look: end)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+        }
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                print(failures == 0 ? "ACTIVITY-CHECK PASSED" : "ACTIVITY-CHECK FAILED \(failures)")
+                fflush(stdout)
+            }
+        }
+    }
+}
+
+final class Delegate: UIResponder, UIApplicationDelegate {
+    var window: UIWindow?
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        runChecks()
+        let page = CommandLine.arguments.contains("island") ? "island" : "banner"
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = UIHostingController(rootView: Gallery(page: page))
+        window.makeKeyAndVisible()
+        self.window = window
+        return true
+    }
+}
+
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))

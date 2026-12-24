@@ -12,17 +12,32 @@ gated on `isNativeApp()`, so the web/PWA build is unchanged.
 | Backup export | `<a download>` | Share sheet → "Save to Files" (`native/files.ts`) |
 | Service worker | registered | not registered |
 | Cloudflare push section | shown | hidden (web push does not exist in WKWebView) |
-| Rest timer | in-app bar + beep, foreground only | also a lock-screen / Dynamic Island countdown (Live Activity) and a notification with the beep when rest ends (`native/restTimer.ts`) |
+| Rest timer | in-app bar + beep, foreground only | also the workout on the lock screen / Dynamic Island (Live Activity: next set, countdown, ✓) and a notification with the beep when rest ends (`native/restTimer.ts`) |
 | Unsaved workout | dashboard flags a draft untouched for 2 h | also a notification 2 h and 12 h after the last change (`native/workoutReminders.ts`) |
 
-### Rest timer on the lock screen (Live Activity)
+### The workout on the lock screen and in the Dynamic Island (Live Activity)
 
-The countdown is a Live Activity drawn by the **RestTimerWidgetExtension**
-target (`ios/App/RestTimerWidget/`). The app starts / updates / ends it through
-its own plugin, `ios/App/App/RestTimerPlugin.swift`, registered in
-`AppViewController.swift`; both targets compile `ios/App/Shared/RestTimerAttributes.swift`.
-iOS animates the countdown from the end time, so it keeps going while the app
-is suspended. Needs iOS 16.2+; on older iOS only the notification fires.
+From the first ticked set until the workout is saved or discarded, a Live
+Activity shows the next set (exercise, set number, weight × reps), the rest
+countdown, sets done and the workout clock. While resting its buttons are −15,
++15 and skip; after that −/+ reps and ✓, which logs the set and starts its rest
+without opening the app. When every set is done it says to save. Tapping it
+opens that workout (`irontrack://workout/<id>`). Needs iOS 16.2+, the buttons
+iOS 17+; on older iOS only the notification fires.
+
+- `src/features/workout/activityPlan.ts` lists every set still to do, in order,
+  with the rest after each (rules shared with the exercise card: `setFlow.ts`).
+- `native/restTimer.ts` sends that and the rest to `RestTimerPlugin.swift` →
+  `WorkoutActivityStore.swift`, which keeps them on disk and draws the activity.
+- Buttons are `LiveActivityIntent`s: iOS runs them in the app's process, with
+  the web view suspended or missing. The rules are the pure `ActivityModel`
+  (`ios/App/Shared/WorkoutActivityModel.swift`). A ticked set goes into the
+  watch inbox (`WatchSync.receiveLocal`) and from there into the draft.
+- `rev` counts native rest changes. A sync that hasn't seen the latest one is
+  refused, and the web layer adopts the native rest before trying again.
+- Drawn by the **RestTimerWidgetExtension** target (`ios/App/RestTimerWidget/`).
+- `ios/ActivityCheck/run.sh` (Mac, also in CI) tests the rules and photographs
+  every state in a simulator.
 
 When rest ends with the app in the background, a local notification (id 3000)
 rings with `public/rest-end.wav`. While the app is open it is suppressed

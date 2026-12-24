@@ -424,9 +424,16 @@ copy into Xcode project.
   planned by the pure `planReminders()`), not the in-app tick or web push.
 - Export uses the share sheet (`native/files.ts`); `<a download>` is a no-op in
   WKWebView.
-- Rest timer: `native/restTimer.ts` mirrors `useTimerStore` to a Live Activity
-  (own plugin `ios/App/App/RestTimerPlugin.swift`, drawn by the
-  `RestTimerWidgetExtension` target) and to notification id 3000 at the end
+- Workout Live Activity (lock screen + Dynamic Island): next set, rest countdown,
+  −15/+15/skip, −/+ reps and ✓. `native/restTimer.ts` sends the open draft
+  (`features/workout/activityPlan.ts`) and `useTimerStore` to
+  `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
+  natively with the web view asleep: rules in `ios/App/Shared/WorkoutActivityModel.swift`
+  (mirror of `activityPlan.ts`, change both), ticked sets go through the watch inbox,
+  and `rev` makes JS adopt native rest changes instead of undoing them. "What comes
+  after a set" (rest / drop / superset partner / next exercise) lives only in
+  `features/workout/setFlow.ts`. Check: `ios/ActivityCheck/run.sh` (CI). Rest end
+  also rings through notification id 3000 at the end
   time. Unsaved-workout nudges: `native/workoutReminders.ts`, timing in the pure
   `features/workout/unsavedWorkoutPlan.ts` (2 h / 12 h after the draft's last
   change). Local notifications are silent on iOS unless `sound` names a file in

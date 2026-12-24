@@ -1,0 +1,61 @@
+#!/bin/bash
+# Live Activity check, in an iPhone simulator (needs a Mac with Xcode):
+#   1. rules behind the buttons, 2. pictures of every state,
+#   3. the real app's Dynamic Island, when given a simulator build of it.
+# Usage: ios/ActivityCheck/run.sh <output dir> [path to App.app]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OUT=$1; APP=${2:-}
+mkdir -p "$OUT"
+BUNDLE="$OUT/ActivityCheck.app"; ID=com.alonb.irontrack.activitycheck
+rm -rf "$BUNDLE"; mkdir -p "$BUNDLE"
+
+xcrun -sdk iphonesimulator swiftc -swift-version 5 -target "$(uname -m)-apple-ios17.0-simulator" \
+  -module-name ActivityCheck -o "$BUNDLE/ActivityCheck" \
+  App/Shared/WorkoutActivityModel.swift App/Shared/WorkoutActivityIntents.swift \
+  App/RestTimerWidget/WorkoutActivityViews.swift ActivityCheck/main.swift
+cat > "$BUNDLE/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>ActivityCheck</string>
+<key>CFBundleIdentifier</key><string>$ID</string>
+<key>CFBundleName</key><string>ActivityCheck</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>UILaunchScreen</key><dict/>
+</dict></plist>
+EOF
+codesign --force --sign - "$BUNDLE"
+
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+phones = [(rt, d["name"], d["udid"]) for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds
+          if d["name"].startswith("iPhone") and "Pro" in d["name"] and "Max" not in d["name"]]
+print(sorted(phones)[-1][2])')
+xcrun simctl list devices | grep "$UDID"
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl install "$UDID" "$BUNDLE"
+
+for page in banner island; do
+  xcrun simctl launch --terminate-running-process --stdout="$OUT/$page.log" "$UDID" "$ID" "$page"
+  for _ in $(seq 30); do grep -q ACTIVITY-CHECK "$OUT/$page.log" 2>/dev/null && break; sleep 1; done
+  sleep 1
+  xcrun simctl io "$UDID" screenshot "$OUT/activity-$page.png"
+done
+cat "$OUT/banner.log"
+
+if [ -n "$APP" ]; then
+  xcrun simctl install "$UDID" "$APP"
+  xcrun simctl launch "$UDID" com.alonb.irontrack -activityDemo
+  sleep 25
+  # Another app in front: the activity moves into the island.
+  xcrun simctl launch "$UDID" com.apple.Preferences
+  sleep 5
+  xcrun simctl io "$UDID" screenshot "$OUT/activity-real-island.png"
+fi
+
+grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"
+grep -q 'ACTIVITY-CHECK PASSED' "$OUT/island.log"

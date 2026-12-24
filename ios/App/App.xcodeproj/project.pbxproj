@@ -22,8 +22,8 @@
 		7A1C00010000000000B00001 /* RestTimerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00070000000000B00007 /* RestTimerPlugin.swift */; };
 		9E2F00010000000000D00001 /* NutritionEstimatorPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */; };
 		5D1E00010000000000C00001 /* SummaryShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E00020000000000C00002 /* SummaryShortcuts.swift */; };
-		7A1C00020000000000B00002 /* RestTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* RestTimerAttributes.swift */; };
-		7A1C00030000000000B00003 /* RestTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* RestTimerAttributes.swift */; };
+		7A1C00020000000000B00002 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */; };
+		7A1C00030000000000B00003 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */; };
 		7A1C00040000000000B00004 /* RestTimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00090000000000B00009 /* RestTimerWidget.swift */; };
 		7A1C00050000000000B00005 /* RestTimerWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8B2E000D0000000000D0000D /* IronTrackWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E00010000000000D00001 /* IronTrackWatchApp.swift */; };
@@ -38,6 +38,12 @@
 		8B2E00160000000000D00016 /* IronTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 8B2E000A0000000000D0000A /* IronTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8B2E00170000000000D00017 /* WatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E000B0000000000D0000B /* WatchSync.swift */; };
 		8B2E00180000000000D00018 /* WatchBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2E000C0000000000D0000C /* WatchBridgePlugin.swift */; };
+		7A1D00010000000000B00101 /* WorkoutActivityModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00010000000000B00100 /* WorkoutActivityModel.swift */; };
+		7A1D00010000000000B00102 /* WorkoutActivityModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00010000000000B00100 /* WorkoutActivityModel.swift */; };
+		7A1D00020000000000B00201 /* WorkoutActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */; };
+		7A1D00020000000000B00202 /* WorkoutActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */; };
+		7A1D00030000000000B00301 /* WorkoutActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00030000000000B00300 /* WorkoutActivityStore.swift */; };
+		7A1D00040000000000B00402 /* WorkoutActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00040000000000B00400 /* WorkoutActivityViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -108,7 +114,7 @@
 		7A1C00070000000000B00007 /* RestTimerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerPlugin.swift; sourceTree = "<group>"; };
 		9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionEstimatorPlugin.swift; sourceTree = "<group>"; };
 		5D1E00020000000000C00002 /* SummaryShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryShortcuts.swift; sourceTree = "<group>"; };
-		7A1C00080000000000B00008 /* RestTimerAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerAttributes.swift; sourceTree = "<group>"; };
+		7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
 		7A1C00090000000000B00009 /* RestTimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerWidget.swift; sourceTree = "<group>"; };
 		7A1C00100000000000B0000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7A1C00110000000000B0000B /* RestTimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RestTimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -124,6 +130,10 @@
 		8B2E00080000000000D00008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8B2E00090000000000D00009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		8B2E000A0000000000D0000A /* IronTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IronTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1D00010000000000B00100 /* WorkoutActivityModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityModel.swift; sourceTree = "<group>"; };
+		7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityIntents.swift; sourceTree = "<group>"; };
+		7A1D00030000000000B00300 /* WorkoutActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityStore.swift; sourceTree = "<group>"; };
+		7A1D00040000000000B00400 /* WorkoutActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -198,6 +208,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				7A1C00060000000000B00006 /* AppViewController.swift */,
 				7A1C00070000000000B00007 /* RestTimerPlugin.swift */,
+				7A1D00030000000000B00300 /* WorkoutActivityStore.swift */,
 				9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */,
 				5D1E00020000000000C00002 /* SummaryShortcuts.swift */,
 				8B2E000B0000000000D0000B /* WatchSync.swift */,
@@ -217,7 +228,9 @@
 		7A1C00120000000000B0000C /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				7A1C00080000000000B00008 /* RestTimerAttributes.swift */,
+				7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */,
+				7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */,
+				7A1D00010000000000B00100 /* WorkoutActivityModel.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -226,6 +239,7 @@
 			isa = PBXGroup;
 			children = (
 				7A1C00090000000000B00009 /* RestTimerWidget.swift */,
+				7A1D00040000000000B00400 /* WorkoutActivityViews.swift */,
 				7A1C00100000000000B0000A /* Info.plist */,
 			);
 			path = RestTimerWidget;
@@ -439,9 +453,12 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				7A1C00000000000000B00000 /* AppViewController.swift in Sources */,
 				7A1C00010000000000B00001 /* RestTimerPlugin.swift in Sources */,
+				7A1D00030000000000B00301 /* WorkoutActivityStore.swift in Sources */,
+				7A1D00020000000000B00201 /* WorkoutActivityIntents.swift in Sources */,
+				7A1D00010000000000B00101 /* WorkoutActivityModel.swift in Sources */,
 				9E2F00010000000000D00001 /* NutritionEstimatorPlugin.swift in Sources */,
 				5D1E00010000000000C00001 /* SummaryShortcuts.swift in Sources */,
-				7A1C00020000000000B00002 /* RestTimerAttributes.swift in Sources */,
+				7A1C00020000000000B00002 /* WorkoutActivityAttributes.swift in Sources */,
 				8B2E00170000000000D00017 /* WatchSync.swift in Sources */,
 				8B2E00180000000000D00018 /* WatchBridgePlugin.swift in Sources */,
 			);
@@ -452,7 +469,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A1C00040000000000B00004 /* RestTimerWidget.swift in Sources */,
-				7A1C00030000000000B00003 /* RestTimerAttributes.swift in Sources */,
+				7A1D00040000000000B00402 /* WorkoutActivityViews.swift in Sources */,
+				7A1D00020000000000B00202 /* WorkoutActivityIntents.swift in Sources */,
+				7A1D00010000000000B00102 /* WorkoutActivityModel.swift in Sources */,
+				7A1C00030000000000B00003 /* WorkoutActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

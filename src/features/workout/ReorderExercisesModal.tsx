@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Modal } from '@/components/Modal';
 import { IconChevronDown, IconChevronUp, IconGrip } from '@/components/Icon';
 import { cn } from '@/utils/cn';
-import { doneWorkSets } from './ExerciseCard';
+import { doneWorkSets } from './setFlow';
 import { moveDraft } from './reorder';
 import type { DraftExercise } from './types';
 

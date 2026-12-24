@@ -10,6 +10,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Apple Watch link: up before the web view, so sets the watch delivers
         // while iOS only wakes the app in the background still reach the inbox.
         WatchSync.shared.activate()
+        // Same for the Live Activity's buttons, which run in this process.
+        WorkoutActivityStore.shared.installHandler()
+        #if DEBUG
+        if CommandLine.arguments.contains("-activityDemo") { ActivityDemo.start() }
+        #endif
         return true
     }
 
@@ -44,3 +49,27 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return config
     }
 }
+
+#if DEBUG
+/// Puts a sample workout on the Live Activity so CI can photograph the real
+/// Dynamic Island in a simulator. Launch argument: -activityDemo
+enum ActivityDemo {
+    static func start() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let step = ActivityStep(exerciseId: "demo", exerciseName: "לחיצת חזה במוט", setIndex: 2, setNumber: 3,
+                                setCount: 4, isDrop: false, weight: 62.5, reps: 9, restSec: 120, restLabel: "לחיצת חזה במוט")
+        let plan = ActivityPlan(workoutId: "demo", workoutName: "אימון A", startedAt: now - 1_260_000,
+                                done: 7, planned: 18, steps: [step])
+        // After the web layer's first sync, which would otherwise clear it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+            let t = Date().timeIntervalSince1970 * 1000
+            Task { @MainActor in
+                let store = WorkoutActivityStore.shared
+                let rest = ActivityRest(startedAt: t, endsAt: t + 90_000, label: step.exerciseName)
+                let rev = await store.sync(rev: -1, plan: nil, rest: nil, sound: true).rev
+                _ = await store.sync(rev: rev, plan: plan, rest: rest, sound: true)
+            }
+        }
+    }
+}
+#endif

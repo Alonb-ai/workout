@@ -247,8 +247,8 @@ export function SettingsPage() {
           />
           {native && (
             <ToggleRow
-              title="טיימר מנוחה במסך הנעילה"
-              sub="ספירה לאחור במסך הנעילה ובאי הדינמי, והתראה כשהמנוחה נגמרת"
+              title="אימון במסך הנעילה ובאי הדינמי"
+              sub="הסט הבא, ספירת המנוחה וסימון סט בלי לפתוח את האפליקציה, והתראה כשהמנוחה נגמרת"
               checked={settings.restTimerLockScreen !== false}
               onChange={(v) => updateSettings({ restTimerLockScreen: v })}
             />
