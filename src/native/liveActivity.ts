@@ -38,7 +38,7 @@ export interface RestTimerPlugin {
     /** Play the beep on a rest-end notification scheduled natively. */
     sound: boolean;
     /** What the Dynamic Island opens with. */
-    islandView: 'workout' | 'spotify';
+    islandView: 'both' | 'workout' | 'spotify';
     /** The Spotify login, for the player buttons. null deletes native's copy. */
     spotify: (SpotifyAuth & { clientId: string }) | null;
   }): Promise<SyncResult>;

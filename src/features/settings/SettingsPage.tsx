@@ -428,6 +428,9 @@ export function SettingsPage() {
         <Link to="/tour" className="btn-ghost w-full">
           סיור באפליקציה
         </Link>
+        <Link to="/whats-new" className="btn-ghost mt-2 w-full">
+          מה חדש
+        </Link>
       </Section>
 
       <Section title="גיבוי ונתונים">

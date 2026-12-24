@@ -394,10 +394,10 @@ export interface AppSettings {
   restTimerLockScreen?: boolean;
   /**
    * iOS app only: what the Dynamic Island shows during a workout. 'spotify'
-   * needs a connected account; the lock screen always shows the workout.
-   * Unset = 'workout'.
+   * and 'both' need a connected account; the lock screen always shows the
+   * workout. Unset = 'both', which without an account is just the workout.
    */
-  islandView?: 'workout' | 'spotify';
+  islandView?: 'both' | 'workout' | 'spotify';
   /** iOS app only: nudge when a workout with logged sets sits unsaved. Unset = on. */
   unsavedWorkoutReminder?: boolean;
   /** Last successful export timestamp. */
@@ -412,6 +412,8 @@ export interface AppSettings {
   /** Set when this database was set up through onboarding (a new trainee, not a
    *  move from the old home-screen web app), so migration hints stay hidden. */
   onboarded?: boolean;
+  /** `WHATS_NEW_ID` of the last "what's new" window closed on this device. */
+  whatsNewSeen?: string;
   /** Schema version (mirrors Dexie schema version for reference). */
   schemaVersion: number;
   // ----- Web Push (background notifications via the CF Worker) -----

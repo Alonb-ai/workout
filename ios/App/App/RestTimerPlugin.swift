@@ -47,7 +47,7 @@ public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
             rest = ActivityRest(startedAt: startedAt, endsAt: endsAt, label: r["label"] as? String ?? "")
         }
         let sound = call.getBool("sound") ?? true
-        let prefersMusic = call.getString("islandView") == "spotify"
+        let view = IslandView(rawValue: call.getString("islandView") ?? "") ?? .workout
         var spotify: SpotifyRemote.Login?
         if let s = call.getObject("spotify"), let access = s["accessToken"] as? String,
            let refresh = s["refreshToken"] as? String, let clientId = s["clientId"] as? String,
@@ -57,7 +57,7 @@ public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
 
         Task { @MainActor in
             let result = await WorkoutActivityStore.shared.sync(
-                rev: rev, plan: plan, rest: rest, sound: sound, prefersMusic: prefersMusic, spotify: spotify)
+                rev: rev, plan: plan, rest: rest, sound: sound, view: view, spotify: spotify)
             var out: [String: Any] = ["accepted": result.accepted, "rev": result.rev]
             if let rest = result.rest {
                 out["rest"] = ["startedAt": rest.startedAt, "endsAt": rest.endsAt, "label": rest.label]

@@ -531,6 +531,34 @@ struct ExpandedLeading: View {
     let look: ActivityLook
 
     var body: some View {
+        Group {
+            if look.state.showsBoth { exercise } else { headline }
+        }
+        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 4)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    /// With the player below there is no row for the set, so it goes up here.
+    private var exercise: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(look.next == nil ? look.headline : look.title)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(.white)
+            if let next = look.next {
+                HStack(spacing: 5) {
+                    Text(verbatim: next.shortTarget).foregroundColor(look.tint).ltr()
+                    Text(next.isDrop ? "דרופ" : "סט \(next.setNumber)/\(next.setCount)").foregroundColor(ActivityColor.dim)
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+
+    private var headline: some View {
         RestSwitch(look: look, background: .black, alignment: .leading) { look in
             HStack(spacing: 6) {
                 ActivityGlyph(look: look)
@@ -543,9 +571,6 @@ struct ExpandedLeading: View {
             // Room for the longer headline that takes over.
             .frame(minWidth: look.isResting ? 116 : nil, alignment: .leading)
         }
-        .frame(maxHeight: .infinity)
-        .padding(.horizontal, 4)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
@@ -573,7 +598,7 @@ struct ExpandedTrailing: View {
                     }
                 }
             }
-            if look.state.music != nil, #available(iOS 17.0, *) { ViewSwitch(look: look) }
+            if look.state.music != nil, !look.state.showsBoth, #available(iOS 17.0, *) { ViewSwitch(look: look) }
         }
         .frame(maxHeight: .infinity)
         .padding(.horizontal, 2)
@@ -606,6 +631,9 @@ struct ExpandedBottom: View {
         VStack(spacing: 8) {
             if look.state.showsMusic, #available(iOS 17.0, *) {
                 Player(look: look)
+            } else if look.state.showsBoth, #available(iOS 17.0, *) {
+                ControlsIfAvailable(look: look, background: .black)
+                Player(look: look, compact: true)
             } else {
                 NextSetRow(look: look)
                 ControlsIfAvailable(look: look, background: .black)
@@ -631,15 +659,30 @@ extension ActivityLook {
 @available(iOS 17.0, *)
 private struct Player: View {
     let look: ActivityLook
+    /// One row, under the workout's own buttons.
+    var compact = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        if compact {
+            HStack(spacing: 6) {
+                song
+                // Without a title the row holds the message and its own buttons.
+                if look.songTitle != nil { transport.frame(width: 150) }
+            }
+        } else {
+            song
+            transport
+        }
+    }
+
+    private var song: some View {
+        HStack(spacing: compact ? 7 : 10) {
             SpotifyMark().frame(width: 24, height: 24)
             if let title = look.songTitle, let music = look.state.music {
                 Link(destination: URL(string: "irontrack://spotify")!) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: title).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                        Text(verbatim: music.artist).font(.system(size: 13, weight: .medium)).foregroundColor(ActivityColor.dim)
+                        Text(verbatim: title).font(.system(size: compact ? 14 : 16, weight: .bold)).foregroundColor(.white)
+                        Text(verbatim: music.artist).font(.system(size: compact ? 12 : 13, weight: .medium)).foregroundColor(ActivityColor.dim)
                     }
                     .lineLimit(1)
                 }
@@ -660,8 +703,11 @@ private struct Player: View {
             }
         }
         .frame(height: 38)
-        // Transport controls keep their left-to-right order in Hebrew too.
-        HStack(spacing: 8) {
+    }
+
+    /// Keeps its left-to-right order in Hebrew too.
+    private var transport: some View {
+        HStack(spacing: compact ? 5 : 8) {
             button(.previous, icon: "backward.fill", label: "השיר הקודם")
             button(.toggle, icon: look.state.music?.playing == true ? "pause.fill" : "play.fill",
                    label: look.state.music?.playing == true ? "השהה מוזיקה" : "נגן מוזיקה")

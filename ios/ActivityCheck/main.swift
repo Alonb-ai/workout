@@ -106,10 +106,16 @@ func runChecks() {
     check(m.state(now: t)?.canUndo == false, "a set ticked in the app ends the undo")
 
     check(m.state(now: t)?.showsMusic == false, "the workout shows by default")
-    _ = m.accept(rev: m.rev, plan: m.plan, rest: nil, sound: true, prefersMusic: true, inbox: [])
+    _ = m.accept(rev: m.rev, plan: m.plan, rest: nil, sound: true, view: .spotify, inbox: [])
     check(m.state(now: t)?.showsMusic == false, "no player without an account")
     m.music = .init(title: String(repeating: "ש", count: 80), artist: String(repeating: "ש", count: 80), playing: true, endsAt: Date())
     check(m.state(now: t)?.showsMusic == true, "the player shows when chosen")
+
+    _ = m.accept(rev: m.rev, plan: m.plan, rest: nil, sound: true, view: .both, inbox: [])
+    check(m.state(now: t)?.showsBoth == true && m.state(now: t)?.showsMusic == false, "combined keeps the workout on the closed island")
+    m.music = nil
+    check(m.state(now: t)?.showsBoth == false, "and is just the workout without an account")
+    m.music = .init(title: String(repeating: "ש", count: 80), artist: String(repeating: "ש", count: 80), playing: true, endsAt: Date())
 
     m.markShown()
     check(!m.mayOpen, "a dismissed activity stays away")
@@ -224,6 +230,13 @@ struct Gallery: View {
                     let late = sample(rest: -88...2) { $0.canUndo = true }
                     let lateKilos = sample(rest: -88...2) { $0.next?.field = .weight }
                     Compact(look: late); Island(look: late); Banner(look: late); Banner(look: lateKilos)
+                case "both":
+                    Island(look: sample(rest: -30...60) { song(&$0); $0.showsMusic = false; $0.showsBoth = true; $0.canUndo = true })
+                    Island(look: sample(rest: -90 ... -1, over: true) { song(&$0); $0.showsMusic = false; $0.showsBoth = true })
+                    Island(look: sample(name: "פשיטת מרפקים בכבל עליון עם חבל בעמידה") {
+                        $0.music = .init(title: "", artist: "", playing: false, endsAt: nil, problem: "אין נגן פעיל. פתחו את Spotify"); $0.showsBoth = true
+                    })
+                    Island(look: sample(rest: -10...80) { song(&$0); $0.showsMusic = false; $0.showsBoth = true; $0.rateKey = "k"; $0.record = true })
                 default:
                     Compact(look: musicGo); Compact(look: music)
                     Island(look: music); Island(look: musicGo); Island(look: noDevice)

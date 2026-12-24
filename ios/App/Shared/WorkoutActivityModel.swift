@@ -58,6 +58,8 @@ struct WorkoutActivityState: Codable, Hashable {
     var music: Music?
     /// The island shows the player instead of the set controls.
     var showsMusic: Bool
+    /// The expanded island shows the set and the player together.
+    var showsBoth = false
 }
 
 /// The bar for a record. Mirror of `Best` in `activityHistory.ts`.
@@ -137,6 +139,11 @@ struct LoggedSetEvent: Codable, Equatable {
     var rpe: Double?
 }
 
+/// The user's choice for the Dynamic Island (`settings.islandView`).
+enum IslandView: String, Codable {
+    case workout, spotify, both
+}
+
 /// The state behind the Live Activity and the rules of its buttons. Pure, so
 /// `ios/ActivityCheck` can test it; `WorkoutActivityStore` persists and shows it.
 ///
@@ -182,7 +189,7 @@ struct ActivityModel: Codable, Equatable {
     var lastTick: LastTick?
     var music: WorkoutActivityState.Music?
     /// The user's setting, and what is showing now (they can flip it).
-    var prefersMusic = false
+    var view = IslandView.workout
     var showsMusic = false
     /// What the activity was last seen on screen for. See `mayOpen`.
     var shownWorkout: String?
@@ -190,12 +197,12 @@ struct ActivityModel: Codable, Equatable {
 
     /// `inbox` = ids of ticked sets the web layer has not written yet.
     /// Its plan still lists those sets, so they are taken out here.
-    mutating func accept(rev: Int, plan: ActivityPlan?, rest: ActivityRest?, sound: Bool, prefersMusic: Bool = false,
+    mutating func accept(rev: Int, plan: ActivityPlan?, rest: ActivityRest?, sound: Bool, view: IslandView = .workout,
                          inbox: Set<String>) -> Bool {
         self.sound = sound
-        if prefersMusic != self.prefersMusic {
-            self.prefersMusic = prefersMusic
-            showsMusic = prefersMusic
+        if view != self.view {
+            self.view = view
+            showsMusic = view == .spotify
         }
         guard rev == self.rev else { return false }
         pending.removeAll { !inbox.contains($0.eventId) }
@@ -368,7 +375,8 @@ struct ActivityModel: Codable, Equatable {
             rateKey: lastTick.flatMap { $0.needsRating ? $0.step.key : nil },
             canUndo: lastTick != nil,
             music: music,
-            showsMusic: showsMusic && music != nil
+            showsMusic: showsMusic && music != nil,
+            showsBoth: view == .both && music != nil
         )
     }
 

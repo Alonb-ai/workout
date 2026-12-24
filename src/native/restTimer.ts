@@ -117,7 +117,7 @@ async function sync(): Promise<void> {
       plan: plan ? JSON.stringify(plan) : null,
       rest,
       sound: settings?.restTimerSound !== false,
-      islandView: settings?.islandView ?? 'workout',
+      islandView: settings?.islandView ?? 'both',
       spotify: auth ? { ...auth, clientId: SPOTIFY_CLIENT_ID } : null,
     }).catch((err: unknown) => {
       // A missing Live Activity must never cost the notification.

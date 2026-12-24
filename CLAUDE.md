@@ -251,6 +251,14 @@ the sample (refuses once any session/log/draft exists) → 6-slide tour →
   Muscle groups of a built plan come from each exercise's primary muscle
   (`groupByMuscle`).
 
+## What's new (`src/features/whatsNew/`)
+
+After an update, one centred window on the home screen, once per device, iOS app only.
+To announce something: replace the items in `WhatsNewModal.tsx` (pictures in
+`src/assets/whats-new/`) and change `WHATS_NEW_ID`. New users never see it: seeding and
+`finishOnboarding` store the current id. Never mention Spotify there (hidden for most
+users). `/whats-new` (Settings → עזרה) shows it again.
+
 ## Nutrition: meals (`src/features/nutrition/`)
 
 Route `/nutrition`; it shares the bottom tab "תזונה" with `/supplements` (`DailyTabs`
@@ -455,14 +463,17 @@ copy into Xcode project.
   WKWebView.
 - Workout Live Activity (lock screen + Dynamic Island): next set (with last time,
   records from `activityHistory.ts`), rest countdown, −15/+15/skip, undo, RPE, −/+
-  reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`). `native/restTimer.ts` sends the open draft
+  reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`, combined by default). `native/restTimer.ts` sends the open draft
   (`features/workout/activityPlan.ts`) and `useTimerStore` to
   `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
   natively with the web view asleep: rules in `ios/App/Shared/WorkoutActivityModel.swift`
   (mirror of `activityPlan.ts`, change both), ticked sets go through the watch inbox,
   and `rev` makes JS adopt native rest changes instead of undoing them. "What comes
   after a set" (rest / drop / superset partner / next exercise) lives only in
-  `features/workout/setFlow.ts`. Check: `ios/ActivityCheck/run.sh` (CI). Rest end
+  `features/workout/setFlow.ts`. Check: `ios/ActivityCheck/run.sh` (CI). iOS redraws a
+  finished rest up to a minute late, so `RestSwitch` draws both states and a timer bar
+  uncovers the next set on time; `ActivityModel.meaning` reads the buttons by the clock.
+  Rest end
   also rings through notification id 3000 at the end
   time. Unsaved-workout nudges: `native/workoutReminders.ts`, timing in the pure
   `features/workout/unsavedWorkoutPlan.ts` (2 h / 12 h after the draft's last

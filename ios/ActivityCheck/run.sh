@@ -39,13 +39,13 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$BUNDLE"
 
-for page in banner island music late; do
+for page in banner island music late both; do
   xcrun simctl launch --terminate-running-process --stdout="$OUT/$page.log" "$UDID" "$ID" "$page"
   for _ in $(seq 30); do grep -q ACTIVITY-CHECK "$OUT/$page.log" 2>/dev/null && break; sleep 1; done
   sleep 1; [ "$page" != late ] || sleep 3
   xcrun simctl io "$UDID" screenshot "$OUT/activity-$page.png"
 done
-cat "$OUT/banner.log"; grep -h "fits 160" "$OUT/island.log" "$OUT/music.log" "$OUT/late.log" || true
+cat "$OUT/banner.log"; grep -h "fits 160" "$OUT/island.log" "$OUT/music.log" "$OUT/late.log" "$OUT/both.log" || true
 
 if [ -n "$APP" ]; then
   xcrun simctl install "$UDID" "$APP"
@@ -78,3 +78,4 @@ grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/island.log"
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/music.log"
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/late.log"
+grep -q 'ACTIVITY-CHECK PASSED' "$OUT/both.log"

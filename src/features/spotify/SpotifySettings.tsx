@@ -10,6 +10,7 @@ import { getNowPlaying } from './player';
 import { cn } from '@/utils/cn';
 
 const ISLAND_VIEWS = [
+  { v: 'both', label: 'משולב' },
   { v: 'workout', label: 'Iron Track' },
   { v: 'spotify', label: 'Spotify' },
 ] as const;
@@ -18,7 +19,7 @@ const ISLAND_VIEWS = [
 export function SpotifySettings() {
   const settings = useSettings();
   const connected = Boolean(settings.spotifyAuth);
-  const islandView = settings.islandView ?? 'workout';
+  const islandView = settings.islandView ?? 'both';
   const [busy, setBusy] = useState(false);
 
   const connect = async () => {
@@ -65,7 +66,7 @@ export function SpotifySettings() {
         {connected && settings.restTimerLockScreen !== false && (
           <div>
             <p className="text-sm font-medium">מה יוצג באי הדינמי</p>
-            <div role="radiogroup" aria-label="מה יוצג באי הדינמי" className="field mt-2 grid grid-cols-2 gap-1 p-1">
+            <div role="radiogroup" aria-label="מה יוצג באי הדינמי" className="field mt-2 grid grid-cols-3 gap-1 p-1">
               {ISLAND_VIEWS.map((o) => (
                 <button
                   key={o.v}
@@ -83,7 +84,7 @@ export function SpotifySettings() {
               ))}
             </div>
             <p className="mt-2 text-2xs text-fg-dim">
-              גם עם Spotify ספירת המנוחה נשארת באי, ולחיצה ארוכה מאפשרת לעבור בין השניים. שם השיר מתעדכן בלחיצה
+              במשולב האי הסגור מציג את האימון, ולחיצה ארוכה פותחת את הסט והנגן יחד. ספירת המנוחה נשארת תמיד. שם השיר מתעדכן בלחיצה
               על הנגן ולא לבד, כי iOS עוצר את האפליקציה ברקע.
             </p>
           </div>

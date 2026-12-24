@@ -1,3 +1,4 @@
+import { WHATS_NEW_ID } from '@/features/whatsNew/whatsNew';
 import { db, newId, now } from './db';
 import { updateSettings } from '@/hooks/useSettings';
 import type { BuilderExercise, PlanDraft } from '@/features/onboarding/templates';
@@ -81,7 +82,7 @@ export async function installPlan(template: PlanDraft | null): Promise<boolean> 
 
 /** Close onboarding for good (also after a backup restore). */
 export async function finishOnboarding(): Promise<void> {
-  await updateSettings({ showWelcome: false, onboarded: true });
+  await updateSettings({ showWelcome: false, onboarded: true, whatsNewSeen: WHATS_NEW_ID });
 }
 
 /** Consecutive exercises with the same primary muscle share one muscle group. */
