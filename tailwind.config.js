@@ -84,6 +84,8 @@ export default {
         // "tap here to type" read without a single extra pixel of chrome.
         card: '0 1px 0 0 #ffffff0d inset, 0 10px 30px -16px #000000cc',
         raised: '0 1px 0 0 #ffffff12 inset, 0 16px 40px -20px #000000e6',
+        // A small card floating alone over the dimmed screen (Modal `center`).
+        popup: '0 1px 0 0 #ffffff1a inset, 0 0 0 1px #ffffff0f, 0 30px 70px -20px #000000',
         field: '0 1px 2px 0 #00000080 inset, 0 -1px 0 0 #ffffff08 inset',
         soft: '0 1px 2px #0006, 0 1px 0 #ffffff0a inset',
         glow: '0 0 0 4px #ff7a1a33',

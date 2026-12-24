@@ -14,6 +14,12 @@ interface ModalProps {
   hideClose?: boolean;
   /** Match content height; otherwise constrains to viewport. */
   size?: 'sm' | 'md' | 'lg';
+  /**
+   * `center`: a small card in the middle of the screen, on a phone too, for a
+   * one-tap question. It has no drag handle and no ✕, so the content
+   * must offer its own way out; the backdrop and Escape close it too.
+   */
+  placement?: 'sheet' | 'center';
 }
 
 /**
@@ -33,6 +39,7 @@ export function Modal({
   footer,
   hideClose = false,
   size = 'md',
+  placement = 'sheet',
 }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Swipe the sheet down by its header to dismiss, as on iOS. The drag starts
@@ -81,13 +88,19 @@ export function Modal({
     });
   }, [open]);
 
-  const maxW = size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
+  const centered = placement === 'center';
+  const maxW = centered ? 'max-w-[19rem]' : size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
+
+  const hidden = centered ? { scale: 0.92, opacity: 0 } : { y: 48, opacity: 0 };
 
   return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+          className={cn(
+            'fixed inset-0 z-50 flex justify-center',
+            centered ? 'items-center p-4' : 'items-end sm:items-center',
+          )}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -106,20 +119,21 @@ export function Modal({
             className={cn(
               'relative flex w-full flex-col overflow-hidden outline-none',
               'max-h-[92dvh] sm:max-h-[85dvh]',
-              'rounded-t-3xl border border-b-0 border-line bg-ink-850 shadow-raised',
-              'sm:rounded-3xl sm:border-b',
+              centered
+                ? 'rounded-[1.75rem] bg-gradient-to-b from-ink-700 to-ink-800 shadow-popup'
+                : 'rounded-t-3xl border border-b-0 border-line bg-ink-850 shadow-raised sm:rounded-3xl sm:border-b',
               maxW,
             )}
-            style={{ paddingBottom: 'var(--safe-bottom)' }}
-            initial={reduceMotion ? { opacity: 0 } : { y: 48, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { y: 48, opacity: 0 }}
+            style={centered ? undefined : { paddingBottom: 'var(--safe-bottom)' }}
+            initial={reduceMotion ? { opacity: 0 } : hidden}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : hidden}
             transition={
               reduceMotion
                 ? { duration: 0.12 }
                 : { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 }
             }
-            drag={hideClose ? false : 'y'}
+            drag={hideClose || centered ? false : 'y'}
             dragListener={false}
             dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
@@ -129,18 +143,20 @@ export function Modal({
             }}
           >
             <div
-              className="shrink-0 border-b border-line/70 touch-none"
+              className={cn('shrink-0 touch-none', !centered && 'border-b border-line/70')}
               onPointerDown={(e) => {
-                if (!hideClose) dragControls.start(e);
+                if (!hideClose && !centered) dragControls.start(e);
               }}
             >
               {/* Grab handle: says "this sheet came from the bottom edge". */}
-              <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
-                <span className="h-1 w-10 rounded-full bg-ink-600" />
-              </div>
-              <div className="flex items-center gap-2 px-4 py-3">
+              {!centered && (
+                <div className="flex justify-center pt-2 sm:hidden" aria-hidden="true">
+                  <span className="h-1 w-10 rounded-full bg-ink-600" />
+                </div>
+              )}
+              <div className={cn('flex items-center gap-2', centered ? 'px-5 pt-6 text-center' : 'px-4 py-3')}>
                 <div className="min-w-0 flex-1 text-base font-bold leading-tight">{title}</div>
-                {!hideClose && (
+                {!hideClose && !centered && (
                   <button
                     onClick={onClose}
                     className="btn-icon -me-2 shrink-0 text-fg-dim"
@@ -152,7 +168,12 @@ export function Modal({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            <div
+              className={cn(
+                'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+                centered ? 'px-5 pb-3 pt-5' : 'px-4 py-4',
+              )}
+            >
               {children}
             </div>
 
