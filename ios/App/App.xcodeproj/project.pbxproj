@@ -21,6 +21,7 @@
 		7A1C00000000000000B00000 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00060000000000B00006 /* AppViewController.swift */; };
 		7A1C00010000000000B00001 /* RestTimerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00070000000000B00007 /* RestTimerPlugin.swift */; };
 		9E2F00010000000000D00001 /* NutritionEstimatorPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */; };
+		5F0A00010000000000E00001 /* SpotifyAuthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F0A00020000000000E00002 /* SpotifyAuthPlugin.swift */; };
 		5D1E00010000000000C00001 /* SummaryShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E00020000000000C00002 /* SummaryShortcuts.swift */; };
 		7A1C00020000000000B00002 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */; };
 		7A1C00030000000000B00003 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */; };
@@ -113,6 +114,7 @@
 		7A1C00060000000000B00006 /* AppViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
 		7A1C00070000000000B00007 /* RestTimerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerPlugin.swift; sourceTree = "<group>"; };
 		9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionEstimatorPlugin.swift; sourceTree = "<group>"; };
+		5F0A00020000000000E00002 /* SpotifyAuthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAuthPlugin.swift; sourceTree = "<group>"; };
 		5D1E00020000000000C00002 /* SummaryShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryShortcuts.swift; sourceTree = "<group>"; };
 		7A1C00080000000000B00008 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
 		7A1C00090000000000B00009 /* RestTimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimerWidget.swift; sourceTree = "<group>"; };
@@ -210,6 +212,7 @@
 				7A1C00070000000000B00007 /* RestTimerPlugin.swift */,
 				7A1D00030000000000B00300 /* WorkoutActivityStore.swift */,
 				9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */,
+				5F0A00020000000000E00002 /* SpotifyAuthPlugin.swift */,
 				5D1E00020000000000C00002 /* SummaryShortcuts.swift */,
 				8B2E000B0000000000D0000B /* WatchSync.swift */,
 				8B2E000C0000000000D0000C /* WatchBridgePlugin.swift */,
@@ -457,6 +460,7 @@
 				7A1D00020000000000B00201 /* WorkoutActivityIntents.swift in Sources */,
 				7A1D00010000000000B00101 /* WorkoutActivityModel.swift in Sources */,
 				9E2F00010000000000D00001 /* NutritionEstimatorPlugin.swift in Sources */,
+				5F0A00010000000000E00001 /* SpotifyAuthPlugin.swift in Sources */,
 				5D1E00010000000000C00001 /* SummaryShortcuts.swift in Sources */,
 				7A1C00020000000000B00002 /* WorkoutActivityAttributes.swift in Sources */,
 				8B2E00170000000000D00017 /* WatchSync.swift in Sources */,

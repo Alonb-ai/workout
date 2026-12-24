@@ -199,6 +199,15 @@ In Xcode:
 5. Internal Testing → create a group, add yourself, install via the
    **TestFlight** app on the phone.
 
+## Spotify
+
+1. <https://developer.spotify.com/dashboard> → Create app (needs Spotify Premium). Redirect URI
+   exactly `irontrack-spotify://callback`, API: Web API.
+2. Put the app's **Client ID** in `src/features/spotify/config.ts` (it is public). Never the
+   client secret: the app doesn't use one.
+3. Anyone besides the app's owner: dashboard → the app → User Management → add their name
+   and Spotify email (up to 5 people, each needs Premium to control playback).
+
 ## Every later update
 
 ```sh
