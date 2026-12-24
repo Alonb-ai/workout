@@ -4,6 +4,7 @@ import { db } from '@/db/db';
 import { updateSettings } from '@/hooks/useSettings';
 import { accessToken, authorizeUrl, codeFromCallback, completeLogin, disconnectSpotify, pkceChallenge } from './auth';
 import type { Http, HttpResponse } from './http';
+import { addTap } from './useSpotifyUnlock';
 import { getNowPlaying, nextPollMs, parsePlayer, playerError, sendCommand } from './player';
 
 const HOUR = 3_600_000;
@@ -95,6 +96,12 @@ describe('access token', () => {
     await expect(accessToken(send)).rejects.toMatchObject({ kind: 'signed-out' });
     expect(await stored()).toBeUndefined();
   });
+});
+
+it('the unlock counts only quick taps', () => {
+  const at = (times: number[]) => times.reduce<number[]>(addTap, []).length;
+  expect(at([0, 200, 400, 600, 800, 1000, 1200])).toBe(7);
+  expect(at([0, 2000, 4000, 6000, 8000, 10000, 12000])).toBeLessThan(7);
 });
 
 describe('player', () => {
