@@ -23,6 +23,8 @@ import { isNativeApp } from '@/native/platform';
 import { Link } from 'react-router-dom';
 import { shareTextFile } from '@/native/files';
 import { AiEstimateSettings } from './AiEstimateSettings';
+import { SpotifySettings } from '@/features/spotify/SpotifySettings';
+import { canConnectSpotify } from '@/native/spotifyAuth';
 
 /**
  * One line of a settings list: the label carries the meaning on the leading
@@ -418,6 +420,8 @@ export function SettingsPage() {
       </Section>
 
       <AiEstimateSettings />
+
+      {canConnectSpotify() && <SpotifySettings />}
 
       <Section title="עזרה">
         <Link to="/tour" className="btn-ghost w-full">

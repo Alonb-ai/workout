@@ -161,12 +161,14 @@ describe('backup', () => {
   });
 });
 
-describe('Claude API key never leaves the device in a backup', () => {
+describe('device secrets (Claude key, Spotify login) never leave the device in a backup', () => {
   it('export strips the key; import keeps the device key and ignores one in the file', async () => {
-    await db.settings.update('singleton', { claudeApiKey: 'sk-ant-device', aiDeviceId: 'device-aaaaaaaa' });
+    const spotifyAuth = { accessToken: 'spotify-access', refreshToken: 'spotify-refresh', expiresAt: 1 };
+    await db.settings.update('singleton', { claudeApiKey: 'sk-ant-device', aiDeviceId: 'device-aaaaaaaa', spotifyAuth });
     await ensureMealSlots();
     const payload = await exportAll();
     expect(JSON.stringify(payload)).not.toContain('sk-ant-device');
+    expect(JSON.stringify(payload)).not.toContain('spotify-');
     // The proxy's per-device id stays per device too.
     expect(JSON.stringify(payload)).not.toContain('device-aaaaaaaa');
 
@@ -178,6 +180,7 @@ describe('Claude API key never leaves the device in a backup', () => {
     await importAll({ ...planted, tables: { ...planted.tables, plans: [{ id: 'p', name: 'x', isActive: true, order: 0, createdAt: 1, updatedAt: 1 }] } });
     expect((await db.settings.get('singleton'))?.claudeApiKey).toBe('sk-ant-device');
     expect((await db.settings.get('singleton'))?.aiDeviceId).toBe('device-aaaaaaaa');
+    expect((await db.settings.get('singleton'))?.spotifyAuth).toEqual(spotifyAuth);
 
     await db.settings.update('singleton', { claudeApiKey: undefined });
     await importAll({ ...planted, tables: { ...planted.tables, plans: [{ id: 'p', name: 'x', isActive: true, order: 0, createdAt: 1, updatedAt: 1 }] } });
