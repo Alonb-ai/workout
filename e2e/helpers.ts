@@ -40,7 +40,19 @@ export async function openWorkout(page: Page, code = 'UA', firstExercise = BENCH
   await expect(page.getByRole('heading', { name: firstExercise })).toBeVisible();
 }
 
-/** Fill weight+reps for one set row and tick it. */
+/** The effort question that pops up when an exercise's last set is ticked. */
+export const rpeDialog = (page: Page) =>
+  page.getByRole('dialog').filter({ hasText: 'כמה קשה היה הסט האחרון?' });
+
+/** Skip the effort question if this tick finished the exercise. */
+export async function skipRpe(page: Page) {
+  const dialog = rpeDialog(page);
+  if (!(await dialog.isVisible())) return;
+  await dialog.getByRole('button', { name: 'דלג' }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
+/** Fill weight+reps for one set row and tick it. Skips the RPE question. */
 export async function logSet(
   page: Page,
   set: number,
@@ -51,10 +63,12 @@ export async function logSet(
   await weightBox(page, set, exercise).fill(weight);
   await repsBox(page, set, exercise).fill(reps);
   await tickButton(page, set, exercise).click();
+  await skipRpe(page);
 }
 
 /** Walk Finish & Save through the incomplete-workout warning to a committed session. */
 export async function finishAndSave(page: Page) {
+  await skipRpe(page);
   await page.getByRole('button', { name: 'סיים ושמור' }).click();
   const saveAnyway = page.getByRole('button', { name: 'שמור בכל זאת' });
   if (await saveAnyway.isVisible().catch(() => false)) await saveAnyway.click();
