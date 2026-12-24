@@ -296,6 +296,10 @@ A music bar on top of `WorkoutDock` (current track, previous / play-pause / next
 whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spotifyAuth.ts` →
 `SpotifyAuthPlugin.swift`, system sign-in sheet), offered in Settings once
 `SPOTIFY_CLIENT_ID` (`config.ts`) is set.
+- **Hidden from everyone but the owner for now** (owner, 2026-12-24): the Settings section
+  shows only with `settings.spotifyEnabled` (or a connected account), turned on per device by seven quick taps on the
+  Settings title (`useSpotifyUnlock`) and never carried by a backup. Everything else
+  (bar, Dynamic Island choice) needs a connected account, so it stays hidden too.
 - **Web API with PKCE, no client secret and no server.** The client id is public; never add
   a secret. Redirect: `irontrack-spotify://callback`, registered in the owner's dashboard.
 - `spotifyAuth` is device-only: `DEVICE_ONLY` in `backup.ts` keeps it out of exports and

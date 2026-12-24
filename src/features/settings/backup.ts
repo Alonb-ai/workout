@@ -35,7 +35,7 @@ export async function exportAll(): Promise<ExportPayload> {
 }
 
 /** Settings that belong to this device: never exported, never taken from a file. */
-const DEVICE_ONLY = ['claudeApiKey', 'aiDeviceId', 'spotifyAuth'] as const satisfies readonly (keyof AppSettings)[];
+const DEVICE_ONLY = ['claudeApiKey', 'aiDeviceId', 'spotifyEnabled', 'spotifyAuth'] as const satisfies readonly (keyof AppSettings)[];
 
 /** A settings row minus anything that must stay on this device. */
 function withoutSecrets(row: unknown): unknown {
