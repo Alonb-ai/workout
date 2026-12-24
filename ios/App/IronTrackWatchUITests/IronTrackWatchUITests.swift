@@ -77,7 +77,7 @@ final class IronTrackWatchUITests: XCTestCase {
 
     func testSupersetGoesToPartnerThenRests() {
         app.launch()
-        app.buttons["workout-A"].tapWhenReady()
+        openWorkoutA()
         scrollTo(app.buttons["exercise-demo-lateral"]).tap()
 
         scrollTo(app.buttons["סיימתי סט"], crown: false).tap()
@@ -100,7 +100,7 @@ final class IronTrackWatchUITests: XCTestCase {
 
     func testBodyweightExerciseAndNextExercise() {
         app.launch()
-        app.buttons["workout-A"].tapWhenReady()
+        openWorkoutA()
         scrollTo(app.buttons["exercise-demo-dips"]).tap()
 
         let weight = app.descendants(matching: .any)["weight"]
@@ -130,6 +130,20 @@ final class IronTrackWatchUITests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// On a cold simulator the first tap after launch can be dropped, leaving
+    /// the app on the workout list. Taps again only while the list is still up.
+    private func openWorkoutA(file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons["workout-A"]
+        row.tapWhenReady(file: file, line: line)
+        for _ in 0..<2 where !waitForGone(row) { row.tap() }
+        XCTAssertTrue(waitForGone(row), "workout A did not open", file: file, line: line)
+    }
+
+    private func waitForGone(_ element: XCUIElement) -> Bool {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter().wait(for: [exp], timeout: 8) == .completed
+    }
 
     /// Lists on watchOS are lazy: a row below the fold does not exist until
     /// scrolled to. Turns the Digital Crown, then falls back to a drag. On the
