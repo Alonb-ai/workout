@@ -1,4 +1,5 @@
-import type { Exercise, PlatePair, SetLog } from '@/types';
+import type { Exercise, PlatePair, SetLog, SetSides } from '@/types';
+import { repsText } from './sides';
 import { smallestPairIncrement } from './plateMath';
 
 /**
@@ -76,6 +77,8 @@ export interface PastSet {
   completed: boolean;
   /** Effort 1–10 (10 = failure), only when the user rated the set. */
   rpe?: number;
+  /** Done one side at a time; `reps` is the weaker side. */
+  sides?: SetSides;
 }
 
 export function pastSetsFromLogs(logs: SetLog[]): PastSet[] {
@@ -84,7 +87,13 @@ export function pastSetsFromLogs(logs: SetLog[]): PastSet[] {
   // hold the weight forever.
   return logs
     .filter((s) => !s.isDrop)
-    .map((s) => ({ weight: s.weight, reps: s.reps, completed: s.completed, ...(s.rpe !== undefined ? { rpe: s.rpe } : {}) }));
+    .map((s) => ({
+      weight: s.weight,
+      reps: s.reps,
+      completed: s.completed,
+      ...(s.rpe !== undefined ? { rpe: s.rpe } : {}),
+      ...(s.sides ? { sides: s.sides } : {}),
+    }));
 }
 
 /** Round to a clean multiple of the increment, avoiding 42.50000000000001. */
@@ -376,10 +385,10 @@ export function deloadOf(p: Prescription): { fromKg: number; toKg: number; pct: 
 export function formatLastSets(lastSets: PastSet[]): string {
   const done = lastSets.filter((s) => s.completed && s.reps > 0);
   if (done.length === 0) return '';
-  const byWeight = new Map<number, number[]>();
+  const byWeight = new Map<number, string[]>();
   for (const s of done) {
     const arr = byWeight.get(s.weight) ?? [];
-    arr.push(s.reps);
+    arr.push(repsText(s));
     byWeight.set(s.weight, arr);
   }
   const rpe = done[done.length - 1]!.rpe;
