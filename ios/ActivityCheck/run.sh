@@ -50,11 +50,18 @@ cat "$OUT/banner.log"
 if [ -n "$APP" ]; then
   xcrun simctl install "$UDID" "$APP"
   xcrun simctl launch "$UDID" com.alonb.irontrack -activityDemo
-  sleep 25
-  # Another app in front: the activity moves into the island.
+  # The demo's 40 s rest starts 12 s after launch. Another app in front moves
+  # the activity into the island.
+  SECONDS=0
+  sleep 22
   xcrun simctl launch "$UDID" com.apple.Preferences
   sleep 5
-  xcrun simctl io "$UDID" screenshot "$OUT/activity-real-island.png"
+  shot() { xcrun simctl io "$UDID" screenshot "$OUT/activity-real-$1.png"; echo "$1 at ${SECONDS}s"; }
+  shot rest
+  while [ "$SECONDS" -lt 45 ]; do sleep 0.5; done
+  shot last1; sleep 1; shot last2; sleep 1; shot last3
+  while [ "$SECONDS" -lt 64 ]; do sleep 0.5; done
+  shot go
 fi
 
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"

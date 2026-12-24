@@ -105,6 +105,14 @@ struct Countdown: View {
     }
 }
 
+/// The last ten seconds of a rest. Nothing of ours runs at that moment and iOS
+/// ignores animations in a Live Activity, but it does move a timer-driven
+/// `ProgressView` by itself, also one whose interval has yet to begin. So a
+/// second, green one lies over the first and stays empty until its time comes.
+private func finalStretch(_ range: ClosedRange<Date>) -> ClosedRange<Date> {
+    max(range.lowerBound, range.upperBound.addingTimeInterval(-10))...range.upperBound
+}
+
 /// Compact leading + minimal: a ring that empties with the rest, else an icon.
 struct ActivityGlyph: View {
     let look: ActivityLook
@@ -119,6 +127,15 @@ struct ActivityGlyph: View {
             }
             .progressViewStyle(.circular)
             .tint(look.tint)
+            .overlay {
+                ProgressView(timerInterval: finalStretch(range), countsDown: false) {
+                    EmptyView()
+                } currentValueLabel: {
+                    EmptyView()
+                }
+                .progressViewStyle(.circular)
+                .tint(ActivityColor.good)
+            }
             .frame(width: 23, height: 23)
         case .go:
             Image(systemName: "dumbbell.fill").foregroundColor(look.tint)
@@ -213,6 +230,14 @@ private struct RestBar: View {
             EmptyView()
         }
         .tint(ActivityColor.accent)
+        .overlay {
+            ProgressView(timerInterval: finalStretch(range), countsDown: false) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .tint(ActivityColor.good)
+        }
     }
 }
 

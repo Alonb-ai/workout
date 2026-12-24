@@ -65,7 +65,7 @@ enum ActivityDemo {
             let t = Date().timeIntervalSince1970 * 1000
             Task { @MainActor in
                 let store = WorkoutActivityStore.shared
-                let rest = ActivityRest(startedAt: t, endsAt: t + 90_000, label: step.exerciseName)
+                let rest = ActivityRest(startedAt: t, endsAt: t + 40_000, label: step.exerciseName)
                 let rev = await store.sync(rev: -1, plan: nil, rest: nil, sound: true).rev
                 _ = await store.sync(rev: rev, plan: plan, rest: rest, sound: true)
             }

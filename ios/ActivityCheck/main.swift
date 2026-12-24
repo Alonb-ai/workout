@@ -135,6 +135,7 @@ struct Gallery: View {
 
     var body: some View {
         let rest = sample(rest: -30...60)
+        let last = sample(rest: -84...6)
         let go = sample(rest: -90 ... -1, over: true)
         let long = sample(name: "פשיטת מרפקים בכבל עליון עם חבל בעמידה", weight: 0, reps: 12)
         let blank = sample(name: "חתירה במכונה", weight: 0, reps: nil)
@@ -143,10 +144,10 @@ struct Gallery: View {
             Color(white: 0.45).ignoresSafeArea()
             VStack(spacing: 10) {
                 if page == "banner" {
-                    Banner(look: rest); Banner(look: go); Banner(look: long); Banner(look: blank); Banner(look: end)
+                    Banner(look: rest); Banner(look: last); Banner(look: go); Banner(look: blank); Banner(look: end)
                 } else {
-                    Compact(look: rest); Compact(look: go); Compact(look: end)
-                    Island(look: rest); Island(look: go); Island(look: long); Island(look: end)
+                    Compact(look: rest); Compact(look: last); Compact(look: go); Compact(look: end)
+                    Island(look: rest); Island(look: last); Island(look: go); Island(look: long); Island(look: end)
                 }
                 Spacer(minLength: 0)
             }
