@@ -67,7 +67,11 @@ if [ -n "$APP" ]; then
   shot last1 -8
   shot last2 -5
   shot last3 -3
-  shot go 15
+  # iOS redraws a stale activity in its own time: see how long that takes.
+  shot go 5
+  shot go2 30
+  shot go3 75
+  shot go4 150
 fi
 
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"
