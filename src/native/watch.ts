@@ -169,9 +169,9 @@ export function startWatchSync(): void {
   // A build without the native plugin (an old shell) must not break the app.
   WatchBridge.status()
     .then((s) => {
-      if (!s.supported) return;
+      // The inbox also takes sets ticked on the Live Activity, watch or not.
       startInboxReader();
-      startPackPublisher();
+      if (s.supported) startPackPublisher();
     })
     .catch((err: unknown) => console.warn('Watch sync unavailable:', err));
 }

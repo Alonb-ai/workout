@@ -14,6 +14,7 @@ on:
       - 'ios/**'
       - 'src/native/**'
       - 'src/features/watch/**'
+      - 'src/features/workout/activityPlan.ts'
       - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
@@ -23,6 +24,7 @@ on:
       - 'ios/**'
       - 'src/native/**'
       - 'src/features/watch/**'
+      - 'src/features/workout/activityPlan.ts'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 
@@ -91,6 +93,23 @@ jobs:
           test -d "$APP/Watch/IronTrackWatch.app"
           /usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$APP/Watch/IronTrackWatch.app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :WKApplication' "$APP/Watch/IronTrackWatch.app/Info.plist"
+
+      # Rules behind the lock-screen / Dynamic Island buttons, and pictures of
+      # every state. The log carries them (see "Export watch screenshots").
+      - name: Live Activity check (iPhone simulator)
+        run: |
+          APP=$(find build/dd/Build/Products -maxdepth 2 -name App.app -type d | head -1)
+          rc=0
+          ios/ActivityCheck/run.sh "$PWD/build/activity" "$PWD/$APP" || rc=$?
+          for f in build/activity/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1400 "$f" >/dev/null
+            echo "=== PNG-BEGIN $(basename "$f")"
+            base64 -i "$f" | tr -d '\n' | fold -w 4000
+            echo
+            echo "=== PNG-END"
+          done
+          exit $rc
 
       - name: Pick a watchOS simulator
         id: sim

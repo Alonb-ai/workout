@@ -7,6 +7,7 @@ import { PlateCalcModal } from './PlateCalcModal';
 import { WarmupModal } from './WarmupModal';
 import { RpeModal } from './RpeModal';
 import { ExerciseNotesModal } from './ExerciseNotesModal';
+import { afterSet, doneWorkSets } from './setFlow';
 import type { DraftExercise, DraftSet } from './types';
 import {
   formatSetReps,
@@ -159,11 +160,6 @@ function PrescriptionStrip({
       incrementKg: number | '';
     }
 
-    /** Planned (non-drop) sets that are ticked. */
-    export function doneWorkSets(d: DraftExercise): number {
-      return d.sets.filter((s) => s.completed && !s.isDrop).length;
-    }
-
     export interface SupersetInfo {
       /** Every exercise in the superset, in lineup order (this one included). */
       members: DraftExercise[];
@@ -277,34 +273,11 @@ function PrescriptionStrip({
         startRestAfter(next, index);
       };
 
-      /**
-       * When does rest start? Not between a set and the drop set hanging off it,
-       * and not between exercises of a superset: only once every member has done
-       * this round. Until then, point him at the next exercise in the rotation.
-       */
+      /** Rest, or straight on to a drop set / superset partner. Rules: setFlow.ts. */
       const startRestAfter = (next: DraftExercise, index: number) => {
-        const following = next.sets[index + 1];
-        if (following?.isDrop && !following.completed) return;
-
-        if (superset && superset.members.length > 1) {
-          const mine = doneWorkSets(next);
-          const n = superset.members.length;
-          const rotation = Array.from(
-            { length: n - 1 },
-            (_, k) => superset.members[(superset.index + 1 + k) % n]!,
-          );
-          const pending = rotation.find(
-            (p) => doneWorkSets(p) < mine && doneWorkSets(p) < p.sets.filter((x) => !x.isDrop).length,
-          );
-          if (pending) {
-            toast.info(`סופרסט · עכשיו ${pending.exerciseName}`);
-            return;
-          }
-          const rest = Math.max(next.defaultRestSec, ...superset.members.map((m) => m.defaultRestSec));
-          startTimer(rest, 'סופרסט');
-          return;
-        }
-        startTimer(next.defaultRestSec, next.exerciseName);
+        const after = afterSet(next, index, superset?.members ?? [next]);
+        if (after.kind === 'partner') toast.info(`סופרסט · עכשיו ${after.exercise.exerciseName}`);
+        else if (after.kind === 'rest') startTimer(after.sec, after.label);
       };
 
       const addSet = () => {

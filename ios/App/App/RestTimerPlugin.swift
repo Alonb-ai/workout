@@ -1,84 +1,92 @@
 import Foundation
 import Capacitor
-#if canImport(ActivityKit)
-import ActivityKit
-#endif
 
-/// Drives the rest-timer Live Activity (lock screen + Dynamic Island).
 /// JS side: `src/native/liveActivity.ts` / `src/native/restTimer.ts`.
-///
-/// One activity at a time: `start` updates the running one if there is one
-/// (a new set, or ±15 s), so the lock screen never stacks countdowns.
+/// The state and the Live Activity live in `WorkoutActivityStore`; this plugin
+/// only feeds it and says when a button on the activity changed the rest.
 @objc(RestTimerPlugin)
 public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "RestTimerPlugin"
     public let jsName = "RestTimer"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "newerSpotifyLogin", returnType: CAPPluginReturnPromise)
     ]
 
-    @objc func start(_ call: CAPPluginCall) {
-        guard let endsAtMs = call.getDouble("endsAt") else {
-            call.reject("endsAt is required")
-            return
-        }
-        let nowMs = Date().timeIntervalSince1970 * 1000
-        let startedAtMs = min(call.getDouble("startedAt") ?? nowMs, endsAtMs)
-        let label = call.getString("label") ?? ""
+    private var observer: NSObjectProtocol?
 
-        #if canImport(ActivityKit)
-        if #available(iOS 16.2, *) {
-            let state = RestTimerAttributes.ContentState(
-                startedAt: Date(timeIntervalSince1970: startedAtMs / 1000),
-                endsAt: Date(timeIntervalSince1970: endsAtMs / 1000),
-                label: label
-            )
-            // Past the end the widget switches to its "rest over" look.
-            let content = ActivityContent(state: state, staleDate: state.endsAt)
-            Task {
-                let running = Activity<RestTimerAttributes>.activities
-                if let current = running.first {
-                    await current.update(content)
-                    for extra in running.dropFirst() {
-                        await extra.end(nil, dismissalPolicy: .immediate)
-                    }
-                    call.resolve(["started": true])
-                    return
-                }
-                guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-                    call.resolve(["started": false])
-                    return
-                }
-                do {
-                    _ = try Activity.request(
-                        attributes: RestTimerAttributes(),
-                        content: content,
-                        pushType: nil
-                    )
-                    call.resolve(["started": true])
-                } catch {
-                    call.resolve(["started": false, "error": error.localizedDescription])
-                }
-            }
-            return
+    override public func load() {
+        observer = NotificationCenter.default.addObserver(
+            forName: .workoutActivityRestChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.notifyListeners("restChanged", data: [:])
         }
-        #endif
-        call.resolve(["started": false])
     }
 
-    @objc func end(_ call: CAPPluginCall) {
-        #if canImport(ActivityKit)
-        if #available(iOS 16.2, *) {
-            Task {
-                for activity in Activity<RestTimerAttributes>.activities {
-                    await activity.end(nil, dismissalPolicy: .immediate)
-                }
-                call.resolve()
+    deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    @objc func sync(_ call: CAPPluginCall) {
+        guard let rev = call.getInt("rev") else {
+            call.reject("rev is required")
+            return
+        }
+        var plan: ActivityPlan?
+        if let json = call.getString("plan") {
+            do {
+                plan = try JSONDecoder().decode(ActivityPlan.self, from: Data(json.utf8))
+            } catch {
+                call.reject("bad plan: \(error)")
+                return
             }
+        }
+        var rest: ActivityRest?
+        if let r = call.getObject("rest"), let startedAt = (r["startedAt"] as? NSNumber)?.doubleValue,
+           let endsAt = (r["endsAt"] as? NSNumber)?.doubleValue {
+            rest = ActivityRest(startedAt: startedAt, endsAt: endsAt, label: r["label"] as? String ?? "")
+        }
+        let sound = call.getBool("sound") ?? true
+        let view = IslandView(rawValue: call.getString("islandView") ?? "") ?? .workout
+        var spotify: SpotifyRemote.Login?
+        if let s = call.getObject("spotify"), let access = s["accessToken"] as? String,
+           let refresh = s["refreshToken"] as? String, let clientId = s["clientId"] as? String,
+           let expiresAt = (s["expiresAt"] as? NSNumber)?.doubleValue {
+            spotify = .init(accessToken: access, refreshToken: refresh, expiresAt: expiresAt, clientId: clientId)
+        }
+
+        #if DEBUG
+        // The web layer has no workout, so its sync would end the sample one.
+        if ActivityDemo.requested {
+            call.resolve(["accepted": true, "rev": rev])
             return
         }
         #endif
-        call.resolve()
+
+        Task { @MainActor in
+            let result = await WorkoutActivityStore.shared.sync(
+                rev: rev, plan: plan, rest: rest, sound: sound, view: view, spotify: spotify)
+            var out: [String: Any] = ["accepted": result.accepted, "rev": result.rev]
+            if let rest = result.rest {
+                out["rest"] = ["startedAt": rest.startedAt, "endsAt": rest.endsAt, "label": rest.label]
+            }
+            call.resolve(out)
+        }
+    }
+
+    @objc func newerSpotifyLogin(_ call: CAPPluginCall) {
+        guard let refreshToken = call.getString("refreshToken") else {
+            call.reject("refreshToken is required")
+            return
+        }
+        Task {
+            guard let login = await SpotifyRemote.shared.newerLogin(than: refreshToken) else {
+                call.resolve(["login": NSNull()])
+                return
+            }
+            call.resolve(["login": [
+                "accessToken": login.accessToken, "refreshToken": login.refreshToken, "expiresAt": login.expiresAt
+            ]])
+        }
     }
 }

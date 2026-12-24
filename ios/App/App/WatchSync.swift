@@ -153,6 +153,16 @@ final class WatchSync: NSObject {
         return held
     }
 
+    /// A set ticked on the phone's own Live Activity: same inbox, same path into
+    /// the draft. False only if it could not be encoded.
+    func receiveLocal(_ event: LoggedSetEvent) -> Bool {
+        guard let data = try? JSONEncoder().encode(event), let json = String(data: data, encoding: .utf8) else {
+            NSLog("WatchSync: could not encode a Live Activity set")
+            return false
+        }
+        return !receive(["events": [json]]).isEmpty
+    }
+
     private func saveInbox() {
         do {
             let data = try JSONEncoder().encode(InboxFile(entries: inbox, acked: recentlyAcked))

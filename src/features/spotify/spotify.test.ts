@@ -3,9 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/db';
 import { updateSettings } from '@/hooks/useSettings';
 import { accessToken, authorizeUrl, codeFromCallback, completeLogin, disconnectSpotify, pkceChallenge } from './auth';
+import type { SpotifyAuth } from '@/types';
 import type { Http, HttpResponse } from './http';
 import { addTap } from './useSpotifyUnlock';
 import { getNowPlaying, nextPollMs, parsePlayer, playerError, sendCommand } from './player';
+
+const native = vi.hoisted(() => ({ login: null as SpotifyAuth | null }));
+vi.mock('@/native/liveActivity', () => ({ newerSpotifyLogin: async () => native.login }));
 
 const HOUR = 3_600_000;
 const stored = async () => (await db.settings.get('singleton'))?.spotifyAuth;
@@ -26,6 +30,7 @@ const track = {
 };
 
 beforeEach(async () => {
+  native.login = null;
   await db.settings.clear();
 });
 
@@ -148,5 +153,25 @@ describe('player', () => {
     expect(nextPollMs({ ...now, remainingMs: 200_000 })).toBe(20_000);
     expect(nextPollMs({ ...now, isPlaying: false })).toBe(60_000);
     expect(nextPollMs(null)).toBe(60_000);
+  });
+});
+
+describe('a login the Dynamic Island buttons refreshed', () => {
+  it('is adopted instead of using the old refresh token again', async () => {
+    await login(Date.now() - 1);
+    native.login = { accessToken: 'a2', refreshToken: 'r2', expiresAt: Date.now() + HOUR };
+    const send = vi.fn<Http>();
+    expect(await accessToken(send)).toBe('a2');
+    expect(send).not.toHaveBeenCalled();
+    expect(await stored()).toEqual(native.login);
+  });
+
+  it('is refreshed from when it has expired too', async () => {
+    await login(Date.now() - 1);
+    native.login = { accessToken: 'a2', refreshToken: 'r2', expiresAt: Date.now() - 1 };
+    const send = vi.fn<Http>(async () => ({ status: 200, data: { access_token: 'a3', expires_in: 3600 } }));
+    expect(await accessToken(send)).toBe('a3');
+    expect(send.mock.calls[0]![0].body).toContain('refresh_token=r2');
+    expect(await stored()).toMatchObject({ accessToken: 'a3', refreshToken: 'r2' });
   });
 });

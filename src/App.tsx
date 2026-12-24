@@ -26,6 +26,7 @@ import { startShortcutSummaries } from './native/shortcutSummaries';
 import { startWatchSync } from './native/watch';
 import { startUnsavedWorkoutReminders } from './native/workoutReminders';
 import { OnboardingGate } from './features/onboarding/Onboarding';
+import { WhatsNewGate } from './features/whatsNew/WhatsNewModal';
 import { WeeklySummaryPage } from './features/progress/WeeklySummaryPage';
 
 export function App() {
@@ -120,10 +121,13 @@ export function App() {
             <Route path="/settings" element={<SettingsPage />} />
             {/* Rendered by OnboardingGate over the app; the route only has to exist. */}
             <Route path="/tour" element={<SettingsPage />} />
+            {/* Same: rendered by WhatsNewGate. */}
+            <Route path="/whats-new" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
         <OnboardingGate />
+        <WhatsNewGate />
         <ToastHost />
         <ConfirmProvider />
       </HashRouter>

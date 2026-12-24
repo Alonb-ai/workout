@@ -148,6 +148,7 @@ export function GlobalRestTimerBar() {
   }, [endsAt, settings.restTimerSound]);
 
   const done = remaining === 0;
+  const lastSeconds = !done && remaining <= 10;
 
   return (
     <AnimatePresence>
@@ -179,10 +180,13 @@ export function GlobalRestTimerBar() {
                   <p className={cn('eyebrow truncate', done && 'text-good')}>
                     {done ? 'מנוחה הסתיימה' : label || 'מנוחה'}
                   </p>
+                  {/* Last ten seconds: each second lands with a beat. The key
+                      restarts the animation when the figure changes. */}
                   <p
+                    key={lastSeconds ? remaining : 'steady'}
                     className={cn(
-                      'num-display text-[2.5rem] leading-none mt-0.5',
-                      done ? 'text-good' : 'text-fg',
+                      'num-display text-[2.5rem] leading-none mt-0.5 origin-right',
+                      done ? 'text-good' : lastSeconds ? 'text-accent-text animate-lastSeconds' : 'text-fg',
                     )}
                   >
                     {formatHM(remaining)}

@@ -16,7 +16,8 @@ import {
   IconChevronDown,
 } from '@/components/Icon';
 import { cn } from '@/utils/cn';
-import { ExerciseCard, doneWorkSets } from './ExerciseCard';
+import { ExerciseCard } from './ExerciseCard';
+import { doneWorkSets, supersetRuns } from './setFlow';
 import { AddExerciseModal } from './AddExerciseModal';
 import { SwapExerciseModal } from './SwapExerciseModal';
 import { ReorderExercisesModal } from './ReorderExercisesModal';
@@ -66,21 +67,6 @@ function isDraftDirty(
   );
 }
 
-/**
- * Neighbouring exercises that share a superset id form one run. Membership is
- * by adjacency, so an exercise moved away from its partner simply stops being
- * part of the superset instead of dragging rest-timer rules along with it.
- */
-function supersetRuns(drafts: DraftExercise[]): DraftExercise[][] {
-  const runs: DraftExercise[][] = [];
-  for (const d of drafts) {
-    const last = runs[runs.length - 1];
-    if (d.supersetGroup && last && last[0]!.supersetGroup === d.supersetGroup) last.push(d);
-    else runs.push([d]);
-  }
-  return runs;
-}
-
 interface LocationState {
   workoutId?: string;
 }
@@ -106,8 +92,17 @@ export function WorkoutPage() {
   );
 
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(
-    state?.workoutId ?? null,
+    state?.workoutId ?? new URLSearchParams(location.search).get('w'),
   );
+
+  // Tapping the Live Activity opens `/workout?w=<id>`, also when this screen is
+  // already up on another workout. Consumed once, so a later manual switch wins.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('w');
+    if (!id) return;
+    setSelectedWorkoutId(id);
+    navigate('/workout', { replace: true });
+  }, [location.search, navigate]);
 
   // Resolved by id, NOT by searching the active plan's list. A draft can belong
   // to a workout the user has since moved to another plan; looking it up in the

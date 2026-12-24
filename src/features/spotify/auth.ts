@@ -1,5 +1,6 @@
 import { db } from '@/db/db';
 import { updateSettings } from '@/hooks/useSettings';
+import { newerSpotifyLogin } from '@/native/liveActivity';
 import { toast } from '@/store/toast';
 import type { SpotifyAuth } from '@/types';
 import { SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI, SPOTIFY_SCOPES } from './config';
@@ -89,7 +90,15 @@ async function swapAuth(was: SpotifyAuth, next: SpotifyAuth | undefined): Promis
 
 let refreshing: Promise<string> | null = null;
 
-async function refresh(auth: SpotifyAuth, send: Http): Promise<string> {
+async function refresh(stored: SpotifyAuth, send: Http): Promise<string> {
+  let auth = stored;
+  // The Dynamic Island's buttons refresh on their own while the app sleeps.
+  const newer = await newerSpotifyLogin(stored);
+  if (newer) {
+    if (!(await swapAuth(stored, newer))) throw new SpotifyError('signed-out', 'Spotify מנותק');
+    if (newer.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return newer.accessToken;
+    auth = newer;
+  }
   const r = await tokenRequest({ grant_type: 'refresh_token', refresh_token: auth.refreshToken }, send);
   if (r.status === 400 && (r.data as { error?: unknown } | null)?.error === 'invalid_grant') {
     // Spotify ends every login six months after it was made, or when the user

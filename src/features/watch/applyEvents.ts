@@ -134,7 +134,7 @@ export function applyWatchEvents(
     const { completedAt: _prev, ...rest } = cur;
     void _prev;
     const updated: DraftSet = ev.done
-      ? { ...rest, weight: ev.weight, reps: ev.reps, completed: true, completedAt: ev.at }
+      ? { ...rest, weight: ev.weight, reps: ev.reps, completed: true, completedAt: ev.at, ...(ev.rpe !== undefined ? { rpe: ev.rpe } : {}) }
       : // Unticked with no rep count chosen: leave the row's numbers to the phone.
         ev.reps > 0
         ? { ...rest, weight: ev.weight, reps: ev.reps, completed: false }
@@ -143,6 +143,7 @@ export function applyWatchEvents(
       updated.completed === cur.completed &&
       updated.weight === cur.weight &&
       updated.reps === cur.reps &&
+      updated.rpe === cur.rpe &&
       updated.completedAt === cur.completedAt;
     if (!same) {
       ex.sets[ev.setIndex] = updated;

@@ -251,6 +251,14 @@ the sample (refuses once any session/log/draft exists) → 6-slide tour →
   Muscle groups of a built plan come from each exercise's primary muscle
   (`groupByMuscle`).
 
+## What's new (`src/features/whatsNew/`)
+
+After an update, one centred window on the home screen, once per device, iOS app only.
+To announce something: replace the items in `WhatsNewModal.tsx` (pictures in
+`src/assets/whats-new/`) and change `WHATS_NEW_ID`. New users never see it: seeding and
+`finishOnboarding` store the current id. Never mention Spotify there (hidden for most
+users). `/whats-new` (Settings → עזרה) shows it again.
+
 ## Nutrition: meals (`src/features/nutrition/`)
 
 Route `/nutrition`; it shares the bottom tab "תזונה" with `/supplements` (`DailyTabs`
@@ -309,6 +317,9 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   only while the logger is on screen, and silence until `Retry-After` on a 429.
 - Spotify's rules: artwork uncropped with nothing over it, the mark visible, artwork and
   title link to Spotify, no voice / gesture / heart-rate control of playback, no BPM analysis.
+- The Dynamic Island's player has its own Keychain copy of the login. A refresh token
+  may work only once, so `refresh()` first takes over a login native refreshed
+  (`newerSpotifyLogin`); clearing `spotifyAuth` deletes native's on the next sync.
 - iOS suspends Spotify when it has been paused a while; the API then answers 404 (no
   active device) and the bar says to open Spotify.
 
@@ -450,9 +461,20 @@ copy into Xcode project.
   planned by the pure `planReminders()`), not the in-app tick or web push.
 - Export uses the share sheet (`native/files.ts`); `<a download>` is a no-op in
   WKWebView.
-- Rest timer: `native/restTimer.ts` mirrors `useTimerStore` to a Live Activity
-  (own plugin `ios/App/App/RestTimerPlugin.swift`, drawn by the
-  `RestTimerWidgetExtension` target) and to notification id 3000 at the end
+- Workout Live Activity (lock screen + Dynamic Island): next set (with last time,
+  records from `activityHistory.ts`), rest countdown, −15/+15/skip, undo, RPE, −/+
+  reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`, combined by default). `native/restTimer.ts` sends the open draft
+  (`features/workout/activityPlan.ts`) and `useTimerStore` to
+  `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
+  natively with the web view asleep: rules in `ios/App/Shared/WorkoutActivityModel.swift`
+  (mirror of `activityPlan.ts`, change both), ticked sets go through the watch inbox,
+  and `rev` makes JS adopt native rest changes instead of undoing them. "What comes
+  after a set" (rest / drop / superset partner / next exercise) lives only in
+  `features/workout/setFlow.ts`. Check: `ios/ActivityCheck/run.sh` (CI). iOS redraws a
+  finished rest up to a minute late, so `RestSwitch` draws both states and a timer bar
+  uncovers the next set on time; `ActivityModel.meaning` reads the buttons by the clock.
+  Rest end
+  also rings through notification id 3000 at the end
   time. Unsaved-workout nudges: `native/workoutReminders.ts`, timing in the pure
   `features/workout/unsavedWorkoutPlan.ts` (2 h / 12 h after the draft's last
   change). Local notifications are silent on iOS unless `sound` names a file in
