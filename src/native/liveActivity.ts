@@ -1,4 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { SpotifyAuth } from '@/types';
+import { isNativeApp } from './platform';
 
 /**
  * Bridge to the app's own native plugin (`ios/App/App/RestTimerPlugin.swift`),
@@ -35,9 +37,30 @@ export interface RestTimerPlugin {
     rest: NativeRest | null;
     /** Play the beep on a rest-end notification scheduled natively. */
     sound: boolean;
+    /** What the Dynamic Island opens with. */
+    islandView: 'workout' | 'spotify';
+    /** The Spotify login, for the player buttons. null deletes native's copy. */
+    spotify: (SpotifyAuth & { clientId: string }) | null;
   }): Promise<SyncResult>;
+  /** The login native refreshed out of the one holding `refreshToken`, if any. */
+  newerSpotifyLogin(options: { refreshToken: string }): Promise<{ login: SpotifyAuth | null }>;
   /** A button on the Live Activity changed the rest. */
   addListener(event: 'restChanged', cb: () => void): Promise<PluginListenerHandle>;
 }
 
 export const RestTimerNative = registerPlugin<RestTimerPlugin>('RestTimer');
+
+/**
+ * The island's player buttons may have refreshed the Spotify login while the
+ * web view was asleep, and a refresh token may work only once. So ask here
+ * before using ours.
+ */
+export async function newerSpotifyLogin(auth: SpotifyAuth): Promise<SpotifyAuth | null> {
+  if (!isNativeApp()) return null;
+  try {
+    return (await RestTimerNative.newerSpotifyLogin({ refreshToken: auth.refreshToken })).login;
+  } catch (err) {
+    console.warn('Native Spotify login unavailable:', err);
+    return null;
+  }
+}

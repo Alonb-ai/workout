@@ -30,7 +30,7 @@ struct WorkoutLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) { ExpandedTrailing(look: look) }
                 DynamicIslandExpandedRegion(.bottom) { ExpandedBottom(look: look) }
             } compactLeading: {
-                ActivityGlyph(look: look)
+                CompactLeading(look: look)
             } compactTrailing: {
                 CompactTrailing(look: look)
             } minimal: {

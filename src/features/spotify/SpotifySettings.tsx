@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import { Section } from '@/components/Section';
 import { SpotifyMark } from '@/components/Icon';
-import { useSettings } from '@/hooks/useSettings';
+import { updateSettings, useSettings } from '@/hooks/useSettings';
 import { connectSpotify } from '@/native/spotifyAuth';
 import { toast } from '@/store/toast';
 import { disconnectSpotify } from './auth';
 import { SpotifyError } from './errors';
 import { getNowPlaying } from './player';
+import { cn } from '@/utils/cn';
+
+const ISLAND_VIEWS = [
+  { v: 'workout', label: 'Iron Track' },
+  { v: 'spotify', label: 'Spotify' },
+] as const;
 
 /** Connect / disconnect the user's own Spotify account. iOS app only. */
 export function SpotifySettings() {
-  const connected = Boolean(useSettings().spotifyAuth);
+  const settings = useSettings();
+  const connected = Boolean(settings.spotifyAuth);
+  const islandView = settings.islandView ?? 'workout';
   const [busy, setBusy] = useState(false);
 
   const connect = async () => {
@@ -54,6 +62,32 @@ export function SpotifySettings() {
             </button>
           )}
         </div>
+        {connected && settings.restTimerLockScreen !== false && (
+          <div>
+            <p className="text-sm font-medium">מה יוצג באי הדינמי</p>
+            <div role="radiogroup" aria-label="מה יוצג באי הדינמי" className="field mt-2 grid grid-cols-2 gap-1 p-1">
+              {ISLAND_VIEWS.map((o) => (
+                <button
+                  key={o.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={islandView === o.v}
+                  onClick={() => void updateSettings({ islandView: o.v })}
+                  className={cn(
+                    'min-h-11 rounded-xl text-sm font-semibold transition-colors duration-150',
+                    islandView === o.v ? 'card-flat text-fg' : 'text-fg-dim hover:text-fg',
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-2xs text-fg-dim">
+              גם עם Spotify ספירת המנוחה נשארת באי, ולחיצה ארוכה מאפשרת לעבור בין השניים. שם השיר מתעדכן בלחיצה
+              על הנגן ולא לבד, כי iOS עוצר את האפליקציה ברקע.
+            </p>
+          </div>
+        )}
         <p className="text-2xs text-fg-dim">
           פרטי החיבור נשמרים רק במכשיר הזה ולא נכללים בגיבוי. Spotify מבקש להתחבר מחדש פעם בחצי שנה. אפשר לבטל את
           ההרשאה לגמרי גם ב-

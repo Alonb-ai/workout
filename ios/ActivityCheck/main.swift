@@ -13,12 +13,13 @@ func check(_ ok: Bool, _ what: String, line: Int = #line) {
     print("\(ok ? "ok  " : "FAIL") \(what)\(ok ? "" : " (line \(line))")")
 }
 
-func step(_ i: Int, reps: Int? = 9, rest: Int = 90, drop: Bool = false) -> ActivityStep {
-    ActivityStep(exerciseId: "bench", exerciseName: "לחיצת חזה במוט", setIndex: i, setNumber: i + 1, setCount: 4,
-                 isDrop: drop, weight: 62.5, reps: reps, restSec: rest, restLabel: "לחיצת חזה במוט")
+func step(_ i: Int, reps: Int? = 9, rest: Int = 90, drop: Bool = false, of id: String = "bench",
+          best: ActivityBest? = nil) -> ActivityStep {
+    ActivityStep(exerciseId: id, exerciseName: id, setIndex: i, setNumber: i + 1, setCount: 4,
+                 isDrop: drop, weight: 62.5, reps: reps, restSec: rest, restLabel: "לחיצת חזה במוט", best: best)
 }
 func plan(_ steps: [ActivityStep], done: Int = 1) -> ActivityPlan {
-    ActivityPlan(workoutId: "w", workoutName: "אימון A", startedAt: 1000, done: done, planned: 4, steps: steps)
+    ActivityPlan(workoutId: "w", workoutName: "אימון A", startedAt: 1000, done: done, planned: 4, record: false, steps: steps)
 }
 
 func runChecks() {
@@ -28,7 +29,7 @@ func runChecks() {
     check(m.accept(rev: 0, plan: plan([step(1), step(2)]), rest: nil, sound: true, inbox: []), "an up-to-date sync is taken")
     check(!m.accept(rev: -1, plan: nil, rest: nil, sound: true, inbox: []) && m.plan != nil, "a cold-start sync is refused")
 
-    m.adjustReps(key: "bench#1", by: -1)
+    m.adjust(key: "bench#1", up: false)
     check(m.state(now: t)?.next?.reps == 8, "reps can be corrected before ticking")
     _ = m.accept(rev: 0, plan: plan([step(1), step(2)]), rest: nil, sound: true, inbox: [])
     check(m.state(now: t)?.next?.reps == 8, "a correction survives a sync of the same target")
@@ -56,6 +57,46 @@ func runChecks() {
     check(m.rest == nil && m.state(now: t)?.next?.isDrop == true, "no rest before a drop set")
     _ = m.logSet(key: "bench#3", eventId: "e5", now: t)
     check(m.plan?.done == 2 && m.plan?.steps.isEmpty == true, "a drop set is not counted as a set")
+    check(m.rest == nil, "no rest after the last set of the workout")
+
+    // Weight, undo, rating, records.
+    m = ActivityModel()
+    let best = ActivityBest(weight: 62.5, e1rm: 81.25, reps: 10)
+    let two = plan([step(1, best: best), step(2, best: best), step(0, of: "row")])
+    _ = m.accept(rev: 0, plan: two, rest: nil, sound: true, inbox: [])
+    check(m.state(now: t)?.next?.then == nil && m.state(now: t)?.exercisesLeft == 2, "the next exercise waits for the last set")
+    m.switchField()
+    m.adjust(key: "bench#1", up: true)
+    let heavy = m.logSet(key: "bench#1", eventId: "w1", now: t)
+    check(heavy?.weight == 65 && heavy?.reps == 9, "the weight can be raised by a step")
+    check(m.state(now: t)?.record == true && m.field == .reps, "a heavier set is a record")
+    check(m.state(now: t)?.rateKey == nil, "no rating in the middle of an exercise")
+    check(m.state(now: t)?.next?.then == "row", "on the last set the next exercise is named")
+
+    let undone = m.undo(eventId: "u1", now: t + 5)
+    check(undone?.done == false && undone?.setIndex == 1 && undone?.reps == 0, "undo unticks the same set")
+    check(m.plan?.steps.map(\.key) == ["bench#1", "bench#2", "row#0"] && m.plan?.done == 1 && m.rest == nil, "and it is next again")
+    check(m.state(now: t)?.record == false && m.plan?.steps[1].best == best, "without the record")
+    check(m.undo(eventId: "u2", now: t) == nil, "undo works once")
+    check(m.state(now: t)?.next?.weight == 65, "and keeps the numbers it was logged with")
+
+    _ = m.logSet(key: "bench#1", eventId: "w2", now: t)
+    _ = m.logSet(key: "bench#2", eventId: "w3", now: t)
+    check(m.state(now: t)?.record == false, "less than today's best is no record")
+    check(m.state(now: t)?.rateKey == "bench#2", "the last set of an exercise asks for a rating")
+    _ = m.accept(rev: m.rev, plan: plan([step(0, of: "row")], done: 3), rest: m.rest, sound: true, inbox: [])
+    check(m.state(now: t)?.rateKey == "bench#2" && m.state(now: t)?.canUndo == true, "still, once the draft has caught up")
+    let rated = m.rate(key: "bench#2", rpe: 8, eventId: "r1")
+    check(rated?.rpe == 8 && rated?.at == t && rated?.done == true && rated?.id == "r1", "a rating resends the set")
+    check(m.state(now: t)?.rateKey == nil, "and is asked once")
+    _ = m.accept(rev: m.rev, plan: plan([step(1, of: "row")], done: 4), rest: nil, sound: true, inbox: [])
+    check(m.state(now: t)?.canUndo == false, "a set ticked in the app ends the undo")
+
+    check(m.state(now: t)?.showsMusic == false, "the workout shows by default")
+    _ = m.accept(rev: m.rev, plan: m.plan, rest: nil, sound: true, prefersMusic: true, inbox: [])
+    check(m.state(now: t)?.showsMusic == false, "no player without an account")
+    m.music = .init(title: String(repeating: "ש", count: 80), artist: String(repeating: "ש", count: 80), playing: true, endsAt: Date())
+    check(m.state(now: t)?.showsMusic == true, "the player shows when chosen")
 
     m.markShown()
     check(!m.mayOpen, "a dismissed activity stays away")
@@ -70,14 +111,22 @@ func runChecks() {
 // MARK: Pictures
 
 func sample(rest: ClosedRange<Double>? = nil, over: Bool = false, name: String = "לחיצת חזה במוט", weight: Double = 62.5,
-            reps: Int? = 9, finished: Bool = false) -> ActivityLook {
+            reps: Int? = 9, finished: Bool = false, edit: (inout WorkoutActivityState) -> Void = { _ in }) -> ActivityLook {
     let now = Date()
-    let state = WorkoutActivityState(
+    var state = WorkoutActivityState(
         workoutId: "w", workoutName: "אימון A", startedAt: now.addingTimeInterval(-1264), done: finished ? 18 : 7, planned: 18,
+        exercisesLeft: finished ? 0 : 4, record: false,
         restStartedAt: rest.map { now.addingTimeInterval($0.lowerBound) }, restEndsAt: rest.map { now.addingTimeInterval($0.upperBound) },
         restLabel: "", next: finished ? nil : .init(key: "k", exerciseName: name, setNumber: 3, setCount: 4, isDrop: false,
-                                                     weight: weight, reps: reps))
+                                                     weight: weight, reps: reps, field: .reps, lastWeight: reps == nil ? nil : weight, lastReps: 8),
+        rateKey: nil, canUndo: rest != nil, music: nil, showsMusic: false)
+    edit(&state)
     return ActivityLook(state, isStale: over)
+}
+
+func song(_ s: inout WorkoutActivityState) {
+    s.music = .init(title: "Lose Yourself", artist: "Eminem", playing: true, endsAt: Date().addingTimeInterval(90))
+    s.showsMusic = true
 }
 
 struct Banner: View {
@@ -111,6 +160,11 @@ struct Island: View {
             ExpandedBottom(look: look)
         }
         .padding(14)
+        .background(GeometryReader { g in
+            Color.clear.onAppear {
+                check(g.size.height <= 160, "expanded island fits 160 pt (\(Int(g.size.height)))")
+            }
+        })
         .background(Color.black)
         .clipShape(RoundedRectangle(cornerRadius: 42))
     }
@@ -121,7 +175,7 @@ struct Compact: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ActivityGlyph(look: look).padding(.leading, 8)
+            CompactLeading(look: look).padding(.leading, 8)
             Color.clear.frame(width: 120)
             CompactTrailing(look: look).padding(.trailing, 8)
         }
@@ -134,20 +188,28 @@ struct Gallery: View {
     let page: String
 
     var body: some View {
-        let rest = sample(rest: -30...60)
+        let rest = sample(rest: -30...60) { $0.next?.setNumber = 4; $0.next?.then = "חתירה במכונה" }
         let last = sample(rest: -84...6)
+        let rate = sample(rest: -10...80, name: "חתירה במכונה") { $0.rateKey = "k"; $0.record = true }
         let go = sample(rest: -90 ... -1, over: true)
-        let long = sample(name: "פשיטת מרפקים בכבל עליון עם חבל בעמידה", weight: 0, reps: 12)
+        let kilos = sample(name: "פשיטת מרפקים בכבל עליון עם חבל בעמידה") { $0.next?.field = .weight }
         let blank = sample(name: "חתירה במכונה", weight: 0, reps: nil)
-        let end = sample(finished: true)
+        let end = sample(finished: true) { $0.canUndo = true }
+        let music = sample(rest: -30...60, edit: song)
+        let musicGo = sample(edit: song)
+        let noDevice = sample { $0.music = .init(title: "", artist: "", playing: false, endsAt: nil, problem: "אין נגן פעיל. פתחו את Spotify"); $0.showsMusic = true }
         ZStack {
             Color(white: 0.45).ignoresSafeArea()
-            VStack(spacing: 10) {
-                if page == "banner" {
-                    Banner(look: rest); Banner(look: last); Banner(look: go); Banner(look: blank); Banner(look: end)
-                } else {
-                    Compact(look: rest); Compact(look: last); Compact(look: go); Compact(look: end)
-                    Island(look: rest); Island(look: last); Island(look: go); Island(look: long); Island(look: end)
+            VStack(spacing: 8) {
+                switch page {
+                case "banner":
+                    Banner(look: rest); Banner(look: rate); Banner(look: go); Banner(look: kilos); Banner(look: end)
+                case "island":
+                    Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos)
+                default:
+                    Compact(look: musicGo); Compact(look: music)
+                    Island(look: music); Island(look: musicGo); Island(look: noDevice)
+                    Banner(look: last); Banner(look: blank)
                 }
                 Spacer(minLength: 0)
             }
@@ -167,7 +229,7 @@ final class Delegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         runChecks()
-        let page = CommandLine.arguments.contains("island") ? "island" : "banner"
+        let page = CommandLine.arguments.last ?? "banner"
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.rootViewController = UIHostingController(rootView: Gallery(page: page))
         window.makeKeyAndVisible()

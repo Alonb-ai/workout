@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY_IDLE_MS, buildActivityPlan } from './activityPlan';
+import type { ExercisePast } from './activityHistory';
+import { ACTIVITY_IDLE_MS, activeDraft, buildActivityPlan } from './activityPlan';
 import type { DraftExercise, DraftSet } from './types';
 
 const NOW = 1_800_000_000_000;
@@ -16,8 +17,11 @@ function ex(id: string, sets: DraftSet[], over: Partial<DraftExercise> = {}): Dr
     targetRepsMin: 8, targetRepsMax: 10, barWeight: 0, isMachine: false, defaultRestSec: 90, order: 0, sets, ...over,
   };
 }
-const plan = (drafts: DraftExercise[]) =>
-  buildActivityPlan([{ workoutId: 'w', workoutName: 'A — דחיפה', drafts }], NOW);
+const inventory = [{ weight: 1.25, qty: 4 }];
+const plan = (drafts: DraftExercise[], past: Record<string, ExercisePast> = {}) => {
+  const draft = activeDraft([{ workoutId: 'w', workoutName: 'A — דחיפה', drafts }], NOW);
+  return draft && buildActivityPlan(draft, { past: new Map(Object.entries(past)), inventory });
+};
 const order = (drafts: DraftExercise[]) =>
   plan(drafts)!.steps.map((s) => `${s.exerciseId}${s.setIndex}:${s.restSec}`);
 
@@ -59,13 +63,41 @@ describe('buildActivityPlan', () => {
   });
 
   it('follows the draft trained last and has no steps when everything is done', () => {
-    const p = buildActivityPlan(
+    const draft = activeDraft(
       [
         { workoutId: 'old', workoutName: 'old', drafts: [ex('a', [done(60), set()])] },
         { workoutId: 'new', workoutName: 'new', drafts: [ex('b', [done(1)])] },
       ],
       NOW,
     )!;
-    expect(p).toMatchObject({ workoutId: 'new', done: 1, planned: 1, steps: [] });
+    expect(draft.workoutId).toBe('new');
+    expect(buildActivityPlan(draft, { past: new Map(), inventory })).toMatchObject({ done: 1, planned: 1, steps: [] });
+  });
+
+  it('shows the same set of last time, and the step for the weight buttons', () => {
+    const past = { a: { last: [{ weight: 57.5, reps: 10 }, { weight: 57.5, reps: 8 }], best: { weight: 57.5, e1rm: 77, reps: 10 } } };
+    const steps = plan([ex('a', [done(1), set(), set({ isDrop: true }), set()])], past)!.steps;
+    expect(steps.map((s) => s.last)).toEqual([{ weight: 57.5, reps: 8 }, null, null]);
+    expect(steps[0]!.stepKg).toBe(2.5);
+    expect(plan([ex('a', [done(1), set()], { isMachine: true, incrementKg: 5 })])!.steps[0]!.stepKg).toBe(5);
+  });
+
+  it('marks a record only against real history, and only for the set that broke it', () => {
+    const past = (weight: number, e1rm: number) => ({ a: { last: [], best: { weight, e1rm, reps: 12 } } });
+    expect(plan([ex('a', [done(1), set()])])!.record).toBe(false); // first outing
+    expect(plan([ex('a', [done(1), set()])], past(57.5, 77))!.record).toBe(true); // 60 kg > 57.5
+    expect(plan([ex('a', [done(1), set()])], past(60, 90))!.record).toBe(false);
+    expect(plan([ex('a', [done(1), set()])], past(60, 77))!.record).toBe(true); // 60×9 = 78
+    const twice = plan([ex('a', [done(5), done(1), set()])], past(57.5, 77))!;
+    expect(twice.record).toBe(false); // the second equal set breaks nothing
+    expect(twice.steps[0]!.best).toEqual({ weight: 60, e1rm: 78, reps: 12 });
+  });
+
+  it('judges bodyweight work by reps', () => {
+    const bw = done(1);
+    bw.weight = 0;
+    const past = (reps: number) => ({ a: { last: [], best: { weight: 0, e1rm: 0, reps } } });
+    expect(plan([ex('a', [bw, set()])], past(8))!.record).toBe(true);
+    expect(plan([ex('a', [bw, set()])], past(9))!.record).toBe(false);
   });
 });

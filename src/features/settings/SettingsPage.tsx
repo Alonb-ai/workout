@@ -250,7 +250,7 @@ export function SettingsPage() {
           {native && (
             <ToggleRow
               title="אימון במסך הנעילה ובאי הדינמי"
-              sub="הסט הבא, ספירת המנוחה וסימון סט בלי לפתוח את האפליקציה, והתראה כשהמנוחה נגמרת"
+              sub="הסט הבא, ספירת המנוחה, סימון סט ודירוג מאמץ בלי לפתוח את האפליקציה, והתראה כשהמנוחה נגמרת"
               checked={settings.restTimerLockScreen !== false}
               onChange={(v) => updateSettings({ restTimerLockScreen: v })}
             />

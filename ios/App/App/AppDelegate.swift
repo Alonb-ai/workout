@@ -57,9 +57,9 @@ enum ActivityDemo {
     static func start() {
         let now = Date().timeIntervalSince1970 * 1000
         let step = ActivityStep(exerciseId: "demo", exerciseName: "לחיצת חזה במוט", setIndex: 2, setNumber: 3,
-                                setCount: 4, isDrop: false, weight: 62.5, reps: 9, restSec: 120, restLabel: "לחיצת חזה במוט")
+                                setCount: 4, isDrop: false, weight: 62.5, reps: 9, restSec: 120, restLabel: "לחיצת חזה במוט", last: .init(weight: 60, reps: 9))
         let plan = ActivityPlan(workoutId: "demo", workoutName: "אימון A", startedAt: now - 1_260_000,
-                                done: 7, planned: 18, steps: [step])
+                                done: 7, planned: 18, record: false, steps: [step])
         // After the web layer's first sync, which would otherwise clear it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
             let t = Date().timeIntervalSince1970 * 1000

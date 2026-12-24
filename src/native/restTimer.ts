@@ -4,7 +4,10 @@ import { liveQuery } from 'dexie';
 import { db } from '@/db/db';
 import { useTimerStore } from '@/store/timer';
 import { refreshNativePermission } from '@/hooks/useNotifications';
-import { buildActivityPlan } from '@/features/workout/activityPlan';
+import { loadExercisePast, type ExercisePast } from '@/features/workout/activityHistory';
+import { activeDraft, buildActivityPlan, type ActivityPlan } from '@/features/workout/activityPlan';
+import { SPOTIFY_CLIENT_ID } from '@/features/spotify/config';
+import type { PlatePair } from '@/types';
 import { RestTimerNative, type NativeRest } from './liveActivity';
 
 /**
@@ -59,6 +62,25 @@ async function hasPermission(): Promise<boolean> {
   return perm.display === 'granted';
 }
 
+/** Past sets of the exercises of one workout. They can't change while it is
+ *  open, and a sync runs on every edit, so they are read once per workout. */
+let pastFor = '';
+let past = new Map<string, ExercisePast | null>();
+
+async function currentPlan(inventory: PlatePair[]): Promise<ActivityPlan | null> {
+  const draft = activeDraft(await db.workoutDrafts.toArray(), Date.now());
+  if (!draft) return null;
+  const key = `${draft.workoutId}|${draft.startedAt}`;
+  if (key !== pastFor) {
+    pastFor = key;
+    past = new Map();
+  }
+  for (const d of draft.drafts) {
+    if (!past.has(d.exerciseId)) past.set(d.exerciseId, await loadExercisePast(d.exerciseId));
+  }
+  return buildActivityPlan(draft, { past, inventory });
+}
+
 /** The running rest, or null when there is none or it has run out. */
 function currentRest(): NativeRest | null {
   const { endsAt, totalSec, label } = useTimerStore.getState();
@@ -86,13 +108,17 @@ async function sync(): Promise<void> {
   // Twice is enough: the first refusal hands over the current revision. If a
   // button is pressed right in between, its own event brings us back here.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const plan = enabled ? buildActivityPlan(await db.workoutDrafts.toArray(), Date.now()) : null;
+    const plan = enabled ? await currentPlan(settings?.plateInventory ?? []) : null;
+    // Read again each round: a refresh in the web view may just have replaced it.
+    const auth = enabled ? (await db.settings.get('singleton'))?.spotifyAuth : undefined;
     const rest = enabled ? currentRest() : null;
     const res = await RestTimerNative.sync({
       rev,
       plan: plan ? JSON.stringify(plan) : null,
       rest,
       sound: settings?.restTimerSound !== false,
+      islandView: settings?.islandView ?? 'workout',
+      spotify: auth ? { ...auth, clientId: SPOTIFY_CLIENT_ID } : null,
     }).catch((err: unknown) => {
       // A missing Live Activity must never cost the notification.
       console.warn('Live Activity unavailable:', err);

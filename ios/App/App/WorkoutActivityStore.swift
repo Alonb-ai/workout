@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 import UserNotifications
 
 extension Notification.Name {
@@ -40,15 +41,35 @@ final class WorkoutActivityStore {
     /// Must run at every launch: iOS may launch the app only to run a button.
     func installHandler() {
         WorkoutActivityAction.handler = { [weak self] action in await self?.perform(action) }
+        // The island is about to appear: the last moment to see what is playing.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.refreshMusicInBackground() }
+        }
+    }
+
+    private func refreshMusicInBackground() async {
+        guard model.showsMusic, model.music != nil, model.state(now: now) != nil else { return }
+        let task = UIApplication.shared.beginBackgroundTask()
+        model.music = await SpotifyRemote.shared.run(.refresh)
+        await show()
+        UIApplication.shared.endBackgroundTask(task)
     }
 
     // MARK: From the web layer
 
     /// Returns whether the web layer was up to date, with what it has to adopt if not.
-    func sync(rev: Int, plan: ActivityPlan?, rest: ActivityRest?, sound: Bool) async
-        -> (accepted: Bool, rev: Int, rest: ActivityRest?) {
+    func sync(rev: Int, plan: ActivityPlan?, rest: ActivityRest?, sound: Bool, prefersMusic: Bool = false,
+              spotify: SpotifyRemote.Login? = nil) async -> (accepted: Bool, rev: Int, rest: ActivityRest?) {
+        // Before anything can refuse the sync: a removed login must go now.
+        if await SpotifyRemote.shared.setLogin(spotify) {
+            if model.music == nil { model.music = .init(title: "", artist: "", playing: false) }
+        } else {
+            model.music = nil
+        }
         let inbox = Set(WatchSync.shared.readInbox().compactMap { $0["id"] })
-        guard model.accept(rev: rev, plan: plan, rest: rest, sound: sound, inbox: inbox) else {
+        guard model.accept(rev: rev, plan: plan, rest: rest, sound: sound, prefersMusic: prefersMusic, inbox: inbox) else {
             return (false, model.rev, model.rest)
         }
         await show()
@@ -59,26 +80,53 @@ final class WorkoutActivityStore {
 
     private func perform(_ action: WorkoutActivityAction) async {
         let before = model.rev
+        var refreshMusic = false
         switch action {
         case .logSet(let key):
-            // Inbox first: once the activity moves on, the set must be on disk.
-            var next = model
-            if let event = next.logSet(key: key, eventId: UUID().uuidString, now: now) {
-                guard WatchSync.shared.receiveLocal(event) else { return }
-                model = next
+            let now = self.now
+            guard commit({ $0.logSet(key: key, eventId: UUID().uuidString, now: now) }) else { return }
+            refreshMusic = model.showsMusic
+        case .undo:
+            let now = self.now
+            guard commit({ $0.undo(eventId: UUID().uuidString, now: now) }) else { return }
+        case .rate(let key, let rpe):
+            guard rpe > 0 else {
+                _ = model.rate(key: key, rpe: nil, eventId: "")
+                break
             }
-        case .adjustReps(let key, let delta):
-            model.adjustReps(key: key, by: delta)
+            guard commit({ $0.rate(key: key, rpe: Double(rpe), eventId: UUID().uuidString) }) else { return }
+        case .adjust(let key, let up):
+            model.adjust(key: key, up: up)
+        case .switchField:
+            model.switchField()
         case .addRest(let seconds):
             _ = model.addRest(seconds, now: now)
         case .skipRest:
             model.skipRest()
+        case .switchView:
+            model.showsMusic.toggle()
+            refreshMusic = model.showsMusic
+        case .music(let command):
+            model.music = await SpotifyRemote.shared.run(command)
         }
         if model.rev != before {
             await scheduleRestEnd()
             NotificationCenter.default.post(name: .workoutActivityRestChanged, object: nil)
         }
         await show()
+        if refreshMusic, model.music != nil {
+            model.music = await SpotifyRemote.shared.run(.refresh)
+            await show()
+        }
+    }
+
+    /// Inbox first: once the activity moves on, the set must be on disk.
+    /// False when there was nothing to do or it could not be written.
+    private func commit(_ change: (inout ActivityModel) -> LoggedSetEvent?) -> Bool {
+        var next = model
+        guard let event = change(&next), WatchSync.shared.receiveLocal(event) else { return false }
+        model = next
+        return true
     }
 
     /// Same notification the web layer schedules, for a rest it doesn't know yet.
@@ -111,8 +159,10 @@ final class WorkoutActivityStore {
             for activity in running { await activity.end(nil, dismissalPolicy: .immediate) }
             return
         }
-        // Past the end of the rest iOS redraws the activity by itself as "go".
-        let content = ActivityContent(state: state, staleDate: state.restEndsAt)
+        // The one moment iOS redraws the activity by itself: "go" when the rest
+        // is over, or, with no rest, a song title that is no longer true.
+        let songEnd = state.showsMusic ? state.music?.endsAt : nil
+        let content = ActivityContent(state: state, staleDate: state.restEndsAt ?? songEnd)
         if let current = running.first {
             await current.update(content)
             for extra in running.dropFirst() { await extra.end(nil, dismissalPolicy: .immediate) }

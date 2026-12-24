@@ -45,6 +45,7 @@
 		7A1D00020000000000B00202 /* WorkoutActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */; };
 		7A1D00030000000000B00301 /* WorkoutActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00030000000000B00300 /* WorkoutActivityStore.swift */; };
 		7A1D00040000000000B00402 /* WorkoutActivityViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00040000000000B00400 /* WorkoutActivityViews.swift */; };
+		7A1D00050000000000B00501 /* SpotifyRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1D00050000000000B00500 /* SpotifyRemote.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -136,6 +137,7 @@
 		7A1D00020000000000B00200 /* WorkoutActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityIntents.swift; sourceTree = "<group>"; };
 		7A1D00030000000000B00300 /* WorkoutActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityStore.swift; sourceTree = "<group>"; };
 		7A1D00040000000000B00400 /* WorkoutActivityViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityViews.swift; sourceTree = "<group>"; };
+		7A1D00050000000000B00500 /* SpotifyRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyRemote.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -211,6 +213,7 @@
 				7A1C00060000000000B00006 /* AppViewController.swift */,
 				7A1C00070000000000B00007 /* RestTimerPlugin.swift */,
 				7A1D00030000000000B00300 /* WorkoutActivityStore.swift */,
+				7A1D00050000000000B00500 /* SpotifyRemote.swift */,
 				9E2F00020000000000D00002 /* NutritionEstimatorPlugin.swift */,
 				5F0A00020000000000E00002 /* SpotifyAuthPlugin.swift */,
 				5D1E00020000000000C00002 /* SummaryShortcuts.swift */,
@@ -457,6 +460,7 @@
 				7A1C00000000000000B00000 /* AppViewController.swift in Sources */,
 				7A1C00010000000000B00001 /* RestTimerPlugin.swift in Sources */,
 				7A1D00030000000000B00301 /* WorkoutActivityStore.swift in Sources */,
+				7A1D00050000000000B00501 /* SpotifyRemote.swift in Sources */,
 				7A1D00020000000000B00201 /* WorkoutActivityIntents.swift in Sources */,
 				7A1D00010000000000B00101 /* WorkoutActivityModel.swift in Sources */,
 				9E2F00010000000000D00001 /* NutritionEstimatorPlugin.swift in Sources */,

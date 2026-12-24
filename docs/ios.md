@@ -18,12 +18,27 @@ gated on `isNativeApp()`, so the web/PWA build is unchanged.
 ### The workout on the lock screen and in the Dynamic Island (Live Activity)
 
 From the first ticked set until the workout is saved or discarded, a Live
-Activity shows the next set (exercise, set number, weight × reps), the rest
-countdown, sets done and the workout clock. While resting its buttons are −15,
-+15 and skip; after that −/+ reps and ✓, which logs the set and starts its rest
-without opening the app. When every set is done it says to save. Tapping it
-opens that workout (`irontrack://workout/<id>`). Needs iOS 16.2+, the buttons
-iOS 17+; on older iOS only the notification fires.
+Activity shows the next set (exercise, set number, weight × reps, the same set
+last time, the exercise after it), the rest countdown, sets done, exercises left
+and the workout clock, and marks a set that broke a record. Buttons (iOS 17+):
+
+- resting: −15, +15, skip, undo the set ticked last from here;
+- after the last set of an exercise: RPE 6–10;
+- ready to lift: −/+ on reps or weight (tap the value to switch), and ✓, which
+  logs the set and starts its rest without opening the app.
+
+When every set is done it says to save. Tapping it opens that workout
+(`irontrack://workout/<id>`). Needs iOS 16.2+; on older iOS only the
+notification fires.
+
+With Spotify connected, a button in the expanded island switches it to a player
+(song, previous / play-pause / next), and Settings → מוזיקה picks which one it opens
+with. The lock screen always shows the workout, and the rest countdown stays in
+both. `SpotifyRemote.swift` calls the Web API itself, with a Keychain copy of the
+login; when it refreshes the login, `features/spotify/auth.ts` takes that one over
+before refreshing. iOS runs nothing of ours when a song changes, so the title is
+read when the app goes to the background and after each button, and hidden once
+that song must have ended.
 
 - `src/features/workout/activityPlan.ts` lists every set still to do, in order,
   with the rest after each (rules shared with the exercise card: `setFlow.ts`).

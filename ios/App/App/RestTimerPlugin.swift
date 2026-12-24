@@ -9,7 +9,8 @@ public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "RestTimerPlugin"
     public let jsName = "RestTimer"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "newerSpotifyLogin", returnType: CAPPluginReturnPromise)
     ]
 
     private var observer: NSObjectProtocol?
@@ -46,14 +47,38 @@ public class RestTimerPlugin: CAPPlugin, CAPBridgedPlugin {
             rest = ActivityRest(startedAt: startedAt, endsAt: endsAt, label: r["label"] as? String ?? "")
         }
         let sound = call.getBool("sound") ?? true
+        let prefersMusic = call.getString("islandView") == "spotify"
+        var spotify: SpotifyRemote.Login?
+        if let s = call.getObject("spotify"), let access = s["accessToken"] as? String,
+           let refresh = s["refreshToken"] as? String, let clientId = s["clientId"] as? String,
+           let expiresAt = (s["expiresAt"] as? NSNumber)?.doubleValue {
+            spotify = .init(accessToken: access, refreshToken: refresh, expiresAt: expiresAt, clientId: clientId)
+        }
 
         Task { @MainActor in
-            let result = await WorkoutActivityStore.shared.sync(rev: rev, plan: plan, rest: rest, sound: sound)
+            let result = await WorkoutActivityStore.shared.sync(
+                rev: rev, plan: plan, rest: rest, sound: sound, prefersMusic: prefersMusic, spotify: spotify)
             var out: [String: Any] = ["accepted": result.accepted, "rev": result.rev]
             if let rest = result.rest {
                 out["rest"] = ["startedAt": rest.startedAt, "endsAt": rest.endsAt, "label": rest.label]
             }
             call.resolve(out)
+        }
+    }
+
+    @objc func newerSpotifyLogin(_ call: CAPPluginCall) {
+        guard let refreshToken = call.getString("refreshToken") else {
+            call.reject("refreshToken is required")
+            return
+        }
+        Task {
+            guard let login = await SpotifyRemote.shared.newerLogin(than: refreshToken) else {
+                call.resolve(["login": NSNull()])
+                return
+            }
+            call.resolve(["login": [
+                "accessToken": login.accessToken, "refreshToken": login.refreshToken, "expiresAt": login.expiresAt
+            ]])
         }
     }
 }

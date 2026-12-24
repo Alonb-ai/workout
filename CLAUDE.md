@@ -305,6 +305,9 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   only while the logger is on screen, and silence until `Retry-After` on a 429.
 - Spotify's rules: artwork uncropped with nothing over it, the mark visible, artwork and
   title link to Spotify, no voice / gesture / heart-rate control of playback, no BPM analysis.
+- The Dynamic Island's player has its own Keychain copy of the login. A refresh token
+  may work only once, so `refresh()` first takes over a login native refreshed
+  (`newerSpotifyLogin`); clearing `spotifyAuth` deletes native's on the next sync.
 - iOS suspends Spotify when it has been paused a while; the API then answers 404 (no
   active device) and the bar says to open Spotify.
 
@@ -446,8 +449,9 @@ copy into Xcode project.
   planned by the pure `planReminders()`), not the in-app tick or web push.
 - Export uses the share sheet (`native/files.ts`); `<a download>` is a no-op in
   WKWebView.
-- Workout Live Activity (lock screen + Dynamic Island): next set, rest countdown,
-  −15/+15/skip, −/+ reps and ✓. `native/restTimer.ts` sends the open draft
+- Workout Live Activity (lock screen + Dynamic Island): next set (with last time,
+  records from `activityHistory.ts`), rest countdown, −15/+15/skip, undo, RPE, −/+
+  reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`). `native/restTimer.ts` sends the open draft
   (`features/workout/activityPlan.ts`) and `useTimerStore` to
   `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
   natively with the web view asleep: rules in `ios/App/Shared/WorkoutActivityModel.swift`

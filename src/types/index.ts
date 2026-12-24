@@ -392,6 +392,12 @@ export interface AppSettings {
    * rest ends while the app is in the background. Unset = on.
    */
   restTimerLockScreen?: boolean;
+  /**
+   * iOS app only: what the Dynamic Island shows during a workout. 'spotify'
+   * needs a connected account; the lock screen always shows the workout.
+   * Unset = 'workout'.
+   */
+  islandView?: 'workout' | 'spotify';
   /** iOS app only: nudge when a workout with logged sets sits unsaved. Unset = on. */
   unsavedWorkoutReminder?: boolean;
   /** Last successful export timestamp. */

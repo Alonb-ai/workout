@@ -82,6 +82,7 @@ describe('parseWatchEvent', () => {
     ['absurd index', { ...good, setIndex: 500 }],
     ['missing exercise', { ...good, exerciseId: '' }],
     ['string done', { ...good, done: 'yes' }],
+    ['rpe off the scale', { ...good, rpe: 11 }],
     ['null', null],
   ])('rejects %s', (_label, raw) => {
     expect(isWatchEvent(parseWatchEvent(raw))).toBe(false);
@@ -96,6 +97,14 @@ describe('applyWatchEvents', () => {
     expect(s).toMatchObject({ weight: 62.5, reps: 9, completed: true, completedAt: e.at });
     expect(r.applied).toEqual([e.id]);
     expect(r.changed).toBe(true);
+  });
+
+  it('adds a rating given on the Live Activity to the set it follows, and leaves RPE alone otherwise', () => {
+    const tick = ev({ setIndex: 1 });
+    const rated = applyWatchEvents([exercise('a')], [tick, { ...tick, id: 'rate', rpe: 8 }]).drafts;
+    expect(rated[0]!.sets[1]).toMatchObject({ completed: true, completedAt: tick.at, rpe: 8 });
+    const undone = applyWatchEvents(rated, [ev({ setIndex: 1, done: false, reps: 0, weight: 0 })]).drafts;
+    expect(undone[0]!.sets[1]).toMatchObject({ completed: false, weight: 60, reps: 10, rpe: 8 });
   });
 
   it('does not mutate the input drafts', () => {
