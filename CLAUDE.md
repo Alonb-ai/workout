@@ -188,6 +188,12 @@ difference between a logbook and a coach, so treat it as load-bearing.
 - **Increment** = `Exercise.incrementKg` if set → else 2.5 kg for machines → else the
   smallest **owned plate pair** (`smallestPairIncrement`, i.e. 2 × the smallest plate).
   `incrementKg` is an optional, non-indexed field: no Dexie migration needed to add it.
+- **RPE of the last set** (owner, 2026-12-24) can only make the coach more willing to add
+  load; unrated or ≥ 8 changes nothing. ≤ 7 with every set in range and ≤ 2 reps missing in
+  total → `increase` early. ≤ 5 with every set at the top → two increments, unless Epley says
+  the second one leaves the range (light lifts). Stuck but ≤ 7 → `add-rep`, no deload. Only a
+  rating on the last completed set, at the working weight, counts. Ramps (30→35→40) qualify.
+  The 5 / 7 thresholds are guesses: tune them once he has a few weeks of ratings.
 - **0 kg means bodyweight**, and reps are the only progress signal there. Never let the
   engine turn a 0 kg top set into "load 2.5 kg".
 - **A first-ever session with no `seedWeight` has no prescription at all** — no ghost
