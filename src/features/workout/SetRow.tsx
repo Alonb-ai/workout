@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { NumberInput } from '@/components/NumberInput';
 import type { DraftSet } from './types';
-import { IconCalc, IconCheck, IconDots, IconTrash, IconX } from '@/components/Icon';
+import { IconCalc, IconCheck, IconDots, IconSplit, IconTrash, IconX } from '@/components/Icon';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/utils/cn';
+import { ghostForSide, splitSet, unsplitSet, withSides, type DraftSides } from '@/utils/sides';
+
+const SIDES: { key: keyof DraftSides; label: string }[] = [
+  { key: 'right', label: 'ימין' },
+  { key: 'left', label: 'שמאל' },
+];
 
 interface Props {
   set: DraftSet;
@@ -49,7 +55,9 @@ export function SetRow({
   const [toolsTouched, setToolsTouched] = useState(false);
   const reduceMotion = useReducedMotion();
   const rpeOpen = rpeTouched || (set.rpe !== undefined && set.rpe !== '');
-  const typed = set.weight !== '' && set.reps !== '';
+  const { sides } = set;
+  const typed =
+    set.weight !== '' && set.reps !== '' && (!sides || (sides.right !== '' && sides.left !== ''));
   // A set the app has already prescribed can be logged with one tap — the ghost
   // values get written in as real numbers. Only reps are required; 0 kg is a
   // legitimate bodyweight set.
@@ -65,7 +73,8 @@ export function SetRow({
         isDrop && 'ms-4',
       )}
     >
-      <div className="flex items-center gap-1.5 py-1.5 px-1.5">
+      {/* A split row leaves room under the boxes for the right / left captions. */}
+      <div className={cn('flex items-center gap-1.5 pt-1.5 px-1.5', sides ? 'pb-5' : 'pb-1.5')}>
         <span
           className={cn(
             'num w-5 text-center text-2xs font-bold shrink-0 tabular-nums',
@@ -86,16 +95,39 @@ export function SetRow({
             min={0}
             inputClassName="!px-1.5"
           />
-          <NumberInput
-            value={set.reps}
-            onChange={(v) => onChange({ ...set, reps: v })}
-            ghost={set.ghostReps}
-            ariaLabel={`חזרות · ${suffix}`}
-            step={1}
-            decimals={0}
-            min={0}
-            inputClassName="!px-1.5"
-          />
+          {sides ? (
+            // Same slot as the single box, split down the middle: right | left.
+            <div className="grid grid-cols-2 gap-1">
+              {SIDES.map(({ key, label }) => (
+                <div key={key} className="relative min-w-0">
+                  <NumberInput
+                    value={sides[key]}
+                    onChange={(v) => onChange(withSides(set, { ...sides, [key]: v }))}
+                    ghost={ghostForSide(sides, key, set.ghostReps)}
+                    ariaLabel={`חזרות ${label} · ${suffix}`}
+                    step={1}
+                    decimals={0}
+                    min={0}
+                    inputClassName="!px-0.5"
+                  />
+                  <p className="absolute inset-x-0 top-full pt-1 text-center text-2xs leading-none text-fg-dim" aria-hidden>
+                    {label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <NumberInput
+              value={set.reps}
+              onChange={(v) => onChange({ ...set, reps: v })}
+              ghost={set.ghostReps}
+              ariaLabel={`חזרות · ${suffix}`}
+              step={1}
+              decimals={0}
+              min={0}
+              inputClassName="!px-1.5"
+            />
+          )}
         </div>
 
         {/* ✓ sits immediately after the two inputs — it is the one control the
@@ -148,6 +180,16 @@ export function SetRow({
 
       {toolsOpen && (
         <div className="flex items-center justify-end gap-1.5 px-1.5 pb-1.5">
+          <button
+            type="button"
+            className={cn('btn-ghost !min-h-11 !px-3 text-xs text-fg-muted', sides && '!text-accent-text')}
+            aria-label={`פיצול לצדדים · ${suffix}`}
+            aria-pressed={!!sides}
+            onClick={() => onChange(sides ? unsplitSet(set) : splitSet(set))}
+          >
+            <IconSplit size={16} /> צדדים
+          </button>
+
           <button
             type="button"
             className="btn-ghost !min-h-11 !px-3 text-xs text-fg-muted hover:text-info"

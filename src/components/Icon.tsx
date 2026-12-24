@@ -279,6 +279,15 @@ export const IconStairs = (p: IconProps) => (
   </Base>
 );
 
+/** One set split into a right and a left side. */
+export const IconSplit = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 4v16" />
+    <path d="M8 8l-4 4 4 4" />
+    <path d="M16 8l4 4-4 4" />
+  </Base>
+);
+
 export const IconLink = (p: IconProps) => (
   <Base {...p}>
     <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />

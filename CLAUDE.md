@@ -307,6 +307,12 @@ switch at the top of both; the tab lights for either path).
   They count toward volume but **not** toward planned/completed sets (`statsForExercise`,
   `doneWorkSets`), and `pastSetsFromLogs` drops them so progression never reads them.
   Ticking a set whose drop is still open does not start the rest timer.
+- **Split sets (one arm / one leg)** are `sides: {right, left}` on `DraftSet` / `SetLog`
+  (`utils/sides.ts`): one row, one weight, two rep boxes, still ONE set. `reps` is always
+  the weaker side, so volume, 1RM, progression and the watch keep reading a single number;
+  write `sides` only through `withSides` / `withReps`. "צדדים" in the card footer splits
+  every open set, ⋯ on a row splits just that one. The next session opens split because
+  `buildDraftForExercise` looks at last time's sets; nothing is stored on the exercise.
 - **Supersets**: neighbouring exercises sharing `Exercise.supersetGroup` (non-indexed,
   persisted when linked from the logger ⋯ menu). Membership is by adjacency
   (`supersetRuns`). Rest starts only when every member has done the round, using the

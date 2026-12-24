@@ -19,6 +19,7 @@ import { toast } from '@/store/toast';
 import { statsForExercise, compareToPrevious, computeWorkoutScore } from '@/utils/scoring';
 import { getExerciseStatsHistory } from '@/db/queries';
 import type { SetLog } from '@/types';
+import { repsText, sidesForLog, sidesLabel, withSides, type DraftSides } from '@/utils/sides';
 
 /**
  * Re-derive the stored session aggregates (volume / score / prCount /
@@ -116,6 +117,19 @@ async function recomputeAfter(edited: { date: string; startedAt?: number }): Pro
   for (const s of tail) await recomputeSession(s.id);
 }
 
+interface EditingSet {
+  setId: string;
+  weight: number | '';
+  reps: number | '';
+  /** Present when the set was done one side at a time. */
+  sides?: DraftSides;
+}
+
+const SIDE_FIELDS: { key: keyof DraftSides; label: string }[] = [
+  { key: 'right', label: 'חזרות ימין' },
+  { key: 'left', label: 'חזרות שמאל' },
+];
+
 export function SessionDetailPage() {
   const { sessionId = '' } = useParams();
   const navigate = useNavigate();
@@ -129,7 +143,7 @@ export function SessionDetailPage() {
     [sessionId],
   ) ?? [];
 
-  const [editing, setEditing] = useState<{ setId: string; weight: number | ''; reps: number | '' } | null>(null);
+  const [editing, setEditing] = useState<EditingSet | null>(null);
   const [dateEditOpen, setDateEditOpen] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
 
@@ -240,7 +254,7 @@ export function SessionDetailPage() {
               sessionId={session.id}
               sessionDate={session.date}
               onEditSet={(s) =>
-                setEditing({ setId: s.id, weight: s.weight, reps: s.reps })
+                setEditing({ setId: s.id, weight: s.weight, reps: s.reps, ...(s.sides ? { sides: { right: s.sides.right ?? '', left: s.sides.left ?? '' } } : {}) })
               }
             />
           ))}
@@ -263,6 +277,7 @@ export function SessionDetailPage() {
                 await db.setLogs.update(editing.setId, {
                   weight: editing.weight === '' ? 0 : Number(editing.weight),
                   reps: editing.reps === '' ? 0 : Number(editing.reps),
+                  ...(editing.sides ? { sides: sidesForLog(editing.sides) } : {}),
                 });
                 await recomputeFrom(session.id);
                 setEditing(null);
@@ -288,18 +303,39 @@ export function SessionDetailPage() {
                 withSteppers
               />
             </div>
-            <div>
-              <label className="label">חזרות</label>
-              <NumberInput
-                ariaLabel="חזרות"
-                value={editing.reps}
-                onChange={(v) => setEditing({ ...editing, reps: v })}
-                step={1}
-                decimals={0}
-                min={0}
-                withSteppers
-              />
-            </div>
+            {editing.sides &&
+              SIDE_FIELDS.map(({ key, label }) => (
+                <div key={key} className={key === 'right' ? 'col-start-1' : undefined}>
+                  <label className="label">{label}</label>
+                  <NumberInput
+                    ariaLabel={label}
+                    value={editing.sides?.[key] ?? ''}
+                    onChange={(v) =>
+                      setEditing(
+                        editing.sides ? withSides(editing, { ...editing.sides, [key]: v }) : editing,
+                      )
+                    }
+                    step={1}
+                    decimals={0}
+                    min={0}
+                    withSteppers
+                  />
+                </div>
+              ))}
+            {!editing.sides && (
+              <div>
+                <label className="label">חזרות</label>
+                <NumberInput
+                  ariaLabel="חזרות"
+                  value={editing.reps}
+                  onChange={(v) => setEditing({ ...editing, reps: v })}
+                  step={1}
+                  decimals={0}
+                  min={0}
+                  withSteppers
+                />
+              </div>
+            )}
           </div>
         )}
       </Modal>
@@ -405,8 +441,11 @@ function ExerciseLogCard({
               <span className="num text-2xs text-fg-dim shrink-0">
                 {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
               </span>
-              <span className="num-display ms-auto">
-                {s.weight}kg × {s.reps}
+              {sidesLabel(s.sides) && (
+                <span className="text-2xs text-fg-muted ms-auto">{sidesLabel(s.sides)}</span>
+              )}
+              <span className={`num-display ${s.sides ? '' : 'ms-auto'}`}>
+                {s.weight}kg × {repsText(s)}
               </span>
               {s.rpe !== undefined && (
                 <span className="num text-2xs text-fg-dim shrink-0">RPE {s.rpe}</span>

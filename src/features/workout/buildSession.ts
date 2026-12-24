@@ -8,7 +8,8 @@ import type {
   ExerciseLog,
   ExerciseSessionStats,
 } from '@/types';
-import type { DraftExercise, WorkoutDraft } from './types';
+import type { DraftExercise, DraftSet, WorkoutDraft } from './types';
+import { sidesForLog } from '@/utils/sides';
 import {
   computeWorkoutScore,
   statsForExercise,
@@ -131,13 +132,17 @@ export async function buildDraftForExercise(
   // history exists, a 0 kg top set means genuine bodyweight work and the ghost
   // is correct.
   const hasPrescription = prescription.kind !== 'first' || prescription.weight > 0;
-  const sets = Array.from({ length: ex.targetSets }, (_, i) => ({
+  // A lift done one side at a time last time opens split the same way, so the
+  // choice is made once. Sets beyond last time's follow its last set.
+  const wasSplit = (i: number) => !!lastSets[Math.min(i, lastSets.length - 1)]?.sides;
+  const sets: DraftSet[] = Array.from({ length: ex.targetSets }, (_, i) => ({
     setNumber: i + 1,
     weight: '' as number | '',
     reps: '' as number | '',
     completed: false,
     ...(prescription.weight > 0 ? { ghostWeight: prescription.weight } : {}),
     ...(hasPrescription ? { ghostReps: targetRepsForSet(prescription, i) } : {}),
+    ...(wasSplit(i) ? { sides: { right: '' as const, left: '' as const } } : {}),
   }));
 
   const lastSummary = formatLastSets(lastSets);
@@ -214,6 +219,7 @@ export async function reconcileDraftWithPlan(
     // Grow the visible rows to a raised target; never shrink, that would drop
     // sets the user has already logged. Drop sets are not planned sets.
     const workRows = d.sets.filter((x) => !x.isDrop).length;
+    const split = !!d.sets.filter((x) => !x.isDrop).pop()?.sides;
     const sets =
       workRows >= ex.targetSets
         ? d.sets
@@ -227,6 +233,7 @@ export async function reconcileDraftWithPlan(
               ...(d.prescription && d.prescription.weight > 0
                 ? { ghostWeight: d.prescription.weight, ghostReps: targetRepsForSet(d.prescription, d.sets.length + i) }
                 : {}),
+              ...(split ? { sides: { right: '' as const, left: '' as const } } : {}),
             })),
           ];
     // Drafts saved before the pinned note existed kept the session's edits in
@@ -385,6 +392,7 @@ export async function saveSession(args: {
         completed: s.completed,
         ...(s.rpe !== '' && s.rpe !== undefined ? { rpe: Number(s.rpe) } : {}),
         ...(s.isDrop ? { isDrop: true } : {}),
+        ...(sidesForLog(s.sides) ? { sides: sidesForLog(s.sides) } : {}),
       }));
 
     // An exercise the user skipped entirely gets NO log row. Writing an empty

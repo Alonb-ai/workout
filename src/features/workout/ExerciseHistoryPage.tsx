@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconArrowRight, IconChart, IconTrophy, IconWarn } from '@/components/Icon';
 import { getExerciseHistory, getLatestBodyMeasurement } from '@/db/queries';
 import { statsForExercise, compareToPrevious } from '@/utils/scoring';
+import { repsText } from '@/utils/sides';
 import { detectStall } from '@/utils/stall';
 import { computeProgressionRate, findSubstitutes } from '@/utils/insights';
 import { deloadOf, pastSetsFromLogs, prescriptionForExercise } from '@/utils/progression';
@@ -462,7 +463,7 @@ export function ExerciseHistoryPage() {
                               {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
                             </span>
                             <span className="num-display text-xs">
-                              {s.weight}kg × {s.reps}
+                              {s.weight}kg × {repsText(s)}
                             </span>
                           </div>
                         ))}

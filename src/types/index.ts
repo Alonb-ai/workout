@@ -199,6 +199,17 @@ export interface SetLog {
    * never reads it. Not indexed; no migration.
    */
   isDrop?: boolean;
+  /**
+   * Reps per side for a set done one arm / one leg at a time. `reps` is then the
+   * weaker side; see utils/sides.ts. Not indexed; no migration.
+   */
+  sides?: SetSides;
+}
+
+/** A side is missing only when the set was saved half-filled. */
+export interface SetSides {
+  right?: number;
+  left?: number;
 }
 
 export interface Supplement {
