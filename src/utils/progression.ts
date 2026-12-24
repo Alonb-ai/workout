@@ -1,4 +1,5 @@
-import type { Exercise, PlatePair, SetLog } from '@/types';
+import type { Exercise, PlatePair, SetLog, SetSides } from '@/types';
+import { repsText } from './sides';
 import { smallestPairIncrement } from './plateMath';
 
 /**
@@ -17,7 +18,12 @@ import { smallestPairIncrement } from './plateMath';
  *      · not one set inside the range → ~10% deload, bottom of the range.
  *    A lift one rep short of earning its increase is never deloaded.
  *
- * RPE is deliberately not an input: the owner rarely logs it.
+ * RPE of the last set (owner, 2026-12-24) can only make this MORE willing to
+ * add load, never less. Unrated, or 8 and up, changes nothing:
+ *  - easy (≤ EASY_RPE), every set in range, at most EASY_MISSING_REPS short of
+ *    the top in total → increase now.
+ *  - very easy (≤ VERY_EASY_RPE) with every set at the top → two increments.
+ *  - stuck but easy → keep the weight and chase a rep instead of a deload.
  */
 export type ProgressionKind = 'first' | 'increase' | 'break' | 'add-rep' | 'hold' | 'deload';
 
@@ -69,6 +75,10 @@ export interface PastSet {
   weight: number;
   reps: number;
   completed: boolean;
+  /** Effort 1–10 (10 = failure), only when the user rated the set. */
+  rpe?: number;
+  /** Done one side at a time; `reps` is the weaker side. */
+  sides?: SetSides;
 }
 
 export function pastSetsFromLogs(logs: SetLog[]): PastSet[] {
@@ -77,7 +87,13 @@ export function pastSetsFromLogs(logs: SetLog[]): PastSet[] {
   // hold the weight forever.
   return logs
     .filter((s) => !s.isDrop)
-    .map((s) => ({ weight: s.weight, reps: s.reps, completed: s.completed }));
+    .map((s) => ({
+      weight: s.weight,
+      reps: s.reps,
+      completed: s.completed,
+      ...(s.rpe !== undefined ? { rpe: s.rpe } : {}),
+      ...(s.sides ? { sides: s.sides } : {}),
+    }));
 }
 
 /** Round to a clean multiple of the increment, avoiding 42.50000000000001. */
@@ -106,6 +122,13 @@ const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(
 
 /** How many sessions at one weight without a rep gain count as "stuck". */
 export const STUCK_SESSIONS = 3;
+
+/** Last-set RPE up to which the working weight counts as easy (3+ reps left). */
+export const EASY_RPE = 7;
+/** Last-set RPE up to which one increment is too small a step (5+ reps left). */
+export const VERY_EASY_RPE = 5;
+/** Reps short of the top, summed over all sets, that an easy session forgives. */
+export const EASY_MISSING_REPS = 2;
 
 /**
  * Reps to aim for at `toWeight` after `reps` at `fromWeight`: Epley's estimate
@@ -151,6 +174,24 @@ interface SessionRead {
   /** Sets actually performed at the working weight (before padding). */
   setsAtWeight: number;
   total: number;
+  /** RPE of the last set done, if rated and done at the working weight. */
+  lastRpe: number | null;
+  /**
+   * Reps of the last `targetSets` sets at ANY weight; empty when fewer were
+   * done. Ramping 30→35→40 is one set at the working weight, but if the 40 was
+   * easy the lighter sets don't argue against adding load.
+   */
+  finalReps: number[];
+}
+
+/**
+ * RPE of the last completed set. Only that one counts: early sets are meant to
+ * feel easy. A lighter back-off set says nothing about the working weight.
+ */
+function lastSetRpe(done: PastSet[], weight: number): number | null {
+  const last = done[done.length - 1];
+  if (!last || !same(last.weight, weight) || last.rpe === undefined) return null;
+  return last.rpe >= 1 && last.rpe <= 10 ? last.rpe : null;
 }
 
 function readSession(sets: PastSet[], targetSets: number, repsMin: number): SessionRead | null {
@@ -163,7 +204,14 @@ function readSession(sets: PastSet[], targetSets: number, repsMin: number): Sess
   // working weight — the honest guess, and it never inflates a target.
   const pad = Math.min(...atW);
   const reps = Array.from({ length: n }, (_, i) => atW[i] ?? pad);
-  return { weight, reps, setsAtWeight: atW.length, total: reps.reduce((a, b) => a + b, 0) };
+  return {
+    weight,
+    reps,
+    setsAtWeight: atW.length,
+    total: reps.reduce((a, b) => a + b, 0),
+    lastRpe: lastSetRpe(done, weight),
+    finalReps: done.length >= n ? done.slice(-n).map((s) => s.reps) : [],
+  };
 }
 
 /**
@@ -214,11 +262,29 @@ export function prescribe(args: {
   }
 
   const heavier = snap(W + increment, increment);
-  const repsAfterIncrease = (): number[] => {
-    const r = repsAt(W, weakest, heavier);
+  const repsAfterIncrease = (toWeight = heavier): number[] => {
+    const r = repsAt(W, weakest, toWeight);
     const hi = Math.max(repsMin, repsMax - 1);
     return flat(Math.min(hi, Math.max(repsMin, r)));
   };
+
+  const rpe = last.lastRpe;
+  const easy = rpe !== null && rpe <= EASY_RPE;
+  const missing = last.finalReps.reduce((sum, r) => sum + Math.max(0, repsMax - r), 0);
+  const allInRange = last.finalReps.length > 0 && Math.min(...last.finalReps) >= repsMin;
+
+  if (rpe !== null && rpe <= VERY_EASY_RPE && allInRange && missing === 0) {
+    // On a light lift two steps can be a huge jump (5 → 10 kg). Take them only
+    // if the reps he had left still land him inside the range there.
+    const twoUp = snap(heavier + increment, increment);
+    if (repsAt(W, weakest + (10 - rpe), twoUp) >= repsMin) {
+      return make('increase', twoUp, repsAfterIncrease(twoUp), W);
+    }
+  }
+
+  if (easy && allInRange && missing <= EASY_MISSING_REPS) {
+    return make('increase', heavier, repsAfterIncrease(), W);
+  }
 
   if (last.setsAtWeight >= n && weakest >= repsMax) {
     return make('increase', heavier, repsAfterIncrease(), W);
@@ -243,6 +309,8 @@ export function prescribe(args: {
       // heavier and drop the reps rather than grind the same weight again.
       return make('break', heavier, repsAfterIncrease(), W);
     }
+    // Reps stalled but there was plenty left: the weight is not the problem.
+    if (easy) return make('add-rep', W, addOne, W);
     if (Math.max(...last.reps) >= repsMin) {
       // Inside the range but not climbing: one increment back, same per-set
       // chase. Small enough that the next increase puts him straight back.
@@ -310,18 +378,23 @@ export function deloadOf(p: Prescription): { fromKg: number; toKg: number; pct: 
   };
 }
 
-/** "40×8,8,7" — compact recap of last session, shown next to the prescription. */
+/**
+ * "40×8,8,7" — compact recap of last session, shown next to the prescription.
+ * The last set's RPE is appended when rated, since it can explain the target.
+ */
 export function formatLastSets(lastSets: PastSet[]): string {
   const done = lastSets.filter((s) => s.completed && s.reps > 0);
   if (done.length === 0) return '';
-  const byWeight = new Map<number, number[]>();
+  const byWeight = new Map<number, string[]>();
   for (const s of done) {
     const arr = byWeight.get(s.weight) ?? [];
-    arr.push(s.reps);
+    arr.push(repsText(s));
     byWeight.set(s.weight, arr);
   }
-  return [...byWeight.entries()]
+  const rpe = done[done.length - 1]!.rpe;
+  const recap = [...byWeight.entries()]
     .sort((a, b) => b[0] - a[0])
     .map(([w, reps]) => `${fmt(w)}×${reps.join(',')}`)
     .join(' · ');
+  return rpe === undefined ? recap : `${recap} · RPE ${fmt(rpe)}`;
 }

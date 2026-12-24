@@ -7,6 +7,7 @@ import { PlateCalcModal } from './PlateCalcModal';
 import { WarmupModal } from './WarmupModal';
 import { RpeModal } from './RpeModal';
 import { ExerciseNotesModal } from './ExerciseNotesModal';
+import { afterSet, doneWorkSets } from './setFlow';
 import type { DraftExercise, DraftSet } from './types';
 import {
   formatSetReps,
@@ -28,10 +29,12 @@ import {
   IconLink,
   IconChevronUp,
   IconChevronDown,
+  IconSplit,
 } from '@/components/Icon';
 import { toast } from '@/store/toast';
 import { formatHebDate } from '@/utils/dates';
 import { cn } from '@/utils/cn';
+import { ghostForSide, repsOfSides, repsText, splitSet, unsplitSet, type DraftSides } from '@/utils/sides';
 import { formatHM } from '@/utils/dates';
 import { useTimerStore } from '@/store/timer';
 import { Modal } from '@/components/Modal';
@@ -80,6 +83,7 @@ function resizeSets(sets: DraftSet[], targetSets: number): DraftSet[] {
     completed: false,
     ...(template?.ghostWeight !== undefined ? { ghostWeight: template.ghostWeight } : {}),
     ...(template?.ghostReps !== undefined ? { ghostReps: template.ghostReps } : {}),
+    ...(template?.sides ? { sides: { right: '' as const, left: '' as const } } : {}),
   }));
   return [...sets, ...extra];
 }
@@ -157,11 +161,6 @@ function PrescriptionStrip({
       isMachine: boolean;
       /** '' means "use the automatic step". */
       incrementKg: number | '';
-    }
-
-    /** Planned (non-drop) sets that are ticked. */
-    export function doneWorkSets(d: DraftExercise): number {
-      return d.sets.filter((s) => s.completed && !s.isDrop).length;
     }
 
     export interface SupersetInfo {
@@ -254,10 +253,24 @@ function PrescriptionStrip({
           setFolded(false);
           return;
         }
-        const reps = s.reps !== '' ? Number(s.reps) : s.ghostReps;
+        // Split set: each empty side adopts its own ghost, then the set's rep
+        // count is the weaker side.
+        const sides: DraftSides | undefined = s.sides && {
+          right: s.sides.right !== '' ? s.sides.right : (ghostForSide(s.sides, 'right', s.ghostReps) ?? ''),
+          left: s.sides.left !== '' ? s.sides.left : (ghostForSide(s.sides, 'left', s.ghostReps) ?? ''),
+        };
+        const entered = sides ? repsOfSides(sides) : s.reps;
+        const reps = entered !== '' ? Number(entered) : s.ghostReps;
         if (reps === undefined || reps <= 0) return; // nothing to log yet
         const weight = s.weight !== '' ? Number(s.weight) : (s.ghostWeight ?? 0);
-        sets[index] = { ...s, weight, reps, completed: true, completedAt: Date.now() };
+        sets[index] = {
+          ...s,
+          weight,
+          reps,
+          ...(sides ? { sides } : {}),
+          completed: true,
+          completedAt: Date.now(),
+        };
         const next = { ...draft, sets };
         const finished = next.sets.every((x) => x.completed);
         hapticTap(finished ? 'success' : 'light');
@@ -277,34 +290,11 @@ function PrescriptionStrip({
         startRestAfter(next, index);
       };
 
-      /**
-       * When does rest start? Not between a set and the drop set hanging off it,
-       * and not between exercises of a superset: only once every member has done
-       * this round. Until then, point him at the next exercise in the rotation.
-       */
+      /** Rest, or straight on to a drop set / superset partner. Rules: setFlow.ts. */
       const startRestAfter = (next: DraftExercise, index: number) => {
-        const following = next.sets[index + 1];
-        if (following?.isDrop && !following.completed) return;
-
-        if (superset && superset.members.length > 1) {
-          const mine = doneWorkSets(next);
-          const n = superset.members.length;
-          const rotation = Array.from(
-            { length: n - 1 },
-            (_, k) => superset.members[(superset.index + 1 + k) % n]!,
-          );
-          const pending = rotation.find(
-            (p) => doneWorkSets(p) < mine && doneWorkSets(p) < p.sets.filter((x) => !x.isDrop).length,
-          );
-          if (pending) {
-            toast.info(`סופרסט · עכשיו ${pending.exerciseName}`);
-            return;
-          }
-          const rest = Math.max(next.defaultRestSec, ...superset.members.map((m) => m.defaultRestSec));
-          startTimer(rest, 'סופרסט');
-          return;
-        }
-        startTimer(next.defaultRestSec, next.exerciseName);
+        const after = afterSet(next, index, superset?.members ?? [next]);
+        if (after.kind === 'partner') toast.info(`סופרסט · עכשיו ${after.exercise.exerciseName}`);
+        else if (after.kind === 'rest') startTimer(after.sec, after.label);
       };
 
       const addSet = () => {
@@ -319,6 +309,7 @@ function PrescriptionStrip({
             ? {
                 ghostWeight: last.weight === '' ? last.ghostWeight : Number(last.weight),
                 ghostReps: last.reps === '' ? last.ghostReps : Number(last.reps),
+                ...(last.sides ? { sides: { right: '' as const, left: '' as const } } : {}),
               }
             : {}),
         };
@@ -351,12 +342,31 @@ function PrescriptionStrip({
           completed: false,
           isDrop: true,
           ...(ghost > 0 ? { ghostWeight: ghost } : {}),
+          ...(parent?.sides ? { sides: { right: '', left: '' } } : {}),
         };
         const next = [...sets.slice(0, anchor + 1), row, ...sets.slice(anchor + 1)].map((s, i) => ({
           ...s,
           setNumber: i + 1,
         }));
         onChange({ ...draft, sets: next });
+      };
+
+      /**
+       * One arm / one leg at a time: every set still to do gets a rep count per
+       * side. Sets already ticked keep what they say (⋯ on the row splits one of
+       * those). Turning it off never throws away two different numbers.
+       */
+      const openSets = draft.sets.filter((s) => !s.completed);
+      const sidesOn = openSets.length > 0 && openSets.every((s) => s.sides);
+      const toggleSides = () => {
+        const sets = draft.sets.map((s) => {
+          if (s.completed) return s;
+          if (!sidesOn) return splitSet(s);
+          const differ =
+            s.sides && s.sides.right !== '' && s.sides.left !== '' && s.sides.right !== s.sides.left;
+          return differ ? s : unsplitSet(s);
+        });
+        onChange({ ...draft, sets });
       };
 
       const removeSet = (index: number) => {
@@ -385,10 +395,10 @@ function PrescriptionStrip({
       // the prescription strip, so a folded card reads like last time's line.
       const foldRpe = [...draft.sets].reverse().find((x) => x.rpe !== undefined && x.rpe !== '')?.rpe;
       const foldSummary = (() => {
-        const groups: { w: number; reps: number[] }[] = [];
+        const groups: { w: number; reps: string[] }[] = [];
         for (const x of draft.sets) {
           const w = Number(x.weight);
-          const r = Number(x.reps);
+          const r = repsText(x);
           const last = groups[groups.length - 1];
           if (last && last.w === w) last.reps.push(r);
           else groups.push({ w, reps: [r] });
@@ -559,7 +569,7 @@ function PrescriptionStrip({
               ))}
             </div>
 
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-line/60">
+            <div className="flex flex-wrap items-center justify-between mt-2 pt-2 border-t border-line/60 whitespace-nowrap">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -575,6 +585,16 @@ function PrescriptionStrip({
                   aria-label={`הוסף דרופ סט · ${draft.exerciseName}`}
                 >
                   <IconPlus size={14} /> דרופ
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSides}
+                  disabled={openSets.length === 0}
+                  aria-pressed={sidesOn}
+                  className={cn('btn-subtle !min-h-11 !px-2 text-xs', sidesOn && 'text-accent-text')}
+                  aria-label={`פיצול לשני צדדים · ${draft.exerciseName}`}
+                >
+                  <IconSplit size={16} /> צדדים
                 </button>
               </div>
               <div className="flex items-center gap-1">

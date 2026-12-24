@@ -250,8 +250,8 @@ export function SettingsPage() {
           />
           {native && (
             <ToggleRow
-              title="טיימר מנוחה במסך הנעילה"
-              sub="ספירה לאחור במסך הנעילה ובאי הדינמי, והתראה כשהמנוחה נגמרת"
+              title="אימון במסך הנעילה ובאי הדינמי"
+              sub="הסט הבא, ספירת המנוחה, סימון סט ודירוג מאמץ בלי לפתוח את האפליקציה, והתראה כשהמנוחה נגמרת"
               checked={settings.restTimerLockScreen !== false}
               onChange={(v) => updateSettings({ restTimerLockScreen: v })}
             />
@@ -427,6 +427,9 @@ export function SettingsPage() {
       <Section title="עזרה">
         <Link to="/tour" className="btn-ghost w-full">
           סיור באפליקציה
+        </Link>
+        <Link to="/whats-new" className="btn-ghost mt-2 w-full">
+          מה חדש
         </Link>
       </Section>
 

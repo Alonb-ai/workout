@@ -188,6 +188,12 @@ difference between a logbook and a coach, so treat it as load-bearing.
 - **Increment** = `Exercise.incrementKg` if set → else 2.5 kg for machines → else the
   smallest **owned plate pair** (`smallestPairIncrement`, i.e. 2 × the smallest plate).
   `incrementKg` is an optional, non-indexed field: no Dexie migration needed to add it.
+- **RPE of the last set** (owner, 2026-12-24) can only make the coach more willing to add
+  load; unrated or ≥ 8 changes nothing. ≤ 7 with every set in range and ≤ 2 reps missing in
+  total → `increase` early. ≤ 5 with every set at the top → two increments, unless Epley says
+  the second one leaves the range (light lifts). Stuck but ≤ 7 → `add-rep`, no deload. Only a
+  rating on the last completed set, at the working weight, counts. Ramps (30→35→40) qualify.
+  The 5 / 7 thresholds are guesses: tune them once he has a few weeks of ratings.
 - **0 kg means bodyweight**, and reps are the only progress signal there. Never let the
   engine turn a 0 kg top set into "load 2.5 kg".
 - **A first-ever session with no `seedWeight` has no prescription at all** — no ghost
@@ -251,6 +257,14 @@ the sample (refuses once any session/log/draft exists) → 6-slide tour →
   Muscle groups of a built plan come from each exercise's primary muscle
   (`groupByMuscle`).
 
+## What's new (`src/features/whatsNew/`)
+
+After an update, one centred window on the home screen, once per device, iOS app only.
+To announce something: replace the items in `WhatsNewModal.tsx` (pictures in
+`src/assets/whats-new/`) and change `WHATS_NEW_ID`. New users never see it: seeding and
+`finishOnboarding` store the current id. Never mention Spotify there (hidden for most
+users). `/whats-new` (Settings → עזרה) shows it again.
+
 ## Nutrition: meals (`src/features/nutrition/`)
 
 Route `/nutrition`; it shares the bottom tab "תזונה" with `/supplements` (`DailyTabs`
@@ -309,6 +323,9 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   only while the logger is on screen, and silence until `Retry-After` on a 429.
 - Spotify's rules: artwork uncropped with nothing over it, the mark visible, artwork and
   title link to Spotify, no voice / gesture / heart-rate control of playback, no BPM analysis.
+- The Dynamic Island's player has its own Keychain copy of the login. A refresh token
+  may work only once, so `refresh()` first takes over a login native refreshed
+  (`newerSpotifyLogin`); clearing `spotifyAuth` deletes native's on the next sync.
 - iOS suspends Spotify when it has been paused a while; the API then answers 404 (no
   active device) and the bar says to open Spotify.
 
@@ -329,6 +346,12 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   They count toward volume but **not** toward planned/completed sets (`statsForExercise`,
   `doneWorkSets`), and `pastSetsFromLogs` drops them so progression never reads them.
   Ticking a set whose drop is still open does not start the rest timer.
+- **Split sets (one arm / one leg)** are `sides: {right, left}` on `DraftSet` / `SetLog`
+  (`utils/sides.ts`): one row, one weight, two rep boxes, still ONE set. `reps` is always
+  the weaker side, so volume, 1RM, progression and the watch keep reading a single number;
+  write `sides` only through `withSides` / `withReps`. "צדדים" in the card footer splits
+  every open set, ⋯ on a row splits just that one. The next session opens split because
+  `buildDraftForExercise` looks at last time's sets; nothing is stored on the exercise.
 - **Supersets**: neighbouring exercises sharing `Exercise.supersetGroup` (non-indexed,
   persisted when linked from the logger ⋯ menu). Membership is by adjacency
   (`supersetRuns`). Rest starts only when every member has done the round, using the
@@ -450,9 +473,20 @@ copy into Xcode project.
   planned by the pure `planReminders()`), not the in-app tick or web push.
 - Export uses the share sheet (`native/files.ts`); `<a download>` is a no-op in
   WKWebView.
-- Rest timer: `native/restTimer.ts` mirrors `useTimerStore` to a Live Activity
-  (own plugin `ios/App/App/RestTimerPlugin.swift`, drawn by the
-  `RestTimerWidgetExtension` target) and to notification id 3000 at the end
+- Workout Live Activity (lock screen + Dynamic Island): next set (with last time,
+  records from `activityHistory.ts`), rest countdown, −15/+15/skip, undo, RPE, −/+
+  reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`, combined by default). `native/restTimer.ts` sends the open draft
+  (`features/workout/activityPlan.ts`) and `useTimerStore` to
+  `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
+  natively with the web view asleep: rules in `ios/App/Shared/WorkoutActivityModel.swift`
+  (mirror of `activityPlan.ts`, change both), ticked sets go through the watch inbox,
+  and `rev` makes JS adopt native rest changes instead of undoing them. "What comes
+  after a set" (rest / drop / superset partner / next exercise) lives only in
+  `features/workout/setFlow.ts`. Check: `ios/ActivityCheck/run.sh` (CI). iOS redraws a
+  finished rest up to a minute late, so `RestSwitch` draws both states and a timer bar
+  uncovers the next set on time; `ActivityModel.meaning` reads the buttons by the clock.
+  Rest end
+  also rings through notification id 3000 at the end
   time. Unsaved-workout nudges: `native/workoutReminders.ts`, timing in the pure
   `features/workout/unsavedWorkoutPlan.ts` (2 h / 12 h after the draft's last
   change). Local notifications are silent on iOS unless `sound` names a file in

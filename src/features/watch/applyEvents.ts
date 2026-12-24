@@ -1,5 +1,6 @@
 import type { DraftExercise, DraftSet } from '@/features/workout/types';
 import type { WatchEvent } from './protocol';
+import { withReps } from '@/utils/sides';
 
 /**
  * Folds sets logged on the watch into a workout draft. Pure: the caller loads
@@ -67,6 +68,7 @@ function blankSetAfter(sets: DraftSet[]): DraftSet {
     completed: false,
     ...(ghostWeight !== undefined ? { ghostWeight } : {}),
     ...(ghostReps !== undefined ? { ghostReps } : {}),
+    ...(last?.sides ? { sides: { right: '', left: '' } } : {}),
   };
 }
 
@@ -134,15 +136,18 @@ export function applyWatchEvents(
     const { completedAt: _prev, ...rest } = cur;
     void _prev;
     const updated: DraftSet = ev.done
-      ? { ...rest, weight: ev.weight, reps: ev.reps, completed: true, completedAt: ev.at }
+      ? { ...withReps(rest, ev.reps), weight: ev.weight, completed: true, completedAt: ev.at, ...(ev.rpe !== undefined ? { rpe: ev.rpe } : {}) }
       : // Unticked with no rep count chosen: leave the row's numbers to the phone.
         ev.reps > 0
-        ? { ...rest, weight: ev.weight, reps: ev.reps, completed: false }
+        ? { ...withReps(rest, ev.reps), weight: ev.weight, completed: false }
         : { ...rest, completed: false };
     const same =
       updated.completed === cur.completed &&
       updated.weight === cur.weight &&
       updated.reps === cur.reps &&
+      updated.sides?.right === cur.sides?.right &&
+      updated.sides?.left === cur.sides?.left &&
+      updated.rpe === cur.rpe &&
       updated.completedAt === cur.completedAt;
     if (!same) {
       ex.sets[ev.setIndex] = updated;

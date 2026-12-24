@@ -189,6 +189,63 @@ describe('drop sets', () => {
   });
 });
 
+describe('sets split into sides', () => {
+  const split = (w: number, right: number, left: number) => ({
+    ...done(w, Math.min(right, left)),
+    sides: { right, left },
+  });
+
+  it('save both sides, count as one set at the weaker side, and open split next time', async () => {
+    await db.exercises.add(ex('e1', 'חתירה ביד אחת', { targetSets: 2 }));
+    const d = await draftFor('e1');
+    expect(d.sets.some((s) => s.sides)).toBe(false);
+    const res = await saveSession({
+      workout,
+      drafts: [
+        {
+          ...d,
+          sets: [
+            { ...split(20, 8, 7), setNumber: 1 },
+            { ...split(20, 8, 8), setNumber: 2 },
+          ],
+        },
+      ],
+      date: '2026-12-24',
+      startedAt: T,
+    });
+    expect(res.session.completionPct).toBe(100);
+    expect(res.session.totalVolume).toBe(20 * 7 + 20 * 8);
+    const logs = (await db.setLogs.toArray()).sort((a, b) => a.setNumber - b.setNumber);
+    expect(logs[0]).toMatchObject({ reps: 7, sides: { right: 8, left: 7 } });
+
+    const next = await draftFor('e1');
+    expect(next.lastSummary).toBe('20×8/7,8');
+    // The weaker side has not reached the top: same weight, one more rep.
+    expect(next.prescription).toMatchObject({ kind: 'add-rep', weight: 20 });
+    expect(next.sets.map((s) => s.sides)).toEqual([
+      { right: '', left: '' },
+      { right: '', left: '' },
+    ]);
+  });
+
+  it('keep a half-typed set when the session is saved', async () => {
+    await db.exercises.add(ex('e1', 'חתירה ביד אחת', { targetSets: 1 }));
+    const d = await draftFor('e1');
+    await saveSession({
+      workout,
+      drafts: [
+        {
+          ...d,
+          sets: [{ setNumber: 1, weight: 20, reps: 9, sides: { right: 9, left: '' }, completed: false }],
+        },
+      ],
+      date: '2026-12-24',
+      startedAt: T,
+    });
+    expect((await db.setLogs.toArray())[0]).toMatchObject({ reps: 9, sides: { right: 9 }, completed: false });
+  });
+});
+
 describe('supersets', () => {
   it('carry the pairing from the exercise into the next session', async () => {
     await db.exercises.bulkAdd([

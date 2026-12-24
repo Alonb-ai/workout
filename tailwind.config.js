@@ -96,9 +96,14 @@ export default {
           '0%': { boxShadow: '0 0 0 0 #ff7a1a66' },
           '100%': { boxShadow: '0 0 0 12px #ff7a1a00' },
         },
+        lastSeconds: {
+          '0%': { transform: 'scale(1.18)' },
+          '100%': { transform: 'scale(1)' },
+        },
       },
       animation: {
         pulseRing: 'pulseRing 1.6s ease-out infinite',
+        lastSeconds: 'lastSeconds 0.45s ease-out',
       },
     },
   },

@@ -10,6 +10,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Apple Watch link: up before the web view, so sets the watch delivers
         // while iOS only wakes the app in the background still reach the inbox.
         WatchSync.shared.activate()
+        // Same for the Live Activity's buttons, which run in this process.
+        WorkoutActivityStore.shared.installHandler()
+        #if DEBUG
+        if ActivityDemo.requested { ActivityDemo.start() }
+        #endif
         return true
     }
 
@@ -44,3 +49,32 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return config
     }
 }
+
+#if DEBUG
+/// Puts a sample workout on the Live Activity so CI can photograph the real
+/// Dynamic Island in a simulator. Launch argument: -activityDemo
+enum ActivityDemo {
+    static let requested = CommandLine.arguments.contains("-activityDemo")
+
+    static func start() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let step = ActivityStep(exerciseId: "demo", exerciseName: "לחיצת חזה במוט", setIndex: 2, setNumber: 3,
+                                setCount: 4, isDrop: false, weight: 62.5, reps: 9, restSec: 120, restLabel: "לחיצת חזה במוט", last: .init(weight: 60, reps: 9))
+        let plan = ActivityPlan(workoutId: "demo", workoutName: "אימון A", startedAt: now - 1_260_000,
+                                done: 7, planned: 18, record: false, steps: [step])
+        // The app has to be in front for iOS to allow a new activity.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            let t = Date().timeIntervalSince1970 * 1000
+            Task { @MainActor in
+                let store = WorkoutActivityStore.shared
+                let rest = ActivityRest(startedAt: t, endsAt: t + 75_000, label: step.exerciseName)
+                let rev = await store.sync(rev: -1, plan: nil, rest: nil, sound: true).rev
+                _ = await store.sync(rev: rev, plan: plan, rest: rest, sound: true)
+                // Tells run.sh when to press the shutter; launch times vary a lot on CI.
+                let mark = FileManager.default.temporaryDirectory.appendingPathComponent("activity-demo-end")
+                try? String(Int(rest.endsAt / 1000)).write(to: mark, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+}
+#endif

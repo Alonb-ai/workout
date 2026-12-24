@@ -1,3 +1,4 @@
+import { WHATS_NEW_ID } from '@/features/whatsNew/whatsNew';
 import { db, newId, now } from './db';
 import type {
   Plan,
@@ -272,6 +273,7 @@ export async function seedIfNeeded(): Promise<void> {
         // Only a database seeded right now is new; one that predates this
         // field never gets the welcome card.
         showWelcome: true,
+        whatsNewSeen: WHATS_NEW_ID,
       };
       await db.settings.put(merged);
     },

@@ -1,5 +1,6 @@
 import type { ID, ISODate, Timestamp } from '@/types';
 import type { Prescription } from '@/utils/progression';
+import type { DraftSides } from '@/utils/sides';
 
 /** In-memory representation of a set being logged. */
 export interface DraftSet {
@@ -15,6 +16,8 @@ export interface DraftSet {
   completedAt?: number;
   /** Drop set hanging off the set before it. See SetLog.isDrop. */
   isDrop?: boolean;
+  /** Split into right / left reps. Present even while both are empty. See utils/sides.ts. */
+  sides?: DraftSides;
   /** Snapshot from last session for ghost-text and comparisons. */
   ghostWeight?: number;
   ghostReps?: number;

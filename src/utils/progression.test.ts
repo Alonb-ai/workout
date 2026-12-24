@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  pastSetsFromLogs,
   prescribe,
   resolveIncrement,
   formatLastSets,
@@ -274,5 +275,75 @@ describe('formatLastSets', () => {
 
   it('keeps fractional weights readable', () => {
     expect(formatLastSets([set(42.5, 8)])).toBe('42.5×8');
+  });
+});
+
+describe('prescribe — RPE of the last set', () => {
+  const r810 = { targetSets: 3, repsMin: 8, repsMax: 10, increment: 2.5 };
+  /** Sets at one weight, with `rpe` on the last one. */
+  const rated = (w: number, rpe: number, ...reps: number[]): PastSet[] =>
+    reps.map((r, i) => (i === reps.length - 1 ? { ...set(w, r), rpe } : set(w, r)));
+
+  it('adds weight one or two reps early when the last set was easy', () => {
+    const p = prescribe({ ...r810, ...one(rated(40, 7, 10, 9, 9)) });
+    expect(p).toMatchObject({ kind: 'increase', weight: 42.5 });
+  });
+
+  it('still chases reps when more than two are missing or a set is out of range', () => {
+    expect(prescribe({ ...r810, ...one(rated(40, 6, 9, 9, 9)) })).toMatchObject({ kind: 'add-rep', weight: 40 });
+    const r910 = { ...r810, repsMin: 9 };
+    expect(prescribe({ ...r910, ...one(rated(40, 6, 10, 10, 8)) })).toMatchObject({ kind: 'add-rep', weight: 40 });
+  });
+
+  it('changes nothing at RPE 8 and above', () => {
+    for (const rpe of [8, 9, 10]) {
+      for (const reps of [[10, 9, 9], [10, 10, 10], [8, 8, 8]]) {
+        const plain = prescribe({ ...r810, ...one(reps.map((r) => set(40, r))) });
+        expect(prescribe({ ...r810, ...one(rated(40, rpe, ...reps)) })).toEqual(plain);
+      }
+    }
+  });
+
+  it('jumps two increments when every set hit the top and it was very easy', () => {
+    expect(prescribe({ ...r810, ...one(rated(40, 5, 10, 10, 10)) })).toMatchObject({ kind: 'increase', weight: 45 });
+    expect(prescribe({ ...r810, ...one(rated(40, 6, 10, 10, 10)) })).toMatchObject({ kind: 'increase', weight: 42.5 });
+  });
+
+  it('takes one increment when two would be too big a jump for a light lift', () => {
+    expect(prescribe({ ...r810, ...one(rated(5, 5, 10, 10, 10)) })).toMatchObject({ kind: 'increase', weight: 7.5 });
+  });
+
+  it('reads a ramp that ended easy as ready for more', () => {
+    const ramp = [set(30, 10), set(35, 10), { ...set(40, 10), rpe: 3 }];
+    expect(prescribe({ ...r810, ...one(ramp) })).toMatchObject({ kind: 'increase', weight: 45 });
+  });
+
+  it('does not deload a stuck lift that felt easy', () => {
+    const s = (...reps: number[]): PastSet[] => reps.map((r) => set(50, r));
+    const stuck = { ...r810, history: [s(9, 8, 8), s(8, 8, 8), rated(50, 7, 8, 8, 8)] };
+    expect(prescribe(stuck)).toMatchObject({ kind: 'add-rep', weight: 50, setReps: [9, 9, 9] });
+    const hard = { ...stuck, history: [...stuck.history.slice(0, 2), rated(50, 9, 8, 8, 8)] };
+    expect(prescribe(hard).kind).toBe('deload');
+  });
+
+  it('ignores a rating that is not on the last set at the working weight', () => {
+    const early = [{ ...set(40, 10), rpe: 3 }, set(40, 9), set(40, 9)];
+    expect(prescribe({ ...r810, ...one(early) }).kind).toBe('add-rep');
+    const backoff = [set(40, 9), set(40, 9), set(40, 10), { ...set(30, 10), rpe: 3 }];
+    expect(prescribe({ ...r810, ...one(backoff) }).kind).toBe('add-rep');
+  });
+
+  it('never invents load for bodyweight work', () => {
+    expect(prescribe({ ...r810, ...one(rated(0, 3, 10, 10, 10)) }).weight).toBe(0);
+  });
+
+  it('carries the rating over from the saved log', () => {
+    const log = { id: 'a', exerciseLogId: 'l', sessionId: 's', exerciseId: 'e', setNumber: 1, weight: 40, reps: 10, completed: true };
+    expect(pastSetsFromLogs([{ ...log, rpe: 6 }])[0]!.rpe).toBe(6);
+    expect(pastSetsFromLogs([log])[0]!.rpe).toBeUndefined();
+  });
+
+  it('shows the rating in the recap', () => {
+    expect(formatLastSets(rated(40, 7, 10, 9, 9))).toBe('40×10,9,9 · RPE 7');
   });
 });

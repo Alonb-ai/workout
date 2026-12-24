@@ -2,6 +2,7 @@ import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import { he } from 'date-fns/locale';
 import type { ExerciseLog, ISODate, Session, SetLog } from '@/types';
 import { totalVolume } from './scoring';
+import { repsText } from './sides';
 
 /**
  * Plain-text workout summaries meant for another reader: an AI assistant the
@@ -42,7 +43,7 @@ export function formatSets(sets: SetLog[]): string {
   const done = completedSets(sets);
   if (done.length === 0) return 'לא בוצעו סטים';
   return done
-    .map((s) => (s.isDrop ? 'דרופ ' : '') + (s.weight === 0 ? `משקל גוף×${s.reps}` : `${fmtNum(s.weight)}×${s.reps}`))
+    .map((s) => (s.isDrop ? 'דרופ ' : '') + (s.weight === 0 ? `משקל גוף×${repsText(s)}` : `${fmtNum(s.weight)}×${repsText(s)}`))
     .join(', ');
 }
 
