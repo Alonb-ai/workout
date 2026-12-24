@@ -3,7 +3,7 @@
  * The client id is public by design: login uses PKCE, so there is no client
  * secret and none may ever be added here. Empty = the feature is hidden.
  */
-export const SPOTIFY_CLIENT_ID: string = import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? '';
+export const SPOTIFY_CLIENT_ID: string = import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? '49c82c404f0742cfb43ac66f1cc66078';
 
 /** Must match the dashboard's redirect URI exactly. Used for nothing else. */
 export const SPOTIFY_CALLBACK_SCHEME = 'irontrack-spotify';
