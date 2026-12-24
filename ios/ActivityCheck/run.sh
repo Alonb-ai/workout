@@ -39,13 +39,13 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$BUNDLE"
 
-for page in banner island music; do
+for page in banner island music late; do
   xcrun simctl launch --terminate-running-process --stdout="$OUT/$page.log" "$UDID" "$ID" "$page"
   for _ in $(seq 30); do grep -q ACTIVITY-CHECK "$OUT/$page.log" 2>/dev/null && break; sleep 1; done
-  sleep 1
+  sleep 1; [ "$page" != late ] || sleep 3
   xcrun simctl io "$UDID" screenshot "$OUT/activity-$page.png"
 done
-cat "$OUT/banner.log"; grep -h "fits 160" "$OUT/island.log" "$OUT/music.log" || true
+cat "$OUT/banner.log"; grep -h "fits 160" "$OUT/island.log" "$OUT/music.log" "$OUT/late.log" || true
 
 if [ -n "$APP" ]; then
   xcrun simctl install "$UDID" "$APP"
@@ -67,13 +67,14 @@ if [ -n "$APP" ]; then
   shot last1 -8
   shot last2 -5
   shot last3 -3
-  # iOS redraws a stale activity in its own time: see how long that takes.
-  shot go 5
-  shot go2 30
-  shot go3 75
-  shot go4 150
+  # iOS redraws a stale activity 40-75 s late. Until then `RestSwitch` has to
+  # show the next set by itself; at 90 s it is iOS's own redraw.
+  shot go 4
+  shot go2 20
+  shot go3 90
 fi
 
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/banner.log"
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/island.log"
 grep -q 'ACTIVITY-CHECK PASSED' "$OUT/music.log"
+grep -q 'ACTIVITY-CHECK PASSED' "$OUT/late.log"

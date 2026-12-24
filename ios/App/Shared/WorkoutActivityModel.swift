@@ -321,6 +321,19 @@ struct ActivityModel: Codable, Equatable {
         return true
     }
 
+    /// What a button drawn for a rest means when it is pressed after the rest:
+    /// by then it shows the next set's button (`RestSwitch` in the views),
+    /// though iOS has not redrawn the activity. The first second still counts
+    /// as the rest, so that a late "skip" doesn't log a set.
+    func meaning(of action: WorkoutActivityAction, now: Double) -> WorkoutActivityAction {
+        guard let rest, now > rest.endsAt + 1000, let step = plan?.steps.first, step.reps != nil else { return action }
+        switch action {
+        case .addRest(let seconds): return .adjust(key: step.key, up: seconds > 0)
+        case .skipRest: return .logSet(key: step.key)
+        default: return action
+        }
+    }
+
     mutating func skipRest() {
         rest = nil
         rev += 1

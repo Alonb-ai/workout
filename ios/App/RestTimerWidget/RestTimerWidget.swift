@@ -34,7 +34,7 @@ struct WorkoutLiveActivity: Widget {
             } compactTrailing: {
                 CompactTrailing(look: look)
             } minimal: {
-                ActivityGlyph(look: look)
+                RestSwitch(look: look, background: .black) { ActivityGlyph(look: $0) }
             }
             .keylineTint(ActivityColor.accent)
             .widgetURL(look.url)

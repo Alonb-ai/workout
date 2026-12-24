@@ -59,6 +59,19 @@ func runChecks() {
     check(m.plan?.done == 2 && m.plan?.steps.isEmpty == true, "a drop set is not counted as a set")
     check(m.rest == nil, "no rest after the last set of the workout")
 
+    // A rest button pressed after the rest, before iOS has redrawn it.
+    m = ActivityModel()
+    let resting = ActivityRest(startedAt: t - 90_000, endsAt: t, label: "")
+    _ = m.accept(rev: 0, plan: plan([step(1)]), rest: resting, sound: true, inbox: [])
+    check("\(m.meaning(of: .skipRest, now: t - 1))" == "skipRest", "skip is skip while resting")
+    check("\(m.meaning(of: .skipRest, now: t + 900))" == "skipRest", "and in the first second after")
+    if case .logSet(let key) = m.meaning(of: .skipRest, now: t + 1100) { check(key == "bench#1", "then it ticks the next set") }
+    else { check(false, "then it ticks the next set") }
+    if case .adjust(_, let up) = m.meaning(of: .addRest(seconds: -15), now: t + 1100) { check(!up, "-15 becomes one rep less") }
+    else { check(false, "-15 becomes one rep less") }
+    _ = m.accept(rev: 0, plan: plan([step(1, reps: nil)]), rest: resting, sound: true, inbox: [])
+    check("\(m.meaning(of: .skipRest, now: t + 1100))" == "skipRest", "a set without a target is never ticked")
+
     // Weight, undo, rating, records.
     m = ActivityModel()
     let best = ActivityBest(weight: 62.5, e1rm: 81.25, reps: 10)
@@ -206,6 +219,11 @@ struct Gallery: View {
                     Banner(look: rest); Banner(look: rate); Banner(look: go); Banner(look: kilos); Banner(look: end)
                 case "island":
                     Compact(look: rest); Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos)
+                case "late":
+                    // A rest that ends while this is on screen, never redrawn.
+                    let late = sample(rest: -88...2) { $0.canUndo = true }
+                    let lateKilos = sample(rest: -88...2) { $0.next?.field = .weight }
+                    Compact(look: late); Island(look: late); Banner(look: late); Banner(look: lateKilos)
                 default:
                     Compact(look: musicGo); Compact(look: music)
                     Island(look: music); Island(look: musicGo); Island(look: noDevice)

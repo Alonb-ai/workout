@@ -48,6 +48,9 @@ struct ActivityLook {
 
     var next: WorkoutActivityState.Next? { state.next }
 
+    /// This rest once it has run out, for `RestSwitch`.
+    var afterRest: ActivityLook { ActivityLook(state, isStale: true) }
+
     var isResting: Bool {
         if case .rest = phase { return true }
         return false
@@ -145,6 +148,60 @@ private func finalStretch(_ range: ClosedRange<Date>) -> ClosedRange<Date> {
     max(range.lowerBound, range.upperBound.addingTimeInterval(-10))...range.upperBound
 }
 
+/// Shows `content` for the rest, and for what comes after it from the second
+/// the rest ends. iOS applies a stale date up to a minute or two late, and
+/// nothing of ours runs before that, so both are drawn from the start: the
+/// second lies on top, masked by a timer bar that is empty until the end and
+/// full a moment later. `content` must not hold buttons: the hidden ones on
+/// top would take the taps.
+struct RestSwitch<Content: View>: View {
+    let look: ActivityLook
+    /// What is behind the content; it covers the first one.
+    let background: Color
+    var alignment = Alignment.center
+    @ViewBuilder let content: (ActivityLook) -> Content
+
+    var body: some View {
+        if case .rest(let range) = look.phase {
+            content(look).overlay {
+                content(look.afterRest)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+                    .background(background)
+                    // The unfilled part of the bar is faint, not clear; two
+                    // masks multiply it down to nothing.
+                    .mask { Wipe(at: range.upperBound) }
+                    .mask { Wipe(at: range.upperBound) }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        } else {
+            content(look)
+        }
+    }
+}
+
+/// A timer-driven bar blown up to cover whatever it masks.
+private struct Wipe: View {
+    let at: Date
+
+    var body: some View {
+        GeometryReader { g in
+            ProgressView(timerInterval: at...at.addingTimeInterval(0.5), countsDown: false) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .progressViewStyle(.linear)
+            .tint(.black)
+            .frame(width: g.size.width)
+            // Wider than the view, so that the bar's round ends fall outside.
+            .scaleEffect(x: 1.4, y: 40)
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .ltr()
+    }
+}
+
 /// Compact leading + minimal: a ring that empties with the rest, else an icon.
 struct ActivityGlyph: View {
     let look: ActivityLook
@@ -186,6 +243,10 @@ struct CompactTrailing: View {
     }
 
     var body: some View {
+        RestSwitch(look: look, background: .black) { content($0) }
+    }
+
+    @ViewBuilder private func content(_ look: ActivityLook) -> some View {
         switch look.phase {
         case .rest(let range):
             // The number is the message, so it fills its side of the camera.
@@ -225,7 +286,7 @@ struct CompactLeading: View {
     let look: ActivityLook
 
     var body: some View {
-        Group {
+        RestSwitch(look: look, background: .black) { look in
             if look.state.showsMusic, case .go = look.phase {
                 SpotifyMark().frame(width: 22, height: 22)
             } else {
@@ -334,6 +395,7 @@ private struct Face: View {
 @available(iOS 17.0, *)
 private struct Controls: View {
     let look: ActivityLook
+    let background: Color
 
     var body: some View {
         HStack(spacing: 6) {
@@ -362,14 +424,34 @@ private struct Controls: View {
             .accessibilityLabel("בלי דירוג")
     }
 
+    /// Once the rest is over the same three buttons correct and tick the next
+    /// set: `ActivityModel.meaning` reads a press by the clock, as `Late` does.
     @ViewBuilder private var resting: some View {
-        Button(intent: AddRestIntent(seconds: -15)) { Face(text: "\u{2066}−15\u{2069}") }
-            .accessibilityLabel("הפחת 15 שניות")
-        Button(intent: AddRestIntent(seconds: 15)) { Face(text: "\u{2066}+15\u{2069}") }
-            .accessibilityLabel("הוסף 15 שניות")
-        Button(intent: SkipRestIntent()) { Face(text: "דלג", icon: "forward.fill") }
-            .accessibilityLabel("דלג על המנוחה")
+        Button(intent: AddRestIntent(seconds: -15)) {
+            late { Face(text: "\u{2066}−15\u{2069}") } after: { Face(text: $0.field == .weight ? "משקל" : "חזרה", icon: "minus") }
+        }
+        .accessibilityLabel("הפחת 15 שניות")
+        Button(intent: AddRestIntent(seconds: 15)) {
+            late { Face(text: "\u{2066}+15\u{2069}") } after: { Face(text: $0.field == .weight ? "משקל" : "חזרה", icon: "plus") }
+        }
+        .accessibilityLabel("הוסף 15 שניות")
+        Button(intent: SkipRestIntent()) {
+            late { Face(text: "דלג", icon: "forward.fill") } after: { _ in Face(text: "סיימתי", icon: "checkmark", filled: true) }
+        }
+        .accessibilityLabel("דלג על המנוחה. אחרי שנגמרה: סמן סט")
         if look.state.canUndo { undo(text: nil).frame(width: 48) }
+    }
+
+    /// A button's face for the rest, and for after it if there is a set to tick.
+    @ViewBuilder private func late(
+        @ViewBuilder _ resting: () -> Face, @ViewBuilder after: @escaping (WorkoutActivityState.Next) -> Face
+    ) -> some View {
+        let face = resting()
+        if let next = look.next, next.reps != nil {
+            RestSwitch(look: look, background: background) { $0.isResting ? face : after(next) }
+        } else {
+            face
+        }
     }
 
     private func undo(text: String?) -> some View {
@@ -402,9 +484,10 @@ private struct Controls: View {
 
 private struct ControlsIfAvailable: View {
     let look: ActivityLook
+    let background: Color
 
     var body: some View {
-        if #available(iOS 17.0, *) { Controls(look: look) }
+        if #available(iOS 17.0, *) { Controls(look: look, background: background) }
     }
 }
 
@@ -448,13 +531,17 @@ struct ExpandedLeading: View {
     let look: ActivityLook
 
     var body: some View {
-        HStack(spacing: 6) {
-            ActivityGlyph(look: look)
-            Text(look.headline)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(look.tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        RestSwitch(look: look, background: .black, alignment: .leading) { look in
+            HStack(spacing: 6) {
+                ActivityGlyph(look: look)
+                Text(look.headline)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(look.tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            // Room for the longer headline that takes over.
+            .frame(minWidth: look.isResting ? 116 : nil, alignment: .leading)
         }
         .frame(maxHeight: .infinity)
         .padding(.horizontal, 4)
@@ -521,7 +608,7 @@ struct ExpandedBottom: View {
                 Player(look: look)
             } else {
                 NextSetRow(look: look)
-                ControlsIfAvailable(look: look)
+                ControlsIfAvailable(look: look, background: .black)
             }
         }
         .padding(.horizontal, 4)
@@ -598,22 +685,26 @@ struct ActivityLockScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(look.headline)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(look.tint)
-                    .fixedSize()
-                if case .rest(let range) = look.phase {
-                    Countdown(range: range, alignment: .leading)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .frame(width: 62, height: 18, alignment: .leading)
+                RestSwitch(look: look, background: ActivityColor.background, alignment: .leading) { look in
+                    HStack(spacing: 6) {
+                        Text(look.headline)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(look.tint)
+                            .fixedSize()
+                        if case .rest(let range) = look.phase {
+                            Countdown(range: range, alignment: .leading)
+                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                                .frame(width: 62, height: 18, alignment: .leading)
+                        }
+                    }
                 }
                 Spacer(minLength: 4)
                 ProgressLine(state: look.state, exercises: !look.celebrates)
             }
             NextSetRow(look: look)
             if case .rest(let range) = look.phase { RestBar(range: range) }
-            ControlsIfAvailable(look: look)
+            ControlsIfAvailable(look: look, background: ActivityColor.background)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

@@ -81,7 +81,7 @@ final class WorkoutActivityStore {
     private func perform(_ action: WorkoutActivityAction) async {
         let before = model.rev
         var refreshMusic = false
-        switch action {
+        switch model.meaning(of: action, now: now) {
         case .logSet(let key):
             let now = self.now
             guard commit({ $0.logSet(key: key, eventId: UUID().uuidString, now: now) }) else { return }
