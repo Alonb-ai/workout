@@ -94,6 +94,16 @@ function ToggleRow({
   );
 }
 
+/** What the import preview counts; the other tables follow from these. */
+const IMPORT_ROWS: [table: string, name: string][] = [
+  ['sessions', 'אימונים'],
+  ['exercises', 'תרגילים'],
+  ['plans', 'תכניות'],
+  ['bodyMeasurements', 'מדידות גוף'],
+  ['mealLogs', 'ארוחות'],
+  ['supplements', 'תוספים'],
+];
+
 export function SettingsPage() {
   const settings = useSettings();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -205,9 +215,9 @@ export function SettingsPage() {
   const onReset = async () => {
     const ok = await confirmDialog({
       title: 'איפוס כל הנתונים?',
-      body: 'פעולה זו תמחק תכניות, אימונים, היסטוריה, תוספים וארוחות. לא ניתן לבטל.',
+      body: 'יימחקו התכניות, האימונים וההיסטוריה, התוספים, הארוחות, מדידות הגוף והתמונות. לא ניתן לבטל.',
       destructive: true,
-      confirmLabel: 'איפוס',
+      confirmLabel: 'מחק את כל הנתונים',
     });
     if (!ok) return;
     await wipeAll();
@@ -242,7 +252,7 @@ export function SettingsPage() {
             sub={
               native
                 ? 'גם בהתראה שמגיעה כשהטלפון נעול'
-                : 'נשמע גם כשהמסך כבוי, כל עוד האפליקציה בחזית'
+                : 'נשמע רק כשהאפליקציה פתוחה על המסך'
             }
             checked={settings.restTimerSound}
             onChange={(v) => updateSettings({ restTimerSound: v })}
@@ -553,7 +563,7 @@ export function SettingsPage() {
         <div className="card relative overflow-hidden p-3 bg-bad/[0.05]">
           <p className="text-sm font-semibold">איפוס האפליקציה</p>
           <p className="text-2xs text-fg-dim mt-1 mb-3">
-            מוחק תכניות, אימונים, היסטוריה ותוספים מהמכשיר הזה. לא ניתן לבטל — ייצאו גיבוי קודם.
+            מוחק את כל מה ששמור במכשיר הזה. לא ניתן לבטל, אז כדאי לייצא גיבוי קודם.
           </p>
           <button
             className="btn w-full bg-transparent border border-bad/40 text-bad hover:bg-bad/[0.1]"
@@ -585,10 +595,10 @@ export function SettingsPage() {
               הייבוא יחליף את כל הנתונים הקיימים. מומלץ לייצא קודם גיבוי נוכחי.
             </p>
             <ul className="card-flat divide-y divide-line overflow-hidden">
-              {Object.entries(importPreview.counts).map(([k, v]) => (
+              {IMPORT_ROWS.map(([k, name]) => (
                 <li key={k} className="flex justify-between items-center px-3 py-2 text-sm">
-                  <span className="text-fg-muted">{k}</span>
-                  <span className="num-display">{v}</span>
+                  <span className="text-fg-muted">{name}</span>
+                  <span className="num-display">{(importPreview.counts[k] ?? 0).toLocaleString('he-IL')}</span>
                 </li>
               ))}
             </ul>

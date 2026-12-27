@@ -38,7 +38,8 @@ export function weekLabel(weekStart: string): string {
 /** "+3" / "−2" against last week. Rendered LTR so the sign stays in front. */
 function Delta({ cur, prev, unit = '' }: { cur: number; prev: number; unit?: string }) {
   const d = cur - prev;
-  if (prev === 0 && cur === 0) return null;
+  // Nothing to compare with: a green "+18" against an empty week says nothing.
+  if (prev === 0) return null;
   const tone = d > 0 ? 'text-good' : d < 0 ? 'text-fg-muted' : 'text-fg-dim';
   return (
     <span className={`num text-2xs ${tone}`}>

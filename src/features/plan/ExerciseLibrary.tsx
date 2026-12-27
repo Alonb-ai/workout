@@ -46,7 +46,7 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
     <Section title="ספריית תרגילים">
       <div className="card overflow-hidden">
         <button
-          className="w-full min-h-12 px-3 flex items-center gap-2 text-right"
+          className="w-full min-h-12 px-3 py-2.5 flex items-center gap-2 text-right"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
         >
@@ -55,7 +55,7 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
               <span className="num">{rows.length}</span> תרגילים מחוץ לתכנית
             </p>
             <p className="text-2xs text-fg-dim">
-              תרגילים שהוצאו מהתכנית — עם כל ההיסטוריה. אפשר להחזיר או לקשר.
+              אפשר להחזיר אותם, עם כל ההיסטוריה.
             </p>
           </div>
           <IconChevronDown
@@ -83,7 +83,7 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
                             : 'ללא אימון'}
                           {ex.archivedFrom?.groupName ? ` · ${ex.archivedFrom.groupName}` : ''}
                           {sessions > 0 && lastDate
-                            ? ` · ${sessions} אימונים, אחרון ${formatHebDateShort(lastDate)}`
+                            ? ` · ${sessions === 1 ? 'אימון אחד' : `${sessions} אימונים`}, אחרון ${formatHebDateShort(lastDate)}`
                             : ' · ללא היסטוריה'}
                         </p>
                       </div>

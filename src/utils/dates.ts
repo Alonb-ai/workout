@@ -17,7 +17,8 @@ export function formatHebDate(iso: ISODate): string {
   const d = parseISO(iso);
   if (isToday(d)) return 'היום';
   if (isYesterday(d)) return 'אתמול';
-  return format(d, 'EEEE, d בMMMM', { locale: he });
+  // Another year must say so: "26 במאי" above "30 ביוני" reads as out of order.
+  return format(d, d.getFullYear() === new Date().getFullYear() ? 'EEEE, d בMMMM' : 'd בMMMM yyyy', { locale: he });
 }
 
 /** Compact date for dense rows: "20.11" this year, "20.11.25" otherwise. */

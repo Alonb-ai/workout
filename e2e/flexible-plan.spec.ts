@@ -62,7 +62,7 @@ test('a session-only swap survives a reload and leaves the plan alone', async ({
   // …but it lives in the library with its history.
   await openPlan(page);
   await openLibrary(page);
-  await expect(libraryRow(page, NEW)).toContainText('1 אימונים');
+  await expect(libraryRow(page, NEW)).toContainText('אימון אחד');
   expect(errors).toEqual([]);
 });
 
@@ -80,7 +80,7 @@ test('removing an exercise from the plan keeps its history, and restoring it res
   await expect(page.getByText('הועבר לספריית התרגילים')).toBeVisible();
 
   await openLibrary(page);
-  await expect(libraryRow(page, BENCH)).toContainText('1 אימונים');
+  await expect(libraryRow(page, BENCH)).toContainText('אימון אחד');
 
   // Gone from the next session…
   await page.goto('/#/workout');

@@ -84,6 +84,21 @@ by the E2E tests: hide visible text, keep the name).
 6. Delete what the review found, re-shoot, then run the usual verification ritual.
    Skipping a finding is fine if you say why.
 
+## Measuring (work in a loop)
+
+Set numeric targets first, then change, measure, get a fresh-eyes review, fix, and repeat
+until the targets hold. Report before and after numbers to Alon.
+
+```bash
+npm run dev &
+CHROMIUM=/opt/pw-browsers/chromium node .claude/skills/clean-ui/measure.cjs <backup.json> out.json --shots=dir
+```
+
+It prints words, controls, font sizes, stripes, glow, gradients, labels above headings,
+symbols, badges, cut-off text and Latin units per screen. Standing targets: 3 font sizes
+(a 4th only for text inputs, 16 px, or the rest timer), and 0 stripes, glow, labels above
+headings, symbols and Latin units. The backup is personal data: never commit it.
+
 ## Auditing
 
 Check every rule from both sides, because each one misses things: **screenshots** for

@@ -255,9 +255,6 @@ export function BodyPage() {
                     : 'הוסף אחוז שומן במדידה כדי לקבל FFMI וקטגוריית שומן.'}
                 </p>
               )}
-              <p className="text-2xs text-fg-dim mt-2 px-1">
-                סטנדרטי כוח לתרגילים גדולים מוצגים בדף ההיסטוריה של כל תרגיל.
-              </p>
             </Section>
           )}
 

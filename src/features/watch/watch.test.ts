@@ -284,7 +284,7 @@ describe('buildWatchPack', () => {
     });
     const w = toWatchExercise(d, PLATES);
     expect(w.stepKg).toBe(2.5);
-    expect(w.prescription).toEqual({ kind: 'add-rep', label: 'עוד חזרה', weight: 62.5, reps: '10,10,9' });
+    expect(w.prescription).toEqual({ kind: 'add-rep', label: 'עוד חזרה', weight: 62.5, reps: '10, 10, 9' });
     expect(w.sets[0]).toMatchObject({ weight: 65, reps: null, ghostWeight: 60, ghostReps: 10 });
     // Barbell falls back to the smallest owned pair.
     expect(toWatchExercise(exercise('b'), PLATES).stepKg).toBe(2.5);

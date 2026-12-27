@@ -87,7 +87,7 @@ export function PlateCalcModal({
                 </p>
               </div>
 
-              <p className="eyebrow mt-3">פלטות בכל צד (מהגדולה לקטנה)</p>
+              <p className="eyebrow mt-3">פלטות בכל צד</p>
 
               <div className="field mt-1.5 px-3 py-2 overflow-x-auto no-scrollbar">
                 <div className="relative flex items-start gap-1.5 min-w-max pe-5">
@@ -148,10 +148,6 @@ export function PlateCalcModal({
           </>
         )}
 
-        <p className="text-2xs text-fg-dim text-center pt-1">
-          הערה: כל המשקלים נשמרים <strong className="text-fg-muted">נטו</strong> (פלטות/סטאק
-          בלבד) — משקל המוט משמש רק לחישוב הפלטות.
-        </p>
       </div>
     </Modal>
   );

@@ -73,7 +73,7 @@ function collect() {
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const ctx = await browser.newContext({
     ...devices['iPhone 13'],
-    deviceScaleFactor: 1.5,
+    deviceScaleFactor: 2,
     locale: 'he-IL',
     timezoneId: 'Asia/Jerusalem',
     storageState: { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: 'irontrack.e2e.skipOnboarding', value: '1' }] }] },

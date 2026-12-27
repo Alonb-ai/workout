@@ -110,7 +110,7 @@ export function NutritionPage() {
 
       <Section
         title={isToday ? 'היום' : formatHebDate(viewDate)}
-        description={isToday ? 'סמנו כל ארוחה, ולחצו עליה כדי לרשום מה אכלתם' : 'סימון רטרואקטיבי של ארוחות'}
+        description={isToday ? undefined : 'סימון רטרואקטיבי של ארוחות'}
       >
         {loading ? null : rows.length === 0 ? (
           <EmptyState

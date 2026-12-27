@@ -219,7 +219,7 @@ describe('sets split into sides', () => {
     expect(logs[0]).toMatchObject({ reps: 7, sides: { right: 8, left: 7 } });
 
     const next = await draftFor('e1');
-    expect(next.lastSummary).toBe('20×8/7,8');
+    expect(next.lastSummary).toBe('20×8/7, 8');
     // The weaker side has not reached the top: same weight, one more rep.
     expect(next.prescription).toMatchObject({ kind: 'add-rep', weight: 20 });
     expect(next.sets.map((s) => s.sides)).toEqual([

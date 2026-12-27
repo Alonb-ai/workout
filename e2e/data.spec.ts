@@ -78,7 +78,7 @@ async function importFile(page: Page, path: string) {
 async function wipeEverything(page: Page) {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: /אפס את כל הנתונים/ }).click();
-  await page.getByRole('button', { name: 'איפוס', exact: true }).click();
+  await page.getByRole('button', { name: 'מחק את כל הנתונים' }).click();
   await expect(page.getByText('האפליקציה אופסה')).toBeVisible();
 }
 
@@ -88,10 +88,10 @@ const section = (page: Page, title: string) =>
 
 /**
  * The dose timeline on /supplements, whichever day is being viewed. Matched on
- * its description rather than its heading, which is the (variable) date.
+ * its list label rather than its heading, which is the (variable) date.
  */
 const timeline = (page: Page) =>
-  page.locator('section').filter({ hasText: /לוח הזמנים של המנות להיום|סימון רטרואקטיבי/ });
+  page.getByRole('list', { name: 'לוח הזמנים של המנות' });
 
 /** One row of the supplement timeline, identified by its scheduled time. */
 const doseRow = (page: Page, time: string) =>
@@ -198,7 +198,7 @@ test('a supplement with three daily doses tracks taken / skipped / pending, and 
   await expect(dash.getByRole('listitem')).toHaveCount(3);
   await expect(dash.getByRole('listitem').filter({ hasText: '08:00' })).toContainText('נלקח');
   await expect(dash.getByRole('listitem').filter({ hasText: '14:00' })).toContainText('דולג');
-  await expect(dash.getByRole('listitem').filter({ hasText: '21:00' })).toContainText('ממתין');
+  await expect(dash.getByRole('listitem').filter({ hasText: '21:00' })).not.toContainText(/נלקח|דולג/);
 
   // Marks survive a cold reload, not just a route change.
   await page.reload();
@@ -316,7 +316,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   await page.getByLabel(`עוד · ${BENCH} · סט 1`).click();
   await page.getByLabel(`חישוב פלטות · ${BENCH} · סט 1`).click();
   const calc = page.getByRole('dialog');
-  await expect(page.getByText('פלטות בכל צד (מהגדולה לקטנה)')).toBeVisible();
+  await expect(page.getByText('פלטות בכל צד')).toBeVisible();
   // 20 + 10 + 1.25 per side = 62.5 net, on top of a 20 kg bar = 82.50 total.
   await expect(calc).toContainText('82.50');
   await expect(calc).toContainText('מדויק');

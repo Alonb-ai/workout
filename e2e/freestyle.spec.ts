@@ -77,7 +77,7 @@ test('a lift pulled in from the plan keeps its history and its prescription', as
   const card = page.locator('.card', { hasText: BENCH }).first();
   await expect(card.getByText('העלאת משקל')).toBeVisible();
   await expect(card.getByText('62.5', { exact: true })).toBeVisible();
-  await expect(page.getByText('60×5,5,5,5,5')).toBeVisible();
+  await expect(page.getByText('60×5, 5, 5, 5, 5')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

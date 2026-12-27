@@ -373,7 +373,7 @@ export function SupplementsPage() {
       {/* The timeline is the screen. Everything under it is maintenance. */}
       <Section
         title={isToday ? 'היום' : formatHebDate(viewDate)}
-        description={isToday ? 'לוח הזמנים של המנות להיום' : 'סימון רטרואקטיבי של מנות שכבר נלקחו'}
+        description={isToday ? undefined : 'סימון רטרואקטיבי של מנות שכבר נלקחו'}
       >
         {rows.length === 0 ? (
           <EmptyState
@@ -417,7 +417,7 @@ export function SupplementsPage() {
               </div>
             </div>
 
-            <ul className="divide-y divide-line-muted border-t border-line">
+            <ul aria-label="לוח הזמנים של המנות" className="divide-y divide-line-muted border-t border-line">
               {rows.map((row, i) => (
                 <DoseRow
                   key={`${row.supplement.id}-${row.scheduledTime}`}
@@ -458,7 +458,7 @@ export function SupplementsPage() {
                   <LineChart data={adherence.weekly} margin={{ top: 4, right: 6, left: 0, bottom: 0 }}>
                     <XAxis
                       dataKey="date"
-                      tickFormatter={(d) => (d as string).slice(5)}
+                      tickFormatter={(d: string) => format(parseISO(d), 'd/M')}
                       tickLine={false}
                       axisLine={false}
                       minTickGap={24}

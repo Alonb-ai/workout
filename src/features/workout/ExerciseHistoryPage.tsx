@@ -186,7 +186,6 @@ export function ExerciseHistoryPage() {
     date: s.date,
     full: formatHebDate(s.date),
     'משקל מקס': s.topWeight,
-    'נפח': s.volume,
     '1RM משוער': Number(s.est1RM.toFixed(1)),
   }));
 
@@ -354,17 +353,15 @@ export function ExerciseHistoryPage() {
                       minTickGap={18}
                     />
                     <YAxis
-                      yAxisId="left"
+                     
                       width={30}
                       axisLine={false}
                       tickLine={false}
                       tick={AXIS_TICK}
                     />
-                    {/* Volume shares the plot but not a second visible scale. */}
-                    <YAxis yAxisId="right" orientation="right" hide />
                     <Tooltip content={<ChartTip />} cursor={{ stroke: '#2c323a', strokeWidth: 1 }} />
                     <Line
-                      yAxisId="left"
+                     
                       type="monotone"
                       dataKey="משקל מקס"
                       stroke="#ff7a1a"
@@ -373,7 +370,7 @@ export function ExerciseHistoryPage() {
                       activeDot={{ r: 3.5, fill: '#ff7a1a', stroke: '#06080b', strokeWidth: 2 }}
                     />
                     <Line
-                      yAxisId="left"
+                     
                       type="monotone"
                       dataKey="1RM משוער"
                       stroke="#6ec1ff"
@@ -382,16 +379,6 @@ export function ExerciseHistoryPage() {
                       strokeDasharray="4 4"
                       dot={false}
                       activeDot={{ r: 3, fill: '#6ec1ff', stroke: '#06080b', strokeWidth: 2 }}
-                    />
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="נפח"
-                      stroke="#3ddc84"
-                      strokeOpacity={0.5}
-                      strokeWidth={1.25}
-                      dot={false}
-                      activeDot={{ r: 3, fill: '#3ddc84', stroke: '#06080b', strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>

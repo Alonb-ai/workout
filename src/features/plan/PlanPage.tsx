@@ -240,7 +240,7 @@ export function PlanPage() {
     <div className="pt-3">
       <header className="mb-3 flex items-start justify-between gap-2 px-1">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold truncate">{plan?.name ?? 'תכנית'}</h1>
+          <h1 className="text-xl font-extrabold line-clamp-2">{plan?.name ?? 'תכנית'}</h1>
         </div>
         <button onClick={addPlan} className="btn-ghost !min-h-9 !px-2.5 text-xs shrink-0">
           <IconPlus size={14} /> תכנית
@@ -471,7 +471,7 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
                 this button's accessible name is asserted with an anchored
                 regex (^<code><name>), and extra element boundaries can change
                 how the name is joined. */}
-            <p className="truncate text-sm font-bold leading-tight">
+            <p className="line-clamp-2 text-sm font-bold leading-tight">
               {/* Symmetric margin, not `me-`: the code and a Latin workout name
                   merge into one bidi run, so a logical-end margin lands on the
                   far side of the pair and the two render jammed together. */}
@@ -830,7 +830,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
         >
           <IconGrip size={14} />
         </button>
-        <p className="flex-1 min-w-0 truncate text-sm font-medium">{ex.name}</p>
+        <p className="flex-1 min-w-0 line-clamp-2 text-sm font-medium">{ex.name}</p>
         <button
           className="btn-icon text-fg-dim hover:text-fg"
           aria-label="ערוך"

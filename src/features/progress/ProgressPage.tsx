@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
-import { IconArrowLeft, IconBarbell, IconCalendar, IconChart, IconTrophy } from '@/components/Icon';
+import { IconArrowLeft, IconBarbell, IconCalendar, IconChart } from '@/components/Icon';
 import { sortSessionsDesc } from '@/utils/scoring';
 import {
   Area,
@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { formatHebDate } from '@/utils/dates';
 import { useMemo, useState } from 'react';
-import { format, parseISO, subDays, subMonths } from 'date-fns';
+import { format, parseISO, subMonths } from 'date-fns';
 import {
   buildAnalysisPrompt,
   buildExerciseHistories,
@@ -130,7 +130,10 @@ export function ProgressPage() {
     useLiveQuery(() => db.sessions.filter((s) => s.status === 'completed').toArray(), []) ?? [];
   const sorted = sortSessionsDesc(sessions);
 
-  // Volume per muscle group across the last 60 days
+  const [period, setPeriod] = useState<Period>('quarter');
+  const since = sinceFor(period);
+
+  // Volume per muscle group over the chosen period
   const volumeByMuscle = useLiveQuery(async () => {
     const logs = await db.exerciseLogs.toArray();
     const sets = await db.setLogs.toArray();
@@ -141,11 +144,10 @@ export function ProgressPage() {
       setsByLog.set(s.exerciseLogId, arr);
     }
     const sessMap = new Map(sessions.map((s) => [s.id, s]));
-    const cutoff = format(subDays(new Date(), 60), 'yyyy-MM-dd');
     const totals = new Map<string, number>();
     for (const log of logs) {
       const sess = sessMap.get(log.sessionId);
-      if (!sess || sess.status !== 'completed' || sess.date < cutoff) continue;
+      if (!sess || sess.status !== 'completed' || (since !== null && sess.date < since)) continue;
       const ls = setsByLog.get(log.id) ?? [];
       const vol = ls.reduce((s, x) => (x.completed ? s + x.weight * x.reps : s), 0);
       totals.set(log.muscleGroupName, (totals.get(log.muscleGroupName) ?? 0) + vol);
@@ -153,9 +155,8 @@ export function ProgressPage() {
     return Array.from(totals.entries())
       .map(([name, vol]) => ({ name, vol: Math.round(vol) }))
       .sort((a, b) => b.vol - a.vol);
-  }, [sessions.length]);
+  }, [sessions.length, since]);
 
-  const [period, setPeriod] = useState<Period>('quarter');
   // One long page (index, AI, every lift, muscle volume, the whole journal) was
   // ~16 phone screens. Three tabs, each about one question.
   // Kept in the URL (?tab=journal) so "back" from a session lands on the
@@ -163,7 +164,6 @@ export function ProgressPage() {
   const [params, setParams] = useSearchParams();
   const tab: ProgressTab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'overview';
   const setTab = (t: ProgressTab) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
-  const since = sinceFor(period);
   const periodInfo = PERIODS.find((p) => p.key === period)!;
 
   // Every completed set, grouped per exercise. Deleted exercises stay in: their
@@ -390,7 +390,7 @@ export function ProgressPage() {
           )}
 
           {volumeByMuscle && volumeByMuscle.length > 0 && (
-            <Section title="נפח לפי קבוצת שריר" description="60 הימים האחרונים">
+            <Section title="נפח לפי קבוצת שריר" description={periodInfo.phrase}>
               {/* Hand-drawn bars rather than a Recharts BarChart: the chart had to
                   be forced LTR to render, and a groove-and-fill row is both denser
                   and natively RTL. */}
@@ -421,7 +421,7 @@ export function ProgressPage() {
           )}
 
           {tab === 'journal' && (
-          <Section title="יומן אימונים">
+          <Section>
             <div className="space-y-4">
               {months.map((group) => (
                 <div key={group.key}>
@@ -451,10 +451,11 @@ export function ProgressPage() {
                               <span className="num-display text-sm text-accent-text shrink-0">
                                 {s.workoutCode}
                               </span>
-                              <span className="font-semibold text-sm truncate">{s.workoutName}</span>
+                              <span className="font-semibold text-sm line-clamp-2">{s.workoutName}</span>
                             </div>
                             <p className="text-2xs text-fg-muted mt-0.5 truncate">
                               {formatHebDate(s.date)}
+                              {(s.prCount ?? 0) > 0 && ` · ${s.prCount === 1 ? 'שיא אחד' : `${s.prCount} שיאים`}`}
                             </p>
                             <p className="text-2xs text-fg-dim mt-0.5">
                               <span className="num">
@@ -466,11 +467,6 @@ export function ProgressPage() {
                             </p>
                           </div>
 
-                          {(s.prCount ?? 0) > 0 && (
-                            <span className="chip shrink-0 border-warn/25 bg-warn/[0.07] text-warn">
-                              <IconTrophy size={11} /> {s.prCount}
-                            </span>
-                          )}
                           <IconArrowLeft size={16} className="text-fg-ghost shrink-0" />
                         </Link>
                       </li>

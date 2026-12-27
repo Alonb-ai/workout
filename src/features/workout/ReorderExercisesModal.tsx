@@ -43,7 +43,7 @@ export function ReorderExercisesModal({ open, onClose, drafts, onChange }: Props
       }
     >
       <p className="text-xs text-fg-dim mb-3">
-        גרור או השתמש בחצים. הסדר משתנה רק באימון הזה. התכנית וההיסטוריה לא משתנות.
+        הסדר משתנה רק באימון הזה. התכנית וההיסטוריה לא משתנות.
       </p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={drafts.map((d) => d.exerciseId)} strategy={verticalListSortingStrategy}>

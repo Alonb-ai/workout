@@ -133,8 +133,7 @@ export function WarmupModal({ open, onClose, draft, workWeight }: Props) {
         )}
 
         <p className="text-2xs text-fg-muted">
-          האחוזים מחושבים מהמשקל הכולל{barbell ? ` (כולל מוט ${draft.barWeight} ק״ג)` : ''} ומעוגלים
-          כלפי מטה. סטי החימום לא נשמרים באימון ולא נספרים בנפח.
+          סטי החימום לא נשמרים באימון ולא נספרים בנפח.
         </p>
       </div>
     </Modal>

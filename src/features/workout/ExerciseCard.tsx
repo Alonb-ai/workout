@@ -22,7 +22,6 @@ import {
   IconCalc,
   IconCheck,
   IconClock,
-  IconTarget,
   IconWarn,
   IconNote,
   IconStairs,
@@ -143,7 +142,6 @@ function PrescriptionStrip({
             )}
           </div>
 
-          <IconTarget size={16} className={cn('shrink-0 opacity-40', style.text)} />
         </div>
       );
     }
@@ -377,7 +375,6 @@ function PrescriptionStrip({
         onChange({ ...draft, sets });
       };
 
-      const incomplete = completedCount < draft.targetSets;
 
       // Planned sets are numbered 1..n; a drop set shows as "דרופ" under its set.
       let ordinal = 0;
@@ -402,7 +399,7 @@ function PrescriptionStrip({
           if (last && last.w === w) last.reps.push(r);
           else groups.push({ w, reps: [r] });
         }
-        return groups.map((g) => `${g.w}×${g.reps.join(',')}`).join(' · ');
+        return groups.map((g) => `${g.w}×${g.reps.join(', ')}`).join(' · ');
       })();
 
       const hasNotes = !!(draft.notes || draft.lastNote || draft.sessionNote?.trim());
@@ -595,14 +592,6 @@ function PrescriptionStrip({
                 </button>
               </div>
               <div className="flex items-center gap-1">
-                {/* Only once he has actually started this lift. Flagging "חסר" on a
-                    card he has not touched yet is nagging, not information — the
-                    0/5 counter in the header already says it is untouched. */}
-                {incomplete && completedCount > 0 && (
-                  <span className="chip border-warn/30 text-warn bg-warn/[0.07]">
-                    <IconWarn size={11} /> חסר
-                  </span>
-                )}
                 <button
                   type="button"
                   className="btn-subtle !min-h-11 !px-2 text-xs"
@@ -662,7 +651,7 @@ function PrescriptionStrip({
         onChange={onChange}
       />
 
-      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="פעולות תרגיל">
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={draft.exerciseName}>
         <ul className="divide-y divide-line">
           {(onMoveUp || onMoveDown) && (
             <li className="flex gap-2 py-2">

@@ -203,9 +203,6 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
               />
             </div>
           </div>
-          <p className="text-2xs text-fg-dim mt-2">
-            ימים שאין לך את אלה — רק משקל מספיק.
-          </p>
         </div>
 
         <div>

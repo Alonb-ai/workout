@@ -109,12 +109,13 @@ export function ExerciseTrendList({
 }) {
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? trends : trends.slice(0, COLLAPSED);
-  const counts = { up: 0, flat: 0, down: 0 };
-  for (const t of trends) if (t.status !== 'new') counts[t.status]++;
+  const counts = { up: 0, flat: 0, down: 0, new: 0 };
+  for (const t of trends) counts[t.status]++;
   return (
     <>
       <p className="mb-2 px-1 text-2xs text-fg-muted">
         {counts.up} עולים · {counts.flat} יציבים · {counts.down} יורדים
+        {counts.new > 0 && ` · ${counts.new} חדשים`}
       </p>
       <ul className="space-y-2">
         {shown.map((t) => (

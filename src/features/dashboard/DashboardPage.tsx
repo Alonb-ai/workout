@@ -334,21 +334,14 @@ export function DashboardPage() {
                     {row.supplement.withFood ? ' · עם אוכל' : ''}
                   </p>
                 </div>
-                <span
-                  className={`chip ${
-                    row.log?.status === 'taken'
-                      ? 'border-good/40 text-good bg-good-soft'
-                      : row.log?.status === 'skipped'
-                        ? 'border-bad/40 text-bad bg-bad-soft'
-                        : 'border-line text-fg-muted'
-                  }`}
-                >
-                  {row.log?.status === 'taken'
-                    ? 'נלקח'
-                    : row.log?.status === 'skipped'
-                      ? 'דולג'
-                      : 'ממתין'}
-                </span>
+                {/* A dose that simply isn't due yet needs no word. */}
+                {row.log?.status === 'taken' ? (
+                  <span className="text-xs text-good">נלקח</span>
+                ) : row.log?.status === 'skipped' ? (
+                  <span className="text-xs text-fg-dim">דולג</span>
+                ) : row.scheduledTime < format(new Date(), 'HH:mm') ? (
+                  <span className="text-xs text-warn">באיחור</span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -375,7 +368,7 @@ export function DashboardPage() {
           <Stat icon={<IconCalendar className="text-info" />} label="החודש" value={String(sessionsThisMonth)} sub="אימונים" />
           <Stat
             icon={<IconChart className="text-good" />}
-            label="נפח שבועי"
+            label="נפח השבוע"
             value={weeklyVolume === 0 ? '—' : `${weeklyVolume.toLocaleString('he-IL')}`}
             sub="ק״ג × חזרות"
           />

@@ -364,10 +364,9 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 ## Design system
 
 **Every UI change goes through the `clean-ui` skill** (`.claude/skills/clean-ui`, Alon's 20
-rules, 2026-12-27): read it before touching a screen or its text. Where it disagrees with
-the older patterns below (`.eyebrow` above headings, the 3px side rule, accent shadows, the
-hero gradient), the skill wins for new work. Existing screens that still use them change
-only through proposals Alon approved.
+rules, 2026-12-27): read it before touching a screen or its text, and measure before and
+after with its `measure.cjs`. The style sweep removed the old side rules, glow, accent
+shadows, chart gradients and labels above headings; don't bring them back.
 
 Tokens live in `tailwind.config.js`, primitives in `src/index.css` under `@layer
 components`. Reference implementations: the `PrescriptionStrip` in
@@ -386,14 +385,16 @@ second language.
 An input that is *lighter* than its container reads as a button. That inversion
 is most of what makes the app feel finished.
 
-**Type.** `.eyebrow` for the small label above a value or section. `.num-display`
+**Type.** Three sizes per screen: 12 (`text-xs`/`2xs`), 14 (`text-sm`, the body default) and
+20 px (`text-xl`). Text inputs are 16 px or more, or iOS zooms on focus. `.eyebrow` names a value
+("נפח" by 4,200), never a heading. `.num-display`
 for a number that IS the message (a prescribed weight, a score, a count) — mono,
 tabular, tight. `.num` for numbers inside running text. Never render a raw ISO
 date as a value; use the `formatHebDate*` helpers.
 
 **Colour.** Orange *text* on dark uses `text-accent-text` (#ffa257) — the pure
 accent vibrates at small sizes. Status colours go on as a very low-alpha tint
-(`bg-good/[0.06]`) plus a 3px full-strength rule on the leading edge; never fill
+(`bg-good/[0.06]`) with the icon or word in full colour, and no side rule; never fill
 a block with a status colour, it out-shouts the content it belongs to.
 Destructive controls are `text-fg-ghost hover:text-bad` — red when you reach for
 it, not while you read.

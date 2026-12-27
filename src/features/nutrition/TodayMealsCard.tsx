@@ -59,6 +59,7 @@ export function TodayMealsCard() {
             );
           })}
         </ul>
+        {(totals.kcal > 0 || totals.proteinG > 0) && (
         <p className="mt-2 text-2xs text-fg-dim">
           <bdi dir="ltr" className="num text-fg">
             {approxText(totals.kcal, totals.estimated.kcal)}
@@ -70,6 +71,7 @@ export function TodayMealsCard() {
           {targets.proteinG !== undefined && <span className="num"> / {targets.proteinG}</span>} ג׳ חלבון
           {(totals.estimated.kcal || totals.estimated.proteinG) && <span className="text-warn"> · ≈ הערכה</span>}
         </p>
+        )}
       </Link>
     </Section>
   );
