@@ -9,7 +9,7 @@ import {
   IconChart,
 } from './Icon';
 import { GlobalRestTimerBar } from '@/features/workout/RestTimerBar';
-import { useTimerStore } from '@/store/timer';
+import { useRestDocked, useTimerStore } from '@/store/timer';
 import { cn } from '@/utils/cn';
 
 const TABS: Array<{
@@ -38,7 +38,8 @@ export function AppShell() {
   }, [pathname]);
 
   // The rest timer bar floats above the tab bar; reserve its height too.
-  const timerUp = useTimerStore((s) => s.endsAt !== null);
+  const resting = useTimerStore((s) => s.endsAt !== null);
+  const timerUp = !useRestDocked((s) => s.docked) && resting;
   const reduceMotion = useReducedMotion();
 
   return (

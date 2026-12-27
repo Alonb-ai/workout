@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { NumberInput } from '@/components/NumberInput';
 import { IconPlus, IconTrash, IconX } from '@/components/Icon';
-import { confirmDialog } from '@/components/Confirm';
+import { InlineConfirm } from '@/components/InlineConfirm';
 import { toast } from '@/store/toast';
 import { compressImage } from '@/utils/image';
 import { formatHebDate } from '@/utils/dates';
@@ -111,20 +111,20 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
 
   const estimateInput = { description, notes, photos: photos.map((p) => p.dataUrl) };
 
-  const onEstimate = async () => {
+  /** The one question open in the sheet, asked in place. */
+  const [asking, setAsking] = useState<'estimate' | 'delete' | { photo: string } | null>(null);
+
+  const onEstimate = () => {
     if (busyEstimate) return;
     setEstimateError(null);
-    let overwrite = false;
-    if (hasTypedValues(log?.nutrition)) {
-      overwrite = await confirmDialog({
-        title: 'להחליף את המספרים שהקלדת?',
-        body: 'ההערכה תמלא את השדות הריקים. אפשר גם להחליף בה את כל המספרים.',
-        confirmLabel: 'החלף הכל',
-        cancelLabel: 'רק שדות ריקים',
-      });
-      const allTyped = NUTRITION_FIELDS.every((f) => values[f] !== '' && !isEstimated(log?.nutrition, f));
-      if (!overwrite && allTyped) return; // nothing left to fill
-    }
+    if (hasTypedValues(log?.nutrition)) setAsking('estimate');
+    else void runEstimate(false);
+  };
+
+  const runEstimate = async (overwrite: boolean) => {
+    setAsking(null);
+    const allTyped = NUTRITION_FIELDS.every((f) => values[f] !== '' && !isEstimated(log?.nutrition, f));
+    if (!overwrite && allTyped) return; // nothing left to fill
     setBusyEstimate(true);
     try {
       const est = await estimateMeal(estimateInput, defaultEstimators());
@@ -175,14 +175,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
   };
 
   const onRemovePhoto = async (id: string) => {
-    const ok = await confirmDialog({
-      title: 'למחוק את התמונה?',
-      body: 'התמונה תימחק מהארוחה.',
-      confirmLabel: 'מחק',
-      cancelLabel: 'ביטול',
-      destructive: true,
-    });
-    if (!ok) return;
+    setAsking(null);
     await editMealContent(key, (cur) => {
       const next: MealLog = { ...cur, photos: (cur.photos ?? []).filter((p) => p.id !== id) };
       if (next.photos?.length === 0) delete next.photos;
@@ -192,14 +185,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
 
   const onDelete = async () => {
     if (!log) return;
-    const ok = await confirmDialog({
-      title: 'למחוק את הארוחה?',
-      body: 'הסימון, התיאור, התמונות והערכים של הארוחה הזו יימחקו.',
-      confirmLabel: 'מחק',
-      cancelLabel: 'ביטול',
-      destructive: true,
-    });
-    if (!ok) return;
+    setAsking(null);
     await deleteMealLog(log.id);
     toast.info('הארוחה נמחקה');
     onDone();
@@ -264,7 +250,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
               <img src={p.dataUrl} alt={`תמונה ${i + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
-                onClick={() => onRemovePhoto(p.id)}
+                onClick={() => setAsking({ photo: p.id })}
                 className="absolute end-0 top-0 flex h-11 w-11 items-start justify-end p-1"
                 aria-label={`מחק תמונה ${i + 1}`}
               >
@@ -297,6 +283,17 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             </label>
           )}
         </div>
+        {asking !== null && typeof asking === 'object' && (
+          <div className="mt-3">
+            <InlineConfirm
+              question={`למחוק את תמונה ${photos.findIndex((p) => p.id === asking.photo) + 1}?`}
+              confirmLabel="מחק"
+              destructive
+              onConfirm={() => void onRemovePhoto(asking.photo)}
+              onCancel={() => setAsking(null)}
+            />
+          </div>
+        )}
       </div>
 
       <div>
@@ -304,7 +301,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
           <p className="eyebrow">ערכים תזונתיים</p>
           <button
             type="button"
-            onClick={() => void onEstimate()}
+            onClick={onEstimate}
             disabled={busyEstimate || !canEstimate(estimateInput)}
             className="btn-ghost min-h-11 text-sm text-accent-text disabled:text-fg-ghost"
             title={canEstimate(estimateInput) ? undefined : 'כתבו מה אכלתם או הוסיפו תמונה'}
@@ -312,6 +309,17 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             {busyEstimate ? 'מחשב…' : 'חשב ערכים'}
           </button>
         </div>
+        {asking === 'estimate' && (
+          <div className="mb-3">
+            <InlineConfirm
+              question="להחליף גם את המספרים שהקלדת?"
+              confirmLabel="החלף הכל"
+              cancelLabel="רק שדות ריקים"
+              onConfirm={() => void runEstimate(true)}
+              onCancel={() => void runEstimate(false)}
+            />
+          </div>
+        )}
         {estimateError && (
           <p role="alert" className="relative mb-2 overflow-hidden rounded-xl bg-bad/[0.06] px-3 py-2 text-xs text-fg">
             {estimateError}
@@ -378,9 +386,18 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
         />
       </div>
 
+      {asking === 'delete' ? (
+        <InlineConfirm
+          question="למחוק את הארוחה, עם התמונות והערכים?"
+          confirmLabel="מחק"
+          destructive
+          onConfirm={() => void onDelete()}
+          onCancel={() => setAsking(null)}
+        />
+      ) : (
       <div className="flex items-center justify-between gap-2 pt-1">
         {log ? (
-          <button type="button" onClick={onDelete} className="btn-ghost text-fg-ghost hover:text-bad">
+          <button type="button" onClick={() => setAsking('delete')} className="btn-ghost text-fg-ghost hover:text-bad">
             <IconTrash size={16} /> מחק ארוחה
           </button>
         ) : (
@@ -390,6 +407,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
           סיום
         </button>
       </div>
+      )}
     </div>
   );
 }

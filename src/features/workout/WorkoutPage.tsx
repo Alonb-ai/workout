@@ -469,7 +469,7 @@ export function WorkoutPage() {
   // `undefined` means the live query hasn't resolved yet — showing "no workouts
   // in plan" during that window told the user his program was gone.
   if (activePlan === undefined || workouts === undefined) {
-    return <div className="card p-6 text-center text-fg-muted mt-6">טוען…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   if (!activePlan || workouts.length === 0) {
@@ -594,7 +594,7 @@ export function WorkoutPage() {
           workout tabs — so the previous workout's drafts don't flash in until
           the new ones come in. */}
       {loading ? (
-        <div className="card p-6 text-center text-fg-muted">טוען אימון…</div>
+        <div className="min-h-[60vh]" aria-busy="true" />
       ) : (
         <Section>
           <div className="space-y-3">

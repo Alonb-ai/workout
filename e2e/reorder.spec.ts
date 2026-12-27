@@ -93,7 +93,8 @@ test('an exercise moved into the workout in the plan mid-session shows up at its
     .locator('.card', { has: ua })
     .getByRole('listitem')
     .filter({ hasText: 'Lateral Raise' });
-  await row.getByLabel('העבר תרגיל').click();
+  await row.getByRole('button', { name: /מנוחה/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'העבר תרגיל' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'גב-רוחב', exact: true }).click();
   await expect(page.getByText(/הועבר ל/)).toBeVisible();
 

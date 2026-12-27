@@ -217,7 +217,9 @@ Covered by `src/utils/progression.test.ts` and the E2E specs; run both after tou
   are archived, empty ones deleted. Archived rows still carry their old `muscleGroupId`;
   code must tolerate that group being gone. **Every query that builds a lineup filters
   `isLive`** (`buildDraftFromWorkout`, `reconcileDraftWithPlan`, plan editor, stall flags).
-- The plan screen's **"ספריית תרגילים"** lists archived rows: put back into a group
+- **Plan rows are buttons** (2026-12-27): tapping an exercise opens its edit sheet, and move /
+  remove / delete / duplicate live at the bottom of the edit sheets, not as icons on rows.
+- The plan screen's **"ספריית תרגילים"** lists archived rows (tap a row for its actions): put back into a group
   (`placeExercise`), link history into another exercise, or delete (only with no history).
 - **Linked history** (`historyIds`): an exercise reads other rows' logs as its own.
   `getExerciseHistory` and progression use `historyIdsOf(ex)`. Linking is non-destructive
@@ -400,6 +402,10 @@ a block with a status colour, it out-shouts the content it belongs to.
 Destructive controls are `text-fg-ghost hover:text-bad` — red when you reach for
 it, not while you read.
 
+**Questions inside a sheet** use `InlineConfirm` in place; `confirmDialog` is for screens, or after
+closing the sheet. Every on/off is `ToggleRow`. Loading shows an empty space, not "טוען…".
+Chart axes use `niceAxis`; muscle names in charts go through `canonicalMuscleName`.
+
 **Fonts are bundled** (`@fontsource-variable/*`, imported in `main.tsx`), not
 fetched from a CDN. An offline-first PWA that loses its typography the moment
 the gym wifi drops is not offline-first. Never reintroduce a `<link>` to
@@ -425,7 +431,9 @@ spring in and dismiss by dragging the header down. The logger header is one row
 uses `pickWorkout`, `setWorkoutDate`, `fromExerciseMenu`). A date other than today shows
 under the name. Finishing is one sheet that lists only the exercises with missing sets. Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
 saving a workout and "חזרה ליומן" open `?tab=journal`; E2E uses `progressTab`),
-and the journal pages 12 at a time. UI/UX skills for this work
+and the journal pages 12 at a time (no score there, only "כוח ±x%"; the score is on the session page).
+While resting, the dock itself is the timer (`RestRow`, shared with the floating bar; `useRestDocked`
+hides that bar but it still owns the sound and wake lock). UI/UX skills for this work
 live in `.claude/skills` (clean-ui first; web-design-guidelines, apple-design, ui-ux-pro-max, hig-* for depth).
 
 **Accessible names are an API.** 51 Playwright tests find controls by their

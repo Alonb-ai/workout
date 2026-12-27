@@ -79,9 +79,7 @@ export function AiEstimateSettings() {
   return (
     <Section
       title="הערכה תזונתית (AI)"
-      description={`לחצן ״חשב ערכים״ בארוחה. קודם Apple Intelligence, ואם הוא לא זמין — Claude${
-        AI_PROXY_URL ? ' דרך השירות של Iron Track (מספר הערכות מוגבל ביום), או עם מפתח משלך' : ' עם המפתח שלך'
-      }.`}
+      description="לכפתור ״חשב ערכים״ בארוחה."
     >
       <div className="card space-y-4 p-3">
         <div>
@@ -95,12 +93,11 @@ export function AiEstimateSettings() {
           <p className="text-sm font-medium">Claude (גיבוי)</p>
           <p className="mt-0.5 text-2xs text-fg-dim">
             {hasKey
-              ? 'מפתח שמור במכשיר הזה.'
+              ? 'המפתח שמור במכשיר הזה. כל הערכה נגבית מהחשבון שלך ב-Anthropic.'
               : AI_PROXY_URL
-                ? 'לא חובה: בלי מפתח ההערכה עוברת דרך השירות של Iron Track. מפתח משלך (מ-console.anthropic.com) מסיר את המגבלה היומית.'
-                : 'אין מפתח. יוצרים מפתח ב-console.anthropic.com ומדביקים כאן.'}{' '}
-            המפתח לא נכלל בקובץ הגיבוי. עם מפתח משלך, כל הערכה עולה סנטים בודדים ונגבית מהחשבון שלך ב-Anthropic. נשלחים רק התיאור, ההערות
-            והתמונות של הארוחה.
+                ? 'עובד בלי מפתח, עם מגבלה יומית. מפתח משלך מסיר אותה ונגבה מהחשבון שלך ב-Anthropic.'
+                : 'צריך מפתח מ-console.anthropic.com.'}{' '}
+            נשלחים רק התיאור, ההערות והתמונות של הארוחה.
           </p>
           {hasKey ? (
             <div className="mt-2 flex gap-2">

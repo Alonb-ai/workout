@@ -1,3 +1,5 @@
+import { niceAxis } from '@/utils/niceAxis';
+import { canonicalMuscleName } from '@/utils/muscleName';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { db } from '@/db/db';
@@ -99,13 +101,6 @@ function signed(n: number): string {
 }
 
 /** ≥80 is a strong session, ≥60 a solid one. Quiet colour, no badge. */
-function scoreTone(score: number | undefined): string {
-  if (score === undefined) return 'text-fg-dim';
-  if (score >= 80) return 'text-good';
-  if (score >= 60) return 'text-accent-text';
-  return 'text-fg';
-}
-
 /** Strength change vs each exercise's previous outing — the stable sibling of the score. */
 function SessionChange({ pct }: { pct: number }) {
   const tone = pct > 1 ? 'text-good' : pct < -1 ? 'text-bad' : 'text-fg-muted';
@@ -150,7 +145,8 @@ export function ProgressPage() {
       if (!sess || sess.status !== 'completed' || (since !== null && sess.date < since)) continue;
       const ls = setsByLog.get(log.id) ?? [];
       const vol = ls.reduce((s, x) => (x.completed ? s + x.weight * x.reps : s), 0);
-      totals.set(log.muscleGroupName, (totals.get(log.muscleGroupName) ?? 0) + vol);
+      const muscle = canonicalMuscleName(log.muscleGroupName, log.exerciseName);
+      totals.set(muscle, (totals.get(muscle) ?? 0) + vol);
     }
     return Array.from(totals.entries())
       .map(([name, vol]) => ({ name, vol: Math.round(vol) }))
@@ -333,7 +329,7 @@ export function ProgressPage() {
             {chartData.length > 1 && (
               <div className="mt-2" style={{ width: '100%', height: 168 }}>
                 <ResponsiveContainer>
-                  <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                  <ComposedChart data={chartData} margin={{ top: 8, right: 20, left: 0, bottom: 4 }}>
                     {/* Horizontal rules only — vertical gridlines just add noise. */}
                     <CartesianGrid vertical={false} stroke="#1e232a" />
                     <XAxis
@@ -344,7 +340,7 @@ export function ProgressPage() {
                       minTickGap={18}
                     />
                     <YAxis
-                      domain={['dataMin - 2', 'dataMax + 2']}
+                      {...niceAxis(chartData.map((d) => d.index))}
                       width={30}
                       axisLine={false}
                       tickLine={false}
@@ -435,17 +431,6 @@ export function ProgressPage() {
                           to={`/progress/session/${s.id}`}
                           className="card p-2.5 flex items-center gap-3 active:scale-[0.99] transition-transform duration-150"
                         >
-                          {/* The score is the figure the row is about — recessed
-                              well, so it reads as a reading, not a button. */}
-                          <div className="field shrink-0 w-14 h-14 flex flex-col items-center justify-center gap-0.5">
-                            <span className="eyebrow leading-none">ציון</span>
-                            <span
-                              className={`num-display text-xl leading-none ${scoreTone(s.score)}`}
-                            >
-                              {s.score ?? '—'}
-                            </span>
-                          </div>
-
                           <div className="flex-1 min-w-0">
                             <div className="flex items-baseline gap-1.5">
                               <span className="num-display text-sm text-accent-text shrink-0">

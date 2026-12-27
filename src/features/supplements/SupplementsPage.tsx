@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { disablePush, enablePush, sendTestPush, syncSchedule } from '@/features/push/webPush';
 import { db, newId, now } from '@/db/db';
+import { ToggleRow } from '@/components/ToggleRow';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
 import { Modal } from '@/components/Modal';
@@ -21,7 +22,7 @@ import {
 import { NumberInput } from '@/components/NumberInput';
 import { cn } from '@/utils/cn';
 import { useDaySupplements, type TodayRow } from './useTodaySupplements';
-import { todayISO, formatHebDayMonth, formatHebDate, DAYS_HE_SHORT } from '@/utils/dates';
+import { todayISO, formatHebTodayLong, formatHebDate, DAYS_HE_SHORT } from '@/utils/dates';
 import { addDays, format, isAfter, parseISO } from 'date-fns';
 import type { Supplement, SupplementLog } from '@/types';
 import { toast } from '@/store/toast';
@@ -49,7 +50,6 @@ const TAP = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center 
  * Filled green means "already taken" and nothing else. A dose that is due only
  * gets a green outline: a solid tick read as taken before it was tapped.
  */
-const TAKE_NOW = `${TAP} border border-good/60 text-good hover:bg-good/10`;
 const TAKE_DONE = `${TAP} bg-good text-ink-950`;
 const TAKE_IDLE = `${TAP} border border-line bg-ink-800/60 text-fg-muted hover:border-good/30 hover:text-good`;
 /** Red when you reach for it, not while you read. */
@@ -66,7 +66,7 @@ const DOSE_STYLE: Record<DoseState, { tint: string; text: string; note: string }
   taken: { tint: 'bg-good/[0.06]', text: 'text-fg-dim', note: '' },
   skipped: { tint: 'bg-bad/[0.05]', text: 'text-fg-dim', note: '' },
   next: { tint: 'bg-accent/[0.07]', text: 'text-accent-text', note: 'הבא' },
-  late: { tint: 'bg-warn/[0.07]', text: 'text-warn', note: 'באיחור' },
+  late: { tint: '', text: 'text-warn', note: 'באיחור' },
   pending: { tint: '', text: 'text-fg', note: '' },
 };
 
@@ -122,10 +122,6 @@ export function SupplementsPage() {
   // it is either coming up or already late, and nothing else on the screen
   // should compete with it.
   const takenCount = rows.filter((r) => r.log?.status === 'taken').length;
-  const pendingCount = rows.filter((r) => !r.log).length;
-  const overdueCount = isToday
-    ? rows.filter((r) => !r.log && r.scheduledTime < nowHM).length
-    : 0;
   const nextIndex = rows.findIndex((r) => !r.log);
   const pct = rows.length === 0 ? 0 : Math.round((takenCount / rows.length) * 100);
 
@@ -309,7 +305,7 @@ export function SupplementsPage() {
       <DailyTabs />
       <header className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold">{formatHebDayMonth(today)}</h1>
+          <h1 className="truncate text-xl font-extrabold">תוספים</h1>
         </div>
         <button onClick={openCreate} className="btn-primary shrink-0 !min-h-9 !px-3 text-xs">
           <IconPlus size={14} /> תוסף
@@ -333,7 +329,7 @@ export function SupplementsPage() {
           title={isToday ? '' : 'חזור להיום'}
         >
           <span className={cn('truncate', isToday ? 'text-fg' : 'text-accent-text')}>
-            {formatHebDate(viewDate)}
+            {isToday ? formatHebTodayLong(today) : formatHebDate(viewDate)}
           </span>
           {!isToday && (
             <span className="chip shrink-0 border-accent/30 bg-accent-soft text-accent-text">
@@ -372,8 +368,7 @@ export function SupplementsPage() {
 
       {/* The timeline is the screen. Everything under it is maintenance. */}
       <Section
-        title={isToday ? 'היום' : formatHebDate(viewDate)}
-        description={isToday ? undefined : 'סימון רטרואקטיבי של מנות שכבר נלקחו'}
+        title="מנות"
       >
         {rows.length === 0 ? (
           <EmptyState
@@ -399,14 +394,10 @@ export function SupplementsPage() {
           >
             <div className="px-3 pb-2.5 pt-3">
               <div className="flex items-baseline gap-1.5">
-                <span className="num-display text-xl leading-none">{takenCount}</span>
-                <span className="num text-sm leading-none text-fg-dim">/ {rows.length}</span>
-                <span className="text-2xs text-fg-muted">מנות</span>
-                {pendingCount > 0 && (
-                  <span className={cn('eyebrow ms-auto', overdueCount > 0 ? 'text-warn' : 'text-fg-dim')}>
-                    {overdueCount > 0 ? `${overdueCount} באיחור` : `${pendingCount} ממתינות`}
-                  </span>
-                )}
+                <bdi dir="ltr" className="num-display text-xl leading-none">
+                  {`${takenCount} / ${rows.length}`}
+                </bdi>
+                <span className="text-2xs text-fg-muted">נלקחו</span>
               </div>
               {/* Recessed groove, accent-free: the fill is the only lit pixel. */}
               <div className="field mt-2.5 h-1.5 overflow-hidden rounded-full">
@@ -435,7 +426,7 @@ export function SupplementsPage() {
 
       {/* Adherence. Hidden entirely until something has actually been scheduled —
           a "0%" on a fresh install reads as "you missed everything". */}
-      {adherence && adherence.monthlyPct !== null && (
+      {adherence && adherence.monthlyPct !== null && adherence.monthlyPct > 0 && (
         <Section title="היענות (30 ימים)">
           <div className="card p-3">
             <div className="grid grid-cols-2 gap-3">
@@ -573,18 +564,17 @@ export function SupplementsPage() {
                       ? isNativeApp()
                         ? 'ההרשאה נחסמה. מפעילים בהגדרות האייפון, תחת Iron Track, עדכונים.'
                         : 'ההרשאה נחסמה. יש לשנות ידנית בהגדרות הדפדפן.'
-                      : 'לא פעיל. הפעלת התראות תשלח תזכורות בשעות שנקבעו.'
+                      : 'לא פעיל.'
             }
             actions={
               notificationsOn ? (
                 <button className="btn-ghost flex-1 !min-h-10 text-xs" onClick={disableNotifications}>
                   כבה
                 </button>
-              ) : (
+              ) : permission === 'denied' || permission === 'unsupported' ? null : (
                 <button
                   className="btn-primary flex-1 !min-h-10 text-xs"
                   onClick={enableNotifications}
-                  disabled={permission === 'denied' || permission === 'unsupported'}
                 >
                   הפעל
                 </button>
@@ -609,7 +599,7 @@ export function SupplementsPage() {
           {!isNativeApp() && (
           <ReminderRow
             on={!!settings.pushSubscribed}
-            title="פוש לרקע (עובד גם כשהאפליקציה סגורה)"
+            title="גם כשהאפליקציה סגורה"
             description={
               <>
                 {settings.pushSubscribed
@@ -619,8 +609,8 @@ export function SupplementsPage() {
                         : ''
                     }`
                   : !settings.pushBackendUrl || !settings.pushVapidPublicKey
-                    ? 'יש להגדיר Backend URL ו-VAPID Key ב'
-                    : 'מוגדר אך לא פעיל. לחץ "הפעל".'}
+                    ? 'צריך להגדיר קודם שרת התראות ב'
+                    : 'לא פעיל.'}
                 {!settings.pushBackendUrl || !settings.pushVapidPublicKey ? (
                   <Link to="/settings" className="ms-1 font-semibold text-accent-text">
                     הגדרות
@@ -652,7 +642,7 @@ export function SupplementsPage() {
                   onClick={handleEnablePush}
                   disabled={pushBusy || !settings.pushBackendUrl || !settings.pushVapidPublicKey}
                 >
-                  הפעל פוש לרקע
+                  הפעל
                 </button>
               )
             }
@@ -766,7 +756,7 @@ function DoseRow({
         <>
           <button
             type="button"
-            className={state === 'pending' ? TAKE_IDLE : TAKE_NOW}
+            className={TAKE_IDLE}
             aria-label="נלקח"
             onClick={onTake}
           >
@@ -815,7 +805,7 @@ function ReminderRow({
         </div>
       </div>
       {children}
-      <div className="mt-2.5 flex items-center gap-2">{actions}</div>
+      {actions && <div className="mt-2.5 flex items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -971,24 +961,16 @@ function SupplementForm({
       </div>
 
       <div className="card-flat divide-y divide-line-muted overflow-hidden">
-        <label className="flex cursor-pointer items-center gap-3 p-3 text-sm">
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-orange-500"
-            checked={draft.withFood}
-            onChange={(e) => onChange({ ...draft, withFood: e.target.checked })}
-          />
-          עם אוכל
-        </label>
-        <label className="flex cursor-pointer items-center gap-3 p-3 text-sm">
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-orange-500"
-            checked={draft.active}
-            onChange={(e) => onChange({ ...draft, active: e.target.checked })}
-          />
-          פעיל
-        </label>
+        <ToggleRow
+          title="עם אוכל"
+          checked={draft.withFood}
+          onChange={(v) => onChange({ ...draft, withFood: v })}
+        />
+        <ToggleRow
+          title="פעיל"
+          checked={draft.active}
+          onChange={(v) => onChange({ ...draft, active: v })}
+        />
       </div>
     </div>
   );

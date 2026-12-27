@@ -7,10 +7,10 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconArrowRight, IconChart, IconTrophy, IconWarn } from '@/components/Icon';
 import { getExerciseHistory, getLatestBodyMeasurement } from '@/db/queries';
 import { statsForExercise, compareToPrevious } from '@/utils/scoring';
-import { repsText } from '@/utils/sides';
 import { detectStall } from '@/utils/stall';
 import { computeProgressionRate, findSubstitutes } from '@/utils/insights';
-import { deloadOf, pastSetsFromLogs, prescriptionForExercise } from '@/utils/progression';
+import { deloadOf, formatLastSets,
+  pastSetsFromLogs, prescriptionForExercise } from '@/utils/progression';
 import {
   matchStrengthLift,
   assessStrength,
@@ -99,12 +99,6 @@ function InsightCard({
   );
 }
 
-const TAG_STYLE: Record<string, string> = {
-  pr: 'border-warn/25 bg-warn/[0.07] text-warn',
-  up: 'border-good/25 bg-good/[0.06] text-good',
-  down: 'border-bad/25 bg-bad/[0.06] text-bad',
-};
-
 export function ExerciseHistoryPage() {
   const { exerciseId = '' } = useParams();
 
@@ -131,7 +125,7 @@ export function ExerciseHistoryPage() {
   const latestBody = useLiveQuery(() => getLatestBodyMeasurement(), []);
 
   if (exercise === undefined) {
-    return <div className="card p-6 text-center text-fg-muted mt-6">טוען…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   if (exercise === null) {
@@ -244,21 +238,8 @@ export function ExerciseHistoryPage() {
         </p>
       </header>
 
-      {(progression || strength || stall) && (
+      {(strength || stall) && (
         <div className="space-y-2 mb-5">
-          {progression && (
-            <InsightCard tone="accent" icon={<IconChart size={16} />} eyebrow="קצב התקדמות">
-              <p className="mt-0.5 text-sm font-semibold">
-                {progression.kgPerMonth === 0
-                  ? 'ללא שינוי במשקל'
-                  : `${progression.kgPerMonth > 0 ? 'עלייה' : 'ירידה'} של ${Math.abs(progression.kgPerMonth)} ק״ג בחודש (${Math.abs(progression.pctPerMonth)}%)`}
-              </p>
-              <p className="text-2xs text-fg-dim mt-1">
-                משקל מקס לאורך {progression.spanDays} ימים ({progression.sampleSize} אימונים)
-              </p>
-            </InsightCard>
-          )}
-
           {strength && (
             <InsightCard
               tone="info"
@@ -318,7 +299,19 @@ export function ExerciseHistoryPage() {
         />
       ) : (
         <>
-          <Section title="התקדמות">
+          <Section
+            title="התקדמות"
+            action={
+              <span className="flex items-center gap-3 text-2xs text-fg-muted">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="h-0.5 w-3 bg-accent" /> משקל
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="w-3 border-t border-dashed border-info" /> 1RM משוער
+                </span>
+              </span>
+            }
+          >
             <div className="card overflow-hidden pb-3">
               {/* The lift's current working weight is the answer this page owes
                   the user; the curve behind it is the evidence. */}
@@ -340,9 +333,16 @@ export function ExerciseHistoryPage() {
                 </div>
                 <p className="eyebrow shrink-0 pb-1">{safeHistory.length} אימונים</p>
               </div>
+              {progression && (
+                <p className="px-3.5 pt-1.5 text-xs text-fg-muted">
+                  {progression.kgPerMonth === 0
+                    ? 'ללא שינוי במשקל'
+                    : `${progression.kgPerMonth > 0 ? 'עלייה' : 'ירידה'} של ${Math.abs(progression.kgPerMonth)} ק״ג בחודש`}
+                </p>
+              )}
               <div className="mt-2" style={{ width: '100%', height: 200 }}>
                 <ResponsiveContainer>
-                  <LineChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 4 }}>
+                  <LineChart data={chartData} margin={{ top: 6, right: 20, left: 0, bottom: 4 }}>
                     <CartesianGrid vertical={false} stroke="#1e232a" />
                     <XAxis
                       dataKey="date"
@@ -353,7 +353,6 @@ export function ExerciseHistoryPage() {
                       minTickGap={18}
                     />
                     <YAxis
-                     
                       width={30}
                       axisLine={false}
                       tickLine={false}
@@ -361,7 +360,6 @@ export function ExerciseHistoryPage() {
                     />
                     <Tooltip content={<ChartTip />} cursor={{ stroke: '#2c323a', strokeWidth: 1 }} />
                     <Line
-                     
                       type="monotone"
                       dataKey="משקל מקס"
                       stroke="#ff7a1a"
@@ -370,7 +368,6 @@ export function ExerciseHistoryPage() {
                       activeDot={{ r: 3.5, fill: '#ff7a1a', stroke: '#06080b', strokeWidth: 2 }}
                     />
                     <Line
-                     
                       type="monotone"
                       dataKey="1RM משוער"
                       stroke="#6ec1ff"
@@ -387,62 +384,38 @@ export function ExerciseHistoryPage() {
           </Section>
 
           <Section title="היסטוריה לפי אימון">
-            <ul className="space-y-2">
+            <ul className="card divide-y divide-line">
               {[...safeHistory].reverse().map((h, i) => {
                 const idx = safeHistory.length - 1 - i;
                 const cur = stats[idx]!;
                 const prev = idx > 0 ? stats[idx - 1]! : null;
                 const allPrev = stats.slice(0, idx);
                 const tag = compareToPrevious(cur, prev, allPrev);
+                const drops = h.sets.filter((s) => s.isDrop).length;
                 return (
-                  <li key={h.session.id} className="card overflow-hidden">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-line/60">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-sm truncate">
-                          {formatHebDate(h.session.date)}
-                        </p>
-                        <p className="text-2xs text-fg-dim">
-                          יעד <bdi dir="ltr">{`${h.exerciseLog.targetSets}×${h.exerciseLog.targetRepsMin}-${h.exerciseLog.targetRepsMax}`}</bdi>
-                          {/* Logged under another name (renamed since, or linked
-                              history) — say so, the numbers may be a different lift. */}
-                          {h.exerciseLog.exerciseName !== exercise.name &&
-                            ` · נרשם כ: ${h.exerciseLog.exerciseName}`}
-                        </p>
-                      </div>
-                      <span
-                        className={`chip shrink-0 ${TAG_STYLE[tag.kind] ?? 'border-line text-fg-dim'}`}
-                      >
-                        {tag.kind === 'pr' && <IconTrophy size={12} />} {tag.label}
-                      </span>
+                  <li key={h.session.id} className="px-3 py-2.5 text-xs">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-fg-muted">{formatHebDate(h.session.date)}</p>
+                      {tag.kind === 'pr' && <span className="shrink-0 text-warn">{tag.label}</span>}
                     </div>
-
-                    <div className="p-2.5">
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <Mini label="משקל מקס" value={`${cur.topWeight} ק״ג × ${cur.topReps}`} />
-                        <Mini label="נפח" value={`${cur.volume.toLocaleString('he-IL')} ק״ג`} />
-                        <Mini label="1RM" value={`${cur.est1RM.toFixed(1)}`} />
-                      </div>
-                      {isUserNote(h.exerciseLog.notes, exercise.notes) && (
-                        <p className="field mt-1.5 px-2.5 py-1.5 rounded-lg text-xs text-fg-muted whitespace-pre-wrap">
-                          {h.exerciseLog.notes}
-                        </p>
-                      )}
-                      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                        {h.sets.map((s) => (
-                          <div
-                            key={s.id}
-                            className="field flex items-center justify-between px-2 py-1 rounded-lg"
-                          >
-                            <span className="num text-2xs text-fg-dim">
-                              {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
-                            </span>
-                            <span className="num-display text-xs">
-                              {s.weight} ק״ג × {repsText(s)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    {/* The logger's own short form: weight × reps of each set. */}
+                    <p className="mt-0.5 text-sm">
+                      <bdi dir="ltr" className="num-display">
+                        {formatLastSets(pastSetsFromLogs(h.sets))}
+                      </bdi>
+                      {drops > 0 && <span className="text-2xs text-fg-dim"> ועוד {drops === 1 ? 'דרופ' : `${drops} דרופים`}</span>}
+                    </p>
+                    <p className="mt-0.5 text-2xs text-fg-dim">
+                      נפח {cur.volume.toLocaleString('he-IL')} ק״ג
+                      {cur.est1RM > 0 && ` · 1RM ${cur.est1RM.toFixed(1)} ק״ג`}
+                      {/* Logged under another name (renamed since, or linked
+                          history): say so, the numbers may be a different lift. */}
+                      {h.exerciseLog.exerciseName !== exercise.name &&
+                        ` · נרשם כ: ${h.exerciseLog.exerciseName}`}
+                    </p>
+                    {isUserNote(h.exerciseLog.notes, exercise.notes) && (
+                      <p className="mt-1 whitespace-pre-wrap text-fg-muted">{h.exerciseLog.notes}</p>
+                    )}
                   </li>
                 );
               })}
@@ -450,16 +423,6 @@ export function ExerciseHistoryPage() {
           </Section>
         </>
       )}
-    </div>
-  );
-}
-
-/** A figure inside a card is recessed — the card is the raised surface, not it. */
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="field px-2 py-1.5">
-      <p className="eyebrow truncate">{label}</p>
-      <p className="num-display text-sm mt-0.5">{value}</p>
     </div>
   );
 }

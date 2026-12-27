@@ -114,7 +114,7 @@ test('"ביטול" in the target editor discards, "שמור" reaches the next se
   await expect(page.getByText('5×3-5 · מנוחה 3:00')).toBeVisible();
 
   // Open it, change everything, back out. Nothing may stick.
-  await exerciseMenu(page, BENCH, /עריכת יעד/);
+  await exerciseMenu(page, BENCH, 'יעד ומשקל');
   await modalField(page, 'סטים').fill('3');
   await modalField(page, 'חזרות מינ׳').fill('8');
   await page.getByRole('button', { name: 'ביטול' }).click();
@@ -122,7 +122,7 @@ test('"ביטול" in the target editor discards, "שמור" reaches the next se
   await expect(setRows(page)).toHaveCount(5);
 
   // Now for real: 3 × 6-8, 90 s rest.
-  await exerciseMenu(page, BENCH, /עריכת יעד/);
+  await exerciseMenu(page, BENCH, 'יעד ומשקל');
   await modalField(page, 'סטים').fill('3');
   await modalField(page, 'חזרות מינ׳').fill('6');
   await modalField(page, 'חזרות מקס׳').fill('8');
@@ -148,7 +148,7 @@ test('lowering the target set count never deletes a set that was already ticked'
   await logSet(page, 5, '40', '10'); // a back-off set on the last row
   await expect(page.getByText('2 / 21 סטים')).toBeVisible();
 
-  await exerciseMenu(page, BENCH, /עריכת יעד/);
+  await exerciseMenu(page, BENCH, 'יעד ומשקל');
   await modalField(page, 'סטים').fill('2');
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
 
@@ -190,7 +190,7 @@ test('renaming with "החל גם על אימונים הבאים" sticks for the 
 
   await exerciseMenu(page, BENCH, 'שנה שם תרגיל');
   await page.getByRole('dialog').locator('input.input').fill(NEW);
-  await page.getByRole('dialog').getByRole('checkbox').check();
+  await page.getByRole('dialog').getByText('החל גם על אימונים הבאים').click();
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
   await expect(page.getByRole('heading', { name: NEW, exact: true })).toBeVisible();
 
@@ -343,9 +343,9 @@ test('sets the owner never touched do not land in history as 0 kg × 0', async (
   await finishAndSave(page);
 
   await page.getByRole('link', { name: /Upper A/ }).first().click();
-  await expect(page.getByText('סט 1').first()).toBeVisible();
-  await expect(page.getByText('סט 2').first()).toBeVisible();
-  await expect(page.getByText('סט 3')).toHaveCount(0);
+  await expect(page.getByLabel(/^ערוך סט 1/)).toBeVisible();
+  await expect(page.getByLabel(/^ערוך סט 2/)).toBeVisible();
+  await expect(page.getByLabel(/^ערוך סט 3/)).toHaveCount(0);
   await expect(page.getByText('0 × 0')).toHaveCount(0);
 });
 

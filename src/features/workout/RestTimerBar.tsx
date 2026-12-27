@@ -1,4 +1,4 @@
-import { useTimerStore } from '@/store/timer';
+import { useRestDocked, useTimerStore } from '@/store/timer';
 import { useTick } from '@/hooks/useTick';
 import { formatHM } from '@/utils/dates';
 import { IconPlus, IconMinus, IconX } from '@/components/Icon';
@@ -57,13 +57,61 @@ function scheduleBeeps(msFromNow: number): {
   }
 }
 
+/**
+ * The countdown and its controls, shared by the floating bar and the workout
+ * dock. Read from two metres away, between sets: the remaining time is the whole
+ * message, so it is a display figure and everything else recedes around it.
+ * A fragment on purpose: an E2E spec identifies the bar as the innermost div
+ * holding the skip button and asserts the lift name and clock read inside it.
+ */
+export function RestRow() {
+  const endsAt = useTimerStore((s) => s.endsAt);
+  const label = useTimerStore((s) => s.label);
+  const add = useTimerStore((s) => s.add);
+  const stop = useTimerStore((s) => s.stop);
+  useTick(500);
+
+  const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : 0;
+  const done = remaining === 0;
+  const lastSeconds = !done && remaining <= 10;
+  const button = 'btn-icon bg-ink-800 border border-line text-fg';
+
+  return (
+    <>
+      <div className="flex-1 min-w-0">
+        <p className={cn('truncate text-2xs', done ? 'text-good' : 'text-fg-muted')}>
+          {done ? 'המנוחה נגמרה' : label || 'מנוחה'}
+        </p>
+        {/* Last ten seconds: each second lands with a beat. The key restarts
+            the animation when the figure changes. */}
+        <p
+          key={lastSeconds ? remaining : 'steady'}
+          className={cn(
+            'num-display text-[2.5rem] leading-none mt-0.5 origin-right',
+            done ? 'text-good' : lastSeconds ? 'text-accent-text animate-lastSeconds' : 'text-fg',
+          )}
+        >
+          {formatHM(remaining)}
+        </p>
+      </div>
+      <button className={button} aria-label="הפחת 15 שניות" onClick={() => add(-15)}>
+        <IconMinus size={20} />
+      </button>
+      <button className={button} aria-label="הוסף 15 שניות" onClick={() => add(15)}>
+        <IconPlus size={20} />
+      </button>
+      <button className={button} aria-label="דלג" onClick={() => stop()}>
+        <IconX size={20} />
+      </button>
+    </>
+  );
+}
+
 /** Global, persistent rest timer banner pinned above the bottom nav. */
 export function GlobalRestTimerBar() {
   const endsAt = useTimerStore((s) => s.endsAt);
   const totalSec = useTimerStore((s) => s.totalSec);
-  const label = useTimerStore((s) => s.label);
-  const add = useTimerStore((s) => s.add);
-  const stop = useTimerStore((s) => s.stop);
+  const docked = useRestDocked((s) => s.docked);
   const settings = useSettings();
   const scheduledRef = useRef<{ ctx: AudioContext; oscs: OscillatorNode[] } | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
@@ -148,27 +196,19 @@ export function GlobalRestTimerBar() {
   }, [endsAt, settings.restTimerSound]);
 
   const done = remaining === 0;
-  const lastSeconds = !done && remaining <= 10;
 
   return (
     <AnimatePresence>
-      {endsAt && (
+      {endsAt && !docked && (
         <motion.div
           initial={{ y: 60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 60, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 380, damping: 32 }}
           className="fixed left-0 right-0 z-30 pointer-events-none"
-          // Sits above the workout dock when the logger is open (--dock-h).
-          style={{ bottom: 'calc(60px + var(--dock-h, 0px) + env(safe-area-inset-bottom))' }}
+          style={{ bottom: 'calc(60px + env(safe-area-inset-bottom))' }}
         >
           <div className="max-w-2xl mx-auto px-3">
-            {/* Read from two metres away, between sets: the remaining time is the
-                whole message, so it is set as a display figure and everything
-                else — label, controls, groove — recedes around it.
-                The three controls stay direct children of this row: an E2E spec
-                identifies the bar as the innermost div holding the skip button
-                and asserts the lift name and clock read inside it. */}
             <div
               className={cn(
                 'pointer-events-auto card overflow-hidden bg-ink-850/95 backdrop-blur shadow-raised',
@@ -176,43 +216,7 @@ export function GlobalRestTimerBar() {
               )}
             >
               <div className="ps-4 pe-2 py-1.5 flex items-center gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className={cn('eyebrow truncate', done && 'text-good')}>
-                    {done ? 'מנוחה הסתיימה' : label || 'מנוחה'}
-                  </p>
-                  {/* Last ten seconds: each second lands with a beat. The key
-                      restarts the animation when the figure changes. */}
-                  <p
-                    key={lastSeconds ? remaining : 'steady'}
-                    className={cn(
-                      'num-display text-[2.5rem] leading-none mt-0.5 origin-right',
-                      done ? 'text-good' : lastSeconds ? 'text-accent-text animate-lastSeconds' : 'text-fg',
-                    )}
-                  >
-                    {formatHM(remaining)}
-                  </p>
-                </div>
-                <button
-                  className="btn-icon bg-ink-800 border border-line text-fg"
-                  aria-label="הפחת 15 שניות"
-                  onClick={() => add(-15)}
-                >
-                  <IconMinus size={20} />
-                </button>
-                <button
-                  className="btn-icon bg-ink-800 border border-line text-fg"
-                  aria-label="הוסף 15 שניות"
-                  onClick={() => add(15)}
-                >
-                  <IconPlus size={20} />
-                </button>
-                <button
-                  className="btn-icon bg-ink-800 border border-line text-fg-muted"
-                  aria-label="דלג"
-                  onClick={() => stop()}
-                >
-                  <IconX size={20} />
-                </button>
+                <RestRow />
               </div>
               {/* A carved rail along the bottom edge of the bar. Full-bleed
                   rather than inset: the whole bar has to stay under 80px so it

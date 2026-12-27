@@ -220,6 +220,7 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
       title="בחרו תכנית"
       hint="תכניות מוכנות לפי מספר האימונים בשבוע. בשלב הבא אפשר להוריד, להוסיף ולשנות תרגילים."
     >
+      <p className="px-1 text-xs text-fg-muted">ימי אימון בשבוע</p>
       <div className="seg w-full justify-between" role="radiogroup" aria-label="אימונים בשבוע">
         {DAY_FILTERS.map((d) => (
           <button
@@ -234,7 +235,6 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
           </button>
         ))}
       </div>
-      <p className="px-1 text-2xs text-fg-dim">ימי אימון בשבוע</p>
 
       {shown.map((p) => (
         <button
@@ -242,18 +242,10 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
           onClick={() => onPick(p)}
           className="card block w-full p-4 text-start transition-colors active:bg-ink-800"
         >
-          <span className="flex items-start justify-between gap-3">
-            <span className="text-sm font-bold leading-snug">{p.name}</span>
-            <span className="chip shrink-0 border-accent/40 text-accent-text num">{p.days} ימים</span>
-          </span>
+          <span className="block text-sm font-bold leading-snug">{p.name}</span>
           <span className="mt-1 block text-xs leading-relaxed text-fg-muted">{p.blurb}</span>
-          <span className="mt-2 flex flex-wrap gap-1.5">
-            <span className="chip border-line text-fg-muted">{p.level}</span>
-            {p.workouts.map((wk) => (
-              <span key={wk.code} className="chip border-line text-fg-dim">
-                {wk.name.split(' · ')[0]}
-              </span>
-            ))}
+          <span className="mt-1 block text-2xs text-fg-dim">
+            {p.days} ימים · {p.level}
           </span>
         </button>
       ))}

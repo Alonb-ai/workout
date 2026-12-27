@@ -32,6 +32,7 @@ import { cn } from '@/utils/cn';
 import { ghostForSide, repsOfSides, repsText, splitSet, unsplitSet, type DraftSides } from '@/utils/sides';
 import { formatHM } from '@/utils/dates';
 import { useTimerStore } from '@/store/timer';
+import { ToggleRow } from '@/components/ToggleRow';
 import { Modal } from '@/components/Modal';
 import { confirmDialog } from '@/components/Confirm';
 import { NumberInput } from '@/components/NumberInput';
@@ -701,16 +702,6 @@ function PrescriptionStrip({
                   targetRepsMax: draft.targetRepsMax,
                   defaultRestSec: draft.defaultRestSec,
                 });
-              }}
-            >
-              עריכת יעד
-            </button>
-          </li>
-          <li>
-            <button
-              className="w-full text-right py-3 px-1 hover:bg-ink-800 rounded-lg"
-              onClick={() => {
-                setMenuOpen(false);
                 setLoadForm({
                   barWeight: draft.barWeight,
                   isMachine: draft.isMachine,
@@ -718,7 +709,7 @@ function PrescriptionStrip({
                 });
               }}
             >
-              מוט וקפיצת משקל
+              יעד ומשקל
             </button>
           </li>
           <li>
@@ -770,7 +761,7 @@ function PrescriptionStrip({
       <Modal
         open={targetForm !== null}
         onClose={() => setTargetForm(null)}
-        title="עריכת יעד"
+        title="יעד ומשקל"
         footer={
           <>
             <button className="btn-ghost" onClick={() => setTargetForm(null)}>
@@ -779,11 +770,22 @@ function PrescriptionStrip({
             <button
               className="btn-primary"
               onClick={async () => {
-                if (!targetForm) return;
+                if (!targetForm || !loadForm) return;
                 // A backwards range is a typo: swap, never discard a number.
                 const repsMin = Math.min(targetForm.targetRepsMin, targetForm.targetRepsMax);
                 const repsMax = Math.max(targetForm.targetRepsMin, targetForm.targetRepsMax);
-                const next = { ...targetForm, targetRepsMin: repsMin, targetRepsMax: repsMax };
+                const incrementKg =
+                  loadForm.incrementKg === '' || Number(loadForm.incrementKg) <= 0
+                    ? undefined
+                    : Number(loadForm.incrementKg);
+                const next = {
+                  ...targetForm,
+                  targetRepsMin: repsMin,
+                  targetRepsMax: repsMax,
+                  barWeight: loadForm.barWeight,
+                  isMachine: loadForm.isMachine,
+                  incrementKg,
+                };
                 // Persist to the source exercise so future sessions use it.
                 await db.exercises.update(draft.exerciseId, { ...next, updatedAt: Date.now() });
                 onChange({ ...draft, ...next, sets: resizeSets(draft.sets, next.targetSets) });
@@ -864,47 +866,8 @@ function PrescriptionStrip({
             </p>
           </div>
         )}
-      </Modal>
-
-      <Modal
-        open={loadForm !== null}
-        onClose={() => setLoadForm(null)}
-        title="מוט וקפיצת משקל"
-        footer={
-          <>
-            <button className="btn-ghost" onClick={() => setLoadForm(null)}>
-              ביטול
-            </button>
-            <button
-              className="btn-primary"
-              onClick={async () => {
-                if (!loadForm) return;
-                const incrementKg =
-                  loadForm.incrementKg === '' || Number(loadForm.incrementKg) <= 0
-                    ? undefined
-                    : Number(loadForm.incrementKg);
-                await db.exercises.update(draft.exerciseId, {
-                  barWeight: loadForm.barWeight,
-                  isMachine: loadForm.isMachine,
-                  incrementKg,
-                  updatedAt: Date.now(),
-                });
-                onChange({
-                  ...draft,
-                  barWeight: loadForm.barWeight,
-                  isMachine: loadForm.isMachine,
-                  ...(incrementKg !== undefined ? { incrementKg } : { incrementKg: undefined }),
-                });
-                setLoadForm(null);
-              }}
-            >
-              שמור
-            </button>
-          </>
-        }
-      >
         {loadForm && (
-          <div className="space-y-3">
+          <div className="mt-4 space-y-3 border-t border-line pt-4">
             <div>
               <label className="label">משקל המוט (ק״ג)</label>
               <NumberInput
@@ -934,15 +897,12 @@ function PrescriptionStrip({
                 בכמה לעלות כשהיעד הושג. ריק = אוטומטי (זוג הפלטות הקטן שיש לך, או 2.5 במכונה).
               </p>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="w-5 h-5 accent-orange-500"
-                checked={loadForm.isMachine}
-                onChange={(e) => setLoadForm({ ...loadForm, isMachine: e.target.checked })}
-              />
-              תרגיל מכונה / סטאק (חישוב פלטות לא רלוונטי)
-            </label>
+            <ToggleRow
+              title="תרגיל מכונה / סטאק"
+              sub="חישוב פלטות לא רלוונטי"
+              checked={loadForm.isMachine}
+              onChange={(v) => setLoadForm({ ...loadForm, isMachine: v })}
+            />
           </div>
         )}
       </Modal>
@@ -992,21 +952,12 @@ function PrescriptionStrip({
               onChange={(e) => setRenameDraft(e.target.value)}
             />
           </div>
-          <label className="flex items-start gap-2 text-sm bg-ink-900 rounded-xl p-3 border border-line cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-5 h-5 accent-orange-500 mt-0.5 shrink-0"
-              checked={renamePersist}
-              onChange={(e) => setRenamePersist(e.target.checked)}
-            />
-            <span>
-              <span className="font-semibold">החל גם על אימונים הבאים</span>
-              <span className="block text-2xs text-fg-muted mt-0.5">
-                אם לא תסמן — השם החדש יחול רק על האימון הזה. תרגיל המקור ושמות תרגילים
-                באימונים הבאים יישארו ללא שינוי.
-              </span>
-            </span>
-          </label>
+          <ToggleRow
+            title="החל גם על אימונים הבאים"
+            sub="בלי זה השם משתנה רק באימון הזה."
+            checked={renamePersist}
+            onChange={(v) => setRenamePersist(v)}
+          />
           <p className="text-2xs text-fg-muted">
             אימונים שכבר נשמרו לא מושפעים בכל מקרה (שומרים תמיד את השם שהיה בעת השמירה).
           </p>

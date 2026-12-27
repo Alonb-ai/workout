@@ -5,10 +5,9 @@ import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
 import { DayNavigator } from '@/components/DayNavigator';
-import { IconCheck, IconEdit, IconList, IconTarget, IconX } from '@/components/Icon';
+import { IconCheck, IconList, IconTarget, IconX } from '@/components/Icon';
 import { confirmDialog } from '@/components/Confirm';
 import { useSettings } from '@/hooks/useSettings';
-import { formatHebDayMonth, formatHebDate } from '@/utils/dates';
 import { useToday } from '@/hooks/useToday';
 import { cn } from '@/utils/cn';
 import { DailyTabs } from './DailyTabs';
@@ -53,7 +52,6 @@ export function NutritionPage() {
     prevToday.current = today;
     setViewDate((v) => (v === was ? today : v));
   }, [today]);
-  const isToday = viewDate === today;
 
   const slots = useLiveQuery(() => db.mealSlots.toArray(), []);
   const logs = useLiveQuery(() => db.mealLogs.where('date').equals(viewDate).toArray(), [viewDate]);
@@ -92,7 +90,7 @@ export function NutritionPage() {
       <DailyTabs />
       <header className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-extrabold">{formatHebDayMonth(today)}</h1>
+          <h1 className="truncate text-xl font-extrabold">ארוחות</h1>
         </div>
         <button
           onClick={() => setSlotsOpen(true)}
@@ -108,10 +106,7 @@ export function NutritionPage() {
         <TotalsCard totals={totals} targets={targets} onEditTargets={() => setTargetsOpen(true)} />
       )}
 
-      <Section
-        title={isToday ? 'היום' : formatHebDate(viewDate)}
-        description={isToday ? undefined : 'סימון רטרואקטיבי של ארוחות'}
-      >
+      <Section>
         {loading ? null : rows.length === 0 ? (
           <EmptyState
             title="אין ארוחות ברשימה"
@@ -221,10 +216,9 @@ function MealRowItem({
                 {p.unit} ·{' '}
               </span>
             ))}
-            {log?.description?.trim() || (state === 'skipped' ? 'דילגת' : 'לחצו לפרטים')}
+            {log?.description?.trim() || (state === 'skipped' ? 'דילגת' : '')}
           </p>
         </div>
-        <IconEdit size={14} className="shrink-0 text-fg-ghost" />
       </button>
 
       {state === 'eaten' ? (
@@ -233,20 +227,20 @@ function MealRowItem({
         </button>
       ) : state === 'skipped' ? (
         <>
-          <button type="button" className={EAT_IDLE} aria-label="סמן כנאכלה" onClick={onEat}>
-            <IconCheck size={18} />
-          </button>
           <button type="button" className={QUIET} aria-label="אפס סימון" onClick={onClear}>
             <IconX size={18} />
+          </button>
+          <button type="button" className={EAT_IDLE} aria-label="סמן כנאכלה" onClick={onEat}>
+            <IconCheck size={18} />
           </button>
         </>
       ) : (
         <>
-          <button type="button" className={EAT_IDLE} aria-label={`אכלתי: ${row.name}`} onClick={onEat}>
-            <IconCheck size={18} />
-          </button>
           <button type="button" className={QUIET} aria-label={`דילגתי: ${row.name}`} onClick={onSkip}>
             <IconX size={18} />
+          </button>
+          <button type="button" className={EAT_IDLE} aria-label={`אכלתי: ${row.name}`} onClick={onEat}>
+            <IconCheck size={18} />
           </button>
         </>
       )}

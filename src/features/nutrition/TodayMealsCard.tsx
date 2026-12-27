@@ -22,7 +22,14 @@ export function TodayMealsCard() {
   const rows = useMemo(() => mealRowsForDay(slots ?? [], logs ?? [], today), [slots, logs, today]);
   const totals = useMemo(() => dayTotals(rows), [rows]);
 
-  if (slots === undefined || logs === undefined) return null;
+  if (slots === undefined || logs === undefined) {
+    // Hold the card's place, or everything below it jumps when it loads.
+    return (
+      <Section title="ארוחות היום">
+        <div className="card h-[4.25rem]" aria-busy="true" />
+      </Section>
+    );
+  }
   // Nothing to track and nothing logged: the user removed every meal on purpose.
   if (rows.length === 0) return null;
 

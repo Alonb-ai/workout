@@ -146,7 +146,7 @@ export function WeeklySummaryPage() {
       </div>
 
       {!summary ? (
-        <div className="card p-6 text-center text-fg-muted">טוען…</div>
+        <div className="min-h-[60vh]" aria-busy="true" />
       ) : (
         <>
           <section className="card p-3.5 mb-5" aria-label="סיכום השבוע">

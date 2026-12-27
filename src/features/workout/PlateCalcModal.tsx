@@ -56,7 +56,7 @@ export function PlateCalcModal({
           <div className="card p-4 text-center">
             <p className="eyebrow">{isMachine ? 'מכונה / סטאק' : 'ללא מוט'}</p>
             <p className="num-display text-xl mt-2">
-              {netWeight.toFixed(2)} <span className="text-sm text-fg-muted">ק״ג</span>
+              {kg(netWeight)} <span className="text-sm text-fg-muted">ק״ג</span>
             </p>
             <p className="text-xs text-fg-muted mt-2">
               {isMachine ? 'תרגיל מכונה/סטאק — אין פלטות לחישוב.' : 'אין מוט מוגדר לתרגיל זה.'}
@@ -79,11 +79,11 @@ export function PlateCalcModal({
                 <div>
                   <p className="eyebrow">משקל נטו (ללא מוט)</p>
                   <p className="num-display text-xl leading-none mt-1">
-                    {netWeight.toFixed(2)} <span className="text-sm text-fg-muted">ק״ג</span>
+                    {kg(netWeight)} <span className="text-sm text-fg-muted">ק״ג</span>
                   </p>
                 </div>
                 <p className="text-2xs text-fg-dim">
-                  משקל המוט/ידית <span className="num text-fg-muted">{barWeight.toFixed(2)}</span> ק״ג
+                  משקל המוט/ידית <span className="num text-fg-muted">{kg(barWeight)}</span> ק״ג
                 </p>
               </div>
 
@@ -124,20 +124,18 @@ export function PlateCalcModal({
               </div>
             </div>
 
-            <div className="card-flat grid grid-cols-3 divide-x divide-x-reverse divide-line">
-              <Stat label="נטו לצד" value={layout.perSideNet.toFixed(2)} unit="ק״ג" />
-              <Stat label="סה״כ במוט" value={layout.achievedTotal.toFixed(2)} unit="ק״ג" />
-              <Stat
-                label={layout.exact ? 'התאמה' : 'הפרש'}
-                value={
-                  layout.exact
-                    ? 'מדויק'
-                    : `${layout.remainderNet > 0 ? '+' : ''}${layout.remainderNet.toFixed(2)}`
-                }
-                unit={layout.exact ? '' : 'ק״ג'}
-                tone={layout.exact ? 'good' : 'warn'}
-                mono={!layout.exact}
-              />
+            <div className="card-flat grid auto-cols-fr grid-flow-col divide-x divide-x-reverse divide-line">
+              <Stat label="נטו לצד" value={kg(layout.perSideNet)} unit="ק״ג" />
+              <Stat label="סה״כ במוט" value={kg(layout.achievedTotal)} unit="ק״ג" />
+              {/* An exact load needs no comment; only a miss does. */}
+              {!layout.exact && (
+                <Stat
+                  label="הפרש"
+                  value={`${layout.remainderNet > 0 ? '+' : ''}${kg(layout.remainderNet)}`}
+                  unit="ק״ג"
+                  tone="warn"
+                />
+              )}
             </div>
 
             {!layout.exact && (
@@ -152,6 +150,9 @@ export function PlateCalcModal({
     </Modal>
   );
 }
+
+/** 67.5, not 67.50: two decimals only when they are needed. */
+const kg = (v: number) => String(Number(v.toFixed(2)));
 
 function Stat({
   label,

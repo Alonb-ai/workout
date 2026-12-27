@@ -1,3 +1,4 @@
+import { canonicalMuscleName } from './muscleName';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
 import type { BodyMeasurement, ExerciseLog, ISODate, Session, SetLog } from '@/types';
 import {
@@ -118,7 +119,8 @@ export function buildWeeklySummary(args: {
     if (!cur && !prev) continue;
     const vol = s.weight * s.reps;
     const work = s.isDrop ? 0 : 1; // drop sets add volume, not sets
-    const name = logById.get(s.exerciseLogId)?.muscleGroupName?.trim() || 'אחר';
+    const log = logById.get(s.exerciseLogId);
+    const name = canonicalMuscleName(log?.muscleGroupName, log?.exerciseName);
     let m = muscles.get(name);
     if (!m) {
       m = { name, sets: 0, volume: 0, prevSets: 0, prevVolume: 0 };

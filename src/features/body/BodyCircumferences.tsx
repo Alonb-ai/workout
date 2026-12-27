@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format, parseISO } from 'date-fns';
+import { niceAxis } from '@/utils/niceAxis';
 import { formatHebDate } from '@/utils/dates';
 import type { BodyMeasurement } from '@/types';
 import { CIRCUMFERENCES, circumferenceChange, type CircumferenceKey } from './bodyMetrics';
@@ -67,7 +68,7 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
       {data.length >= 2 ? (
         <div className="h-40 mt-3">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 4, right: 0, left: -10, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="2 4" vertical={false} />
               <XAxis
                 dataKey="date"
@@ -77,7 +78,7 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
                 tickMargin={8}
                 minTickGap={24}
               />
-              <YAxis axisLine={false} tickLine={false} width={40} domain={['dataMin - 1', 'dataMax + 1']} />
+              <YAxis axisLine={false} tickLine={false} width={40} {...niceAxis(data.map((d) => d.value))} />
               <Tooltip
                 cursor={{ stroke: '#2c323a', strokeWidth: 1 }}
                 contentStyle={{

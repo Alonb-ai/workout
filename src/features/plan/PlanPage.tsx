@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { db, newId, now } from '@/db/db';
 import {
   IconBarbell,
@@ -12,6 +12,7 @@ import {
   IconPlus,
   IconTrash,
 } from '@/components/Icon';
+import { ToggleRow } from '@/components/ToggleRow';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
 import { Modal } from '@/components/Modal';
@@ -249,7 +250,7 @@ export function PlanPage() {
 
       {/* The plan switcher is a chip track: one recessed groove with the active
           pill riding on top, same as the segmented controls elsewhere. */}
-      {plans.length > 0 && (
+      {plans.length > 1 && (
         <div className="field mb-3 flex gap-1 overflow-x-auto no-scrollbar rounded-full p-1">
           {plans.map((p) => (
             <button
@@ -279,8 +280,7 @@ export function PlanPage() {
       ) : (
         <>
           {/* The h1 already carries the plan's identity, so this card is its
-              description plus the three plan-level actions — dimmed, because
-              they are not what the user came here to read. */}
+              description and the way into editing it. */}
           {plan && (
             <div className="card mb-4 p-2 ps-3">
               <div className="flex items-center gap-1">
@@ -298,20 +298,6 @@ export function PlanPage() {
                   }}
                 >
                   <IconEdit size={17} />
-                </button>
-                <button
-                  className="btn-icon text-fg-dim hover:text-fg"
-                  aria-label="שכפל"
-                  onClick={() => duplicatePlan(plan)}
-                >
-                  <IconCopy size={17} />
-                </button>
-                <button
-                  className="btn-icon text-fg-ghost hover:text-bad"
-                  aria-label="מחק תכנית"
-                  onClick={() => deletePlan(plan)}
-                >
-                  <IconTrash size={17} />
                 </button>
               </div>
               {!plan.isActive && (
@@ -420,11 +406,36 @@ export function PlanPage() {
                 onChange={(e) => setEditPlanDraft({ ...editPlanDraft, description: e.target.value })}
               />
             </div>
+            <SheetActions>
+              <button
+                className="btn-subtle"
+                onClick={() => {
+                  setEditPlanOpen(false);
+                  void duplicatePlan(editPlanDraft);
+                }}
+              >
+                <IconCopy size={16} /> שכפל תכנית
+              </button>
+              <button
+                className="btn-subtle hover:text-bad"
+                onClick={() => {
+                  setEditPlanOpen(false);
+                  void deletePlan(editPlanDraft);
+                }}
+              >
+                <IconTrash size={16} /> מחק תכנית
+              </button>
+            </SheetActions>
           </div>
         )}
       </Modal>
     </div>
   );
+}
+
+/** What else can be done to the thing being edited, under its fields. */
+function SheetActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap gap-2 border-t border-line pt-3">{children}</div>;
 }
 
 // ============================================================================
@@ -443,6 +454,32 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
   const [expanded, setExpanded] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [draft, setDraft] = useState(workout);
+
+  const onDelete = async () => {
+    setEditOpen(false);
+    const unsaved = await unsavedSetsFor([workout.id]);
+    const ok = await confirmDialog({
+      title: `למחוק "${workout.name}"?`,
+      body:
+        'יימחקו גם קבוצות השרירים שמתחת לאימון זה. תרגילים עם היסטוריה יעברו לספריית התרגילים, עם כל ההתקדמות שלהם.' +
+        (unsaved > 0
+          ? ` יש כאן אימון פתוח עם ${unsaved} סטים שטרם נשמרו — הוא יישאר במסך הבית לשמירה.`
+          : ''),
+      destructive: true,
+      confirmLabel: 'מחק',
+    });
+    if (!ok) return;
+    await db.transaction(
+      'rw',
+      [db.workouts, db.muscleGroups, db.exercises, db.exerciseLogs, db.workoutDrafts],
+      async () => {
+        await retireWorkoutExercises(workout.id);
+        await db.muscleGroups.where('workoutId').equals(workout.id).delete();
+        await deleteEmptyDrafts([workout.id]);
+        await db.workouts.delete(workout.id);
+      },
+    );
+  };
 
   return (
     <div
@@ -480,9 +517,6 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
               </span>
               {workout.name}
             </p>
-            <p className="mt-1 text-2xs text-fg-dim">
-              מנוחה ברירת מחדל: {formatRest(workout.defaultRestSec)} דק׳
-            </p>
           </div>
           <IconChevronDown
             size={18}
@@ -501,36 +535,6 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
           }}
         >
           <IconEdit size={17} />
-        </button>
-        <button
-          className="btn-icon text-fg-ghost hover:text-bad"
-          aria-label="מחק אימון"
-          onClick={async () => {
-            const unsaved = await unsavedSetsFor([workout.id]);
-            const ok = await confirmDialog({
-              title: `למחוק "${workout.name}"?`,
-              body:
-                'יימחקו גם קבוצות השרירים שמתחת לאימון זה. תרגילים עם היסטוריה יעברו לספריית התרגילים, עם כל ההתקדמות שלהם.' +
-                (unsaved > 0
-                  ? ` יש כאן אימון פתוח עם ${unsaved} סטים שטרם נשמרו — הוא יישאר במסך הבית לשמירה.`
-                  : ''),
-              destructive: true,
-              confirmLabel: 'מחק',
-            });
-            if (!ok) return;
-            await db.transaction(
-              'rw',
-              [db.workouts, db.muscleGroups, db.exercises, db.exerciseLogs, db.workoutDrafts],
-              async () => {
-                await retireWorkoutExercises(workout.id);
-                await db.muscleGroups.where('workoutId').equals(workout.id).delete();
-                await deleteEmptyDrafts([workout.id]);
-                await db.workouts.delete(workout.id);
-              },
-            );
-          }}
-        >
-          <IconTrash size={17} />
         </button>
       </div>
 
@@ -591,6 +595,11 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
               withSteppers
             />
           </div>
+          <SheetActions>
+            <button className="btn-subtle hover:text-bad" onClick={onDelete}>
+              <IconTrash size={16} /> מחק אימון
+            </button>
+          </SheetActions>
         </div>
       </Modal>
     </div>
@@ -747,35 +756,36 @@ function MuscleGroupCard({ group }: { group: MuscleGroup }) {
             {group.name}
           </button>
         )}
-        {!editing && (
-          <span className="num shrink-0 px-1 text-2xs text-fg-ghost">{exercises.length}</span>
+        {editing && (
+          <button
+            className="btn-icon text-fg-ghost hover:text-bad"
+            aria-label="מחק קבוצת שרירים"
+            // Keep the name field focused, or its blur closes this before the tap lands.
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={async () => {
+              const ok = await confirmDialog({
+                title: `למחוק "${group.name}"?`,
+                body: 'תרגילים עם היסטוריה יעברו לספריית התרגילים, עם כל ההתקדמות שלהם. תרגילים ריקים יימחקו.',
+                destructive: true,
+                confirmLabel: 'מחק',
+              });
+              if (!ok) return;
+              await db.transaction(
+                'rw',
+                [db.muscleGroups, db.exercises, db.workouts, db.exerciseLogs, db.workoutDrafts],
+                async () => {
+                  const ids = (await db.exercises.where('muscleGroupId').equals(group.id).toArray())
+                    .filter(isLive)
+                    .map((e) => e.id);
+                  await retireExercises(ids);
+                  await db.muscleGroups.delete(group.id);
+                },
+              );
+            }}
+          >
+            <IconTrash size={14} />
+          </button>
         )}
-        <button
-          className="btn-icon text-fg-ghost hover:text-bad"
-          aria-label="מחק קבוצת שרירים"
-          onClick={async () => {
-            const ok = await confirmDialog({
-              title: `למחוק "${group.name}"?`,
-              body: 'תרגילים עם היסטוריה יעברו לספריית התרגילים, עם כל ההתקדמות שלהם. תרגילים ריקים יימחקו.',
-              destructive: true,
-              confirmLabel: 'מחק',
-            });
-            if (!ok) return;
-            await db.transaction(
-              'rw',
-              [db.muscleGroups, db.exercises, db.workouts, db.exerciseLogs, db.workoutDrafts],
-              async () => {
-                const ids = (await db.exercises.where('muscleGroupId').equals(group.id).toArray())
-                  .filter(isLive)
-                  .map((e) => e.id);
-                await retireExercises(ids);
-                await db.muscleGroups.delete(group.id);
-              },
-            );
-          }}
-        >
-          <IconTrash size={14} />
-        </button>
       </div>
       {exercises.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEx}>
@@ -810,12 +820,23 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
   const [moveOpen, setMoveOpen] = useState(false);
   const [draft, setDraft] = useState(ex);
 
+  const onRemove = async () => {
+    setEditOpen(false);
+    const ok = await confirmDialog({
+      title: `להוציא את "${ex.name}" מהתכנית?`,
+      body: 'הוא לא ייטען יותר לאימונים. אם יש לו היסטוריה, הוא עובר לספריית התרגילים עם כל ההתקדמות, ואפשר להחזיר אותו בכל רגע.',
+      confirmLabel: 'הוצא',
+    });
+    if (!ok) return;
+    const res = await removeExerciseFromPlan(ex.id);
+    toast.success(res === 'archived' ? 'הועבר לספריית התרגילים' : 'התרגיל הוסר');
+  };
+
   return (
     <li
       ref={setNodeRef}
       style={style}
       className={cn(
-        'pb-1.5',
         // Only a lifted row gets its own surface; at rest it is part of the list.
         isDragging && 'rounded-xl bg-ink-850 shadow-card',
       )}
@@ -830,71 +851,24 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
         >
           <IconGrip size={14} />
         </button>
-        <p className="flex-1 min-w-0 line-clamp-2 text-sm font-medium">{ex.name}</p>
         <button
-          className="btn-icon text-fg-dim hover:text-fg"
-          aria-label="ערוך"
+          className="min-w-0 flex-1 py-2 pe-2 text-right"
           onClick={() => {
             setDraft(ex);
             setEditOpen(true);
           }}
         >
-          <IconEdit size={15} />
-        </button>
-        <button
-          className="btn-icon text-fg-dim hover:text-fg"
-          aria-label="העבר תרגיל"
-          onClick={() => setMoveOpen(true)}
-        >
-          <IconMove size={15} />
-        </button>
-        <button
-          className="btn-icon text-fg-ghost hover:text-bad"
-          aria-label="הסר תרגיל"
-          onClick={async () => {
-            const ok = await confirmDialog({
-              title: `להוציא את "${ex.name}" מהתכנית?`,
-              body: 'הוא לא ייטען יותר לאימונים. אם יש לו היסטוריה — הוא עובר לספריית התרגילים עם כל ההתקדמות, ואפשר להחזיר אותו בכל רגע.',
-              confirmLabel: 'הוצא',
-            });
-            if (!ok) return;
-            const res = await removeExerciseFromPlan(ex.id);
-            toast.success(res === 'archived' ? 'הועבר לספריית התרגילים' : 'התרגיל הוסר');
-          }}
-        >
-          <IconTrash size={15} />
+          <span className="block line-clamp-2 text-sm font-medium">{ex.name}</span>
+          <span className="block text-2xs text-fg-dim">
+            {/* LTR-isolated: at RTL base level "3×10-12" reorders into "10-12×3". */}
+            <bdi dir="ltr" className="num">
+              {`${ex.targetSets}×${ex.targetRepsMin}-${ex.targetRepsMax}`}
+            </bdi>
+            {' · מנוחה '}
+            <span className="num">{formatRest(ex.defaultRestSec)}</span>
+          </span>
         </button>
       </div>
-
-      {/* The prescription facts get the full width of the row rather than the
-          scrap left over between three icon buttons — the set×rep target
-          carries the weight, everything else recedes behind it. */}
-      {/* Every numeric token is `dir="ltr"`-isolated: at RTL base level the bidi
-          algorithm reorders "3×10-12" into "10-12×3", which reads as a
-          completely different prescription. Hebrew words stay OUT of `.num` —
-          the mono face has no Hebrew and falls back to spaced-out glyphs. */}
-      <p className="-mt-1.5 ps-11 pe-2 text-2xs leading-snug text-fg-dim">
-        <span dir="ltr" className="num font-semibold text-fg-muted">
-          {`${ex.targetSets}×${ex.targetRepsMin}-${ex.targetRepsMax}`}
-        </span>
-        {ex.barWeight > 0 && (
-          <>
-            {' · מוט '}
-            <span className="num">{`${ex.barWeight} ק״ג`}</span>
-          </>
-        )}
-        {ex.isMachine && ' · מכונה'}
-        {' · מנוחה '}
-        <span dir="ltr" className="num">
-          {formatRest(ex.defaultRestSec)}
-        </span>
-        {ex.incrementKg !== undefined && (
-          <>
-            {' · קפיצה '}
-            <span className="num text-accent-text/80">{`${ex.incrementKg} ק״ג`}</span>
-          </>
-        )}
-      </p>
 
       <Modal
         open={editOpen}
@@ -1023,15 +997,11 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
               />
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="w-5 h-5 accent-orange-500"
-                  checked={!!draft.isMachine}
-                  onChange={(e) => setDraft({ ...draft, isMachine: e.target.checked })}
-                />
-                מכונה/סטאק
-              </label>
+              <ToggleRow
+                title="מכונה/סטאק"
+                checked={!!draft.isMachine}
+                onChange={(v) => setDraft({ ...draft, isMachine: v })}
+              />
             </div>
           </div>
           <div>
@@ -1047,9 +1017,20 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
             exercise={draft}
             onChange={(muscles) => setDraft({ ...draft, muscles })}
           />
-          <p className="text-2xs text-fg-muted">
-            תזכורת: המשקלים נשמרים נטו. שדה המוט משמש רק לחישוב הפלטות.
-          </p>
+          <SheetActions>
+            <button
+              className="btn-subtle"
+              onClick={() => {
+                setEditOpen(false);
+                setMoveOpen(true);
+              }}
+            >
+              <IconMove size={16} /> העבר תרגיל
+            </button>
+            <button className="btn-subtle hover:text-bad" onClick={onRemove}>
+              <IconTrash size={16} /> הסר תרגיל
+            </button>
+          </SheetActions>
         </div>
       </Modal>
 

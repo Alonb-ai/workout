@@ -22,7 +22,7 @@ import { formatHebDate, formatHebDateShort, formatHebDayMonth, todayISO } from '
 import { daysSinceLastWorkout } from '@/utils/dates';
 import { commitDraft } from '../workout/buildSession';
 import { isDraftStale } from '../workout/unsavedWorkoutPlan';
-import { getLatestBodyMeasurement } from '@/db/queries';
+import { draftHasWork, getLatestBodyMeasurement } from '@/db/queries';
 import { toast } from '@/store/toast';
 import { useStallFlags } from './useStallFlags';
 import { useTodaySupplements } from '../supplements/useTodaySupplements';
@@ -84,7 +84,7 @@ export function DashboardPage() {
   // Conflating them replaced the whole dashboard with "אין תכנית פעילה" for a
   // frame on every single visit.
   if (activePlan === undefined) {
-    return <div className="card p-6 text-center text-fg-muted mt-6">טוען…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   if (!activePlan) {
@@ -116,6 +116,10 @@ export function DashboardPage() {
       if (a.lastDate === b.lastDate) return a.w.order - b.w.order;
       return a.lastDate < b.lastDate ? -1 : 1;
     })[0]?.w;
+
+  const hasOpenWorkout = (drafts ?? []).some(
+    (d) => d.sessionDate >= today && !isDraftStale(d, Date.now()) && draftHasWork(d),
+  );
 
   const daysSince = daysSinceLastWorkout((completedSessions ?? []).map((s) => s.date));
 
@@ -259,8 +263,9 @@ export function DashboardPage() {
         </motion.div>
       )}
 
-      {/* Next workout card */}
-      {nextWorkout && (
+      {/* Next workout card. Not while a workout is open: one thing to continue
+          beats two orange cards pulling at different workouts. */}
+      {nextWorkout && !hasOpenWorkout && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

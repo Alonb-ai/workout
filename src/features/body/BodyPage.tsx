@@ -22,6 +22,7 @@ import { ProfileModal } from './ProfileModal';
 import { BodyPhotos } from './BodyPhotos';
 import { BodyCircumferences } from './BodyCircumferences';
 import { CIRCUMFERENCES } from './bodyMetrics';
+import { niceAxis } from '@/utils/niceAxis';
 import { formatHebDate } from '@/utils/dates';
 import { format, parseISO, differenceInDays, isToday, isYesterday } from 'date-fns';
 import { he } from 'date-fns/locale';
@@ -52,7 +53,8 @@ function shortHebDate(iso: string): string {
   const d = parseISO(iso);
   if (isToday(d)) return 'היום';
   if (isYesterday(d)) return 'אתמול';
-  return format(d, 'd בMMMM', { locale: he });
+  // Another year must say so, or "26 במאי" above "30 ביוני" reads as out of order.
+  return format(d, d.getFullYear() === new Date().getFullYear() ? 'd בMMMM' : 'd בMMMM yyyy', { locale: he });
 }
 
 export function BodyPage() {
@@ -294,7 +296,7 @@ export function BodyPage() {
                         axisLine={false}
                         tickLine={false}
                         width={46}
-                        domain={['dataMin - 1', 'dataMax + 1']}
+                        {...niceAxis(list.map((m) => m.bodyWeight))}
                       />
                       {hasFat && (
                         <YAxis
@@ -303,7 +305,7 @@ export function BodyPage() {
                           axisLine={false}
                           tickLine={false}
                           width={34}
-                          domain={['dataMin - 1', 'dataMax + 1']}
+                          {...niceAxis(list.map((m) => m.fatPct))}
                         />
                       )}
                       <Tooltip

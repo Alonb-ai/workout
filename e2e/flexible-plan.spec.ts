@@ -29,7 +29,7 @@ async function openLibrary(page: Page) {
 }
 
 const libraryRow = (page: Page, name: string) =>
-  page.getByRole('listitem').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'החזר לתכנית' }) });
+  page.getByRole('listitem').filter({ has: page.getByRole('button', { name: new RegExp(`${name}.*(אימון|היסטוריה)`) }) });
 
 test('a session-only swap survives a reload and leaves the plan alone', async ({ page }) => {
   const errors = failOnConsoleErrors(page);
@@ -75,7 +75,8 @@ test('removing an exercise from the plan keeps its history, and restoring it res
   await openPlan(page);
   await page.getByRole('button', { name: /^UAUpper A/ }).click();
   const row = workoutCard(page, '^UAUpper A').getByRole('listitem').filter({ hasText: BENCH });
-  await row.getByLabel('הסר תרגיל').click();
+  await row.getByRole('button', { name: /מנוחה/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'הסר תרגיל' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'הוצא', exact: true }).click();
   await expect(page.getByText('הועבר לספריית התרגילים')).toBeVisible();
 
@@ -91,6 +92,7 @@ test('removing an exercise from the plan keeps its history, and restoring it res
   // …and back, with its last session intact.
   await openPlan(page);
   await openLibrary(page);
+  await libraryRow(page, BENCH).getByRole('button', { name: BENCH }).click();
   await libraryRow(page, BENCH).getByRole('button', { name: 'החזר לתכנית' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'חזה', exact: true }).click();
   await expect(page.getByText(/הוחזר ל/)).toBeVisible();
@@ -133,7 +135,8 @@ test('an exercise can be moved to another workout, history and all', async ({ pa
   await openPlan(page);
   await page.getByRole('button', { name: /^UAUpper A/ }).click();
   const row = workoutCard(page, '^UAUpper A').getByRole('listitem').filter({ hasText: 'Lateral Raise' });
-  await row.getByLabel('העבר תרגיל').click();
+  await row.getByRole('button', { name: /מנוחה/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'העבר תרגיל' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'גב-רוחב', exact: true }).click();
   await expect(page.getByText(/הועבר ל/)).toBeVisible();
 

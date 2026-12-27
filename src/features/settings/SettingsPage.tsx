@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Section } from '@/components/Section';
 import { Modal } from '@/components/Modal';
+import { ToggleRow } from '@/components/ToggleRow';
 import { NumberInput } from '@/components/NumberInput';
 import {
-  IconBell,
   IconCheck,
   IconDownload,
   IconPlus,
@@ -11,7 +11,6 @@ import {
   IconTrash,
   IconUpload,
 } from '@/components/Icon';
-import { cn } from '@/utils/cn';
 import { useSettings, updateSettings } from '@/hooks/useSettings';
 import { toast } from '@/store/toast';
 import { confirmDialog } from '@/components/Confirm';
@@ -47,49 +46,6 @@ function Row({
         {sub && <p className="text-2xs text-fg-dim mt-0.5">{sub}</p>}
       </div>
       <div className="shrink-0 flex items-center gap-2">{children}</div>
-    </li>
-  );
-}
-
-/**
- * A switch rather than a checkbox: the track is a recessed groove and the knob
- * rides on it, which is the same lit/carved logic the rest of the app uses. The
- * real <input> stays in the DOM (screen-reader only) so the label still names it.
- */
-function ToggleRow({
-  title,
-  sub,
-  checked,
-  onChange,
-}: {
-  title: string;
-  sub?: ReactNode;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <li>
-      <label className="flex items-center gap-3 px-3 py-2.5 min-h-[56px] cursor-pointer">
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-medium">{title}</span>
-          {sub && <span className="block text-2xs text-fg-dim mt-0.5">{sub}</span>}
-        </span>
-        <input
-          type="checkbox"
-          className="peer sr-only"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span
-          aria-hidden
-          className="relative h-7 w-12 shrink-0 field rounded-full transition-colors duration-150
-                     peer-checked:bg-accent peer-checked:border-accent
-                     peer-focus-visible:ring-2 peer-focus-visible:ring-accent-ring
-                     peer-checked:[&>span]:start-[1.375rem] peer-checked:[&>span]:bg-ink-950"
-        >
-          <span className="absolute top-1/2 -translate-y-1/2 start-1 h-5 w-5 rounded-full bg-fg-dim transition-[inset-inline-start,background-color] duration-150" />
-        </span>
-      </label>
     </li>
   );
 }
@@ -234,7 +190,7 @@ export function SettingsPage() {
 
       <Section title="אימון">
         <ul className="card divide-y divide-line overflow-hidden">
-          <Row title="מנוחה ברירת מחדל" sub="שניות · נטענת בכל תרגיל שאין לו זמן משלו">
+          <Row title="מנוחה ברירת מחדל" sub="בשניות, לתרגיל בלי זמן משלו">
             <NumberInput
               value={settings.restTimerDefaultSec}
               onChange={(v) =>
@@ -247,82 +203,63 @@ export function SettingsPage() {
               className="w-40"
             />
           </Row>
-          <ToggleRow
-            title="צליל + רטט בסיום מנוחה"
-            sub={
-              native
-                ? 'גם בהתראה שמגיעה כשהטלפון נעול'
-                : 'נשמע רק כשהאפליקציה פתוחה על המסך'
-            }
-            checked={settings.restTimerSound}
-            onChange={(v) => updateSettings({ restTimerSound: v })}
-          />
-          {native && (
+          <li>
             <ToggleRow
-              title="אימון במסך הנעילה ובאי הדינמי"
-              sub="הסט הבא, ספירת המנוחה, סימון סט ודירוג מאמץ בלי לפתוח את האפליקציה, והתראה כשהמנוחה נגמרת"
-              checked={settings.restTimerLockScreen !== false}
-              onChange={(v) => updateSettings({ restTimerLockScreen: v })}
+              title="צליל + רטט בסיום מנוחה"
+              sub={
+                native
+                  ? 'גם כשהטלפון נעול'
+                  : 'רק כשהאפליקציה פתוחה'
+              }
+              checked={settings.restTimerSound}
+              onChange={(v) => updateSettings({ restTimerSound: v })}
             />
+          </li>
+          {native && (
+            <li>
+              <ToggleRow
+                title="אימון במסך הנעילה ובאי הדינמי"
+                sub="מסמנים סטים ורואים את המנוחה בלי לפתוח את האפליקציה"
+                checked={settings.restTimerLockScreen !== false}
+                onChange={(v) => updateSettings({ restTimerLockScreen: v })}
+              />
+            </li>
           )}
           {native && (
-            <ToggleRow
-              title="תזכורת לאימון שלא נשמר"
-              sub="התראה אחרי שעתיים בלי שינוי באימון פתוח עם סטים, ושוב אחרי 12 שעות"
-              checked={settings.unsavedWorkoutReminder !== false}
-              onChange={(v) => updateSettings({ unsavedWorkoutReminder: v })}
-            />
+            <li>
+              <ToggleRow
+                title="תזכורת לאימון שלא נשמר"
+                sub="אחרי שעתיים בלי שינוי, ושוב אחרי 12 שעות"
+                checked={settings.unsavedWorkoutReminder !== false}
+                onChange={(v) => updateSettings({ unsavedWorkoutReminder: v })}
+              />
+            </li>
           )}
         </ul>
       </Section>
 
       <Section title="התראות">
-        <div className="card overflow-hidden">
-          <div className="flex items-center gap-3 px-3 py-3">
-            <span
-              className={cn(
-                'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
-                notificationsOn
-                  ? 'bg-good/[0.12] text-good border border-good/30'
-                  : 'bg-ink-800 text-fg-dim border border-line-muted',
-              )}
-            >
-              <IconBell />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="eyebrow">התראות תוספים</p>
-              <p className={cn('text-sm font-semibold mt-0.5', notificationsOn && 'text-good')}>
-                {notificationsOn ? 'פעיל' : 'כבוי'}
-              </p>
-            </div>
-            {!notificationsOn ? (
-              <button className="btn-primary !min-h-10 text-xs" onClick={enableNotifications}>
-                הפעל
-              </button>
-            ) : (
-              <button
-                className="btn-ghost !min-h-10 text-xs"
-                onClick={() => updateSettings({ notificationsEnabled: false })}
-              >
-                כבה
-              </button>
-            )}
-          </div>
-          <p className="px-3 pb-3 text-2xs text-fg-dim">
-            {native
-              ? 'התזכורות מתוזמנות במכשיר ומגיעות גם כשהאפליקציה סגורה.'
-              : 'ב-iOS דרושה התקנה כ-PWA (הוסף למסך הבית) כדי שהתראות יעבדו.'}
-          </p>
-        </div>
-
-        <ul className="card divide-y divide-line overflow-hidden mt-2">
-          <ToggleRow
-            title="תזכורת שבועית למדידת גוף"
-            sub="מדלגת אם כבר רשמת מדידה באותו יום"
-            checked={settings.bodyReminderEnabled ?? false}
-            onChange={(v) => updateSettings({ bodyReminderEnabled: v })}
-          />
-          {settings.bodyReminderEnabled && (
+        <ul className="card divide-y divide-line overflow-hidden">
+          <li>
+            <ToggleRow
+              title="תזכורות"
+              sub={native ? 'לתוספים ולמדידת גוף' : 'לתוספים ולמדידת גוף. באייפון צריך קודם להוסיף את האפליקציה למסך הבית'}
+              checked={notificationsOn}
+              onChange={(v) =>
+                void (v ? enableNotifications() : updateSettings({ notificationsEnabled: false }))
+              }
+            />
+          </li>
+          <li>
+            <ToggleRow
+              title="תזכורת שבועית למדידת גוף"
+              sub="מדלגת אם כבר רשמת מדידה באותו יום"
+              checked={notificationsOn && (settings.bodyReminderEnabled ?? false)}
+              disabled={!notificationsOn}
+              onChange={(v) => updateSettings({ bodyReminderEnabled: v })}
+            />
+          </li>
+          {notificationsOn && settings.bodyReminderEnabled && (
             <li className="px-3 py-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -357,9 +294,6 @@ export function SettingsPage() {
                   />
                 </div>
               </div>
-              <p className="text-2xs text-fg-dim mt-2">
-                דורש גם הפעלת "התראות תוספים" למעלה (משתמש באותו ערוץ הרשאה).
-              </p>
             </li>
           )}
         </ul>
@@ -367,11 +301,11 @@ export function SettingsPage() {
 
       <Section
         title="מלאי פלטות"
-        description="לחישוב פלטות בלבד. כמות = מספר הפלטות הכולל שברשותך (לא זוגות)."
+        description="הכמות היא כל הפלטות שיש לך, לא זוגות."
       >
         <ul className="card divide-y divide-line overflow-hidden">
           <li className="flex items-center gap-2 px-3 pt-2.5 pb-1.5">
-            <span className="eyebrow w-24">משקל</span>
+            <span className="eyebrow w-24">משקל (ק״ג)</span>
             <span className="eyebrow flex-1">כמות</span>
           </li>
           {settings.plateInventory
@@ -385,7 +319,6 @@ export function SettingsPage() {
                     value={p.weight}
                     onChange={(v) => onChangePlate(idx, v === '' ? 0 : Number(v), p.qty)}
                     ariaLabel="משקל פלטה (kg)"
-                    suffix="ק״ג"
                     step={0.25}
                     decimals={2}
                     min={0.25}
@@ -421,10 +354,8 @@ export function SettingsPage() {
             </button>
           </li>
         </ul>
-        <p className="mt-2 px-1 text-2xs text-fg-dim leading-relaxed">
-          המשקלים שאתה רושם הם תמיד <strong className="text-fg">נטו</strong> — פלטות/סטאק בלבד,
-          ללא משקל המוט. שדה משקל המוט בכל תרגיל משמש{' '}
-          <strong className="text-fg">אך ורק</strong> לחישוב הפלטות.
+        <p className="mt-2 px-1 text-2xs text-fg-dim">
+          המשקלים שאתה רושם הם נטו. משקל המוט משמש רק לחישוב הפלטות.
         </p>
       </Section>
 
@@ -462,7 +393,7 @@ export function SettingsPage() {
           </button>
           <p className="text-2xs text-fg-dim text-center pt-0.5">
             {settings.lastBackupAt
-              ? `גיבוי אחרון: ${new Date(settings.lastBackupAt).toLocaleString('he-IL')}`
+              ? `גיבוי אחרון: ${new Date(settings.lastBackupAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`
               : 'עוד לא יצא גיבוי מהמכשיר הזה'}
           </p>
           <input
@@ -480,31 +411,17 @@ export function SettingsPage() {
       </Section>
 
       {!native && (
-      <Section
-        title="פוש לרקע (Cloudflare Worker)"
-        description="התראות שמגיעות גם כשהאפליקציה סגורה. נדרשת התקנת Worker — ראו worker/README.md."
-      >
-        <div className="card p-3 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="eyebrow">סטטוס</span>
-            <span className="flex items-center gap-2">
-              {settings.pushLastSyncAt ? (
-                <span className="text-2xs text-fg-dim">
-                  עודכן {new Date(settings.pushLastSyncAt).toLocaleString('he-IL')}
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  'chip',
-                  settings.pushSubscribed
-                    ? 'border-good/40 text-good bg-good/[0.08]'
-                    : 'border-line text-fg-muted',
-                )}
-              >
-                {settings.pushSubscribed ? 'פעיל' : 'לא פעיל'}
-              </span>
-            </span>
-          </div>
+      <details className="card mb-6 p-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+          שרת התראות (מתקדם)
+        </summary>
+        <div className="space-y-3">
+          <p className="text-2xs text-fg-dim">
+            {settings.pushSubscribed ? 'פעיל' : 'לא פעיל'}
+            {settings.pushLastSyncAt
+              ? `, עודכן ${new Date(settings.pushLastSyncAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}`
+              : ''}
+          </p>
           <div>
             <label className="label" htmlFor="push-backend-url">
               Backend URL
@@ -551,10 +468,10 @@ export function SettingsPage() {
             />
           </div>
           <p className="text-2xs text-fg-dim">
-            ההפעלה והבדיקה עצמן מתבצעות מעמוד התוספים, בכפתור "הפעל פוש לרקע".
+            את ההתקנה עושים לפי worker/README.md, ומפעילים בעמוד התוספים.
           </p>
         </div>
-      </Section>
+      </details>
       )}
 
       {/* Kept away from everything else, and reading as dangerous without a
