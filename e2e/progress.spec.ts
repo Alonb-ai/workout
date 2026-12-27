@@ -4,7 +4,12 @@ import {
   openWorkout,
   logSet,
   finishAndSave,
-  failOnConsoleErrors, progressTab } from './helpers';
+  failOnConsoleErrors,
+  progressTab,
+  setWorkoutDate,
+  fromExerciseMenu,
+  weightBox,
+} from './helpers';
 
 /**
  * Everything that reads history back: the per-exercise history page, the
@@ -15,13 +20,6 @@ import {
 
 const INCLINE = 'Incline DB Press';
 
-/** Index of each UA card's chart icon, in on-screen order. */
-const HISTORY_ICON: Record<string, number> = {
-  [BENCH]: 0,
-  [INCLINE]: 1,
-  'Overhead Press': 2,
-  'Lateral Raise': 3,
-};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** yyyy-MM-dd, N days before today, in local time (never UTC — that shifts a day). */
@@ -31,10 +29,10 @@ function daysAgo(n: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Open the per-exercise history page via the chart icon in the card header. */
+/** Open the per-exercise history page from the exercise's ⋯ menu. */
 async function openExerciseHistory(page: Page, exercise: string) {
   await openWorkout(page);
-  await page.getByLabel('היסטוריה').nth(HISTORY_ICON[exercise]!).click();
+  await fromExerciseMenu(page, 'היסטוריה', exercise);
   await expect(page.getByRole('heading', { name: exercise })).toBeVisible();
 }
 
@@ -53,7 +51,7 @@ const stat = (page: Page, label: string) =>
 /** Log one full 5×5 bench session on a given date. */
 async function benchSession(page: Page, date: string, weight: string, reps = '5') {
   await openWorkout(page);
-  await page.getByLabel('תאריך האימון').fill(date);
+  await setWorkoutDate(page, date);
   for (let i = 1; i <= 5; i++) await logSet(page, i, weight, reps);
   await finishAndSave(page);
 }
@@ -207,7 +205,7 @@ test('a "stalled" lift sitting at the top of its range is not told to deload', a
   await openWorkout(page);
   const strip = page.locator('.card', { hasText: BENCH }).first();
   await expect(strip.getByText('העלאת משקל')).toBeVisible();
-  await expect(strip.getByText('62.5', { exact: true })).toBeVisible();
+  await expect(weightBox(page, 1)).toHaveAttribute('placeholder', '62.5');
   expect(errors).toEqual([]);
 });
 

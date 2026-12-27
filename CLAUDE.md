@@ -199,8 +199,9 @@ difference between a logbook and a coach, so treat it as load-bearing.
 - **A first-ever session with no `seedWeight` has no prescription at all** — no ghost
   reps, and the ✓ button stays disabled, so one tap can't log a 0 kg set.
 
-The prescription reaches the UI as `DraftExercise.prescription`, is shown as the coloured
-strip at the top of each `ExerciseCard`, and is written into every set row as ghost text.
+The prescription reaches the UI as `DraftExercise.prescription` and is written into every set
+row as ghost text. The strip on the `ExerciseCard` shows last time's sets, and a coloured
+word only when today differs from the usual one more rep (increase, hold, deload).
 **Tapping ✓ on an untouched row adopts the ghost values as real numbers** — that one-tap
 path is the primary way sets get logged, so don't break it. Anything typed always wins.
 
@@ -226,7 +227,7 @@ Covered by `src/utils/progression.test.ts` and the E2E specs; run both after tou
   old id in `WorkoutDraft.removedExerciseIds` (so restore doesn't re-append it); "גם בתכנית"
   is `swapInPlan` — new exercise takes the old one's group + order, old one is archived.
   A swapped-away card that already holds completed sets is kept, never replaced.
-- **Reorder** (logger "סדר תרגילים" list, or ⋯ → הזז למעלה/למטה) is session-only:
+- **Reorder** (logger ⋯ → "סדר תרגילים") is session-only:
   `moveDraft` in `features/workout/reorder.ts` renumbers `order`; `WorkoutDraft.reordered`
   keeps a reorder-only draft alive across reload. Reconcile inserts plan exercises added
   mid-session after their plan predecessor, never re-sorting the user's order.
@@ -349,8 +350,8 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 - **Split sets (one arm / one leg)** are `sides: {right, left}` on `DraftSet` / `SetLog`
   (`utils/sides.ts`): one row, one weight, two rep boxes, still ONE set. `reps` is always
   the weaker side, so volume, 1RM, progression and the watch keep reading a single number;
-  write `sides` only through `withSides` / `withReps`. "צדדים" in the card footer splits
-  every open set, ⋯ on a row splits just that one. The next session opens split because
+  write `sides` only through `withSides` / `withReps`. ⋯ → "ימין ושמאל" splits
+  every open set, "צדדים" in "עריכת סטים" just that one. The next session opens split because
   `buildDraftForExercise` looks at last time's sets; nothing is stored on the exercise.
 - **Supersets**: neighbouring exercises sharing `Exercise.supersetGroup` (non-indexed,
   persisted when linked from the logger ⋯ menu). Membership is by adjacency
@@ -369,7 +370,7 @@ after with its `measure.cjs`. The style sweep removed the old side rules, glow, 
 shadows, chart gradients and labels above headings; don't bring them back.
 
 Tokens live in `tailwind.config.js`, primitives in `src/index.css` under `@layer
-components`. Reference implementations: the `PrescriptionStrip` in
+components`. Reference implementations: the `SetRow` layout in
 `features/workout/ExerciseCard.tsx` and the hero card + `Stat` tile in
 `features/dashboard/DashboardPage.tsx`. Match those rather than inventing a
 second language.
@@ -409,16 +410,20 @@ fonts.googleapis.com.
 framer measure and tween all six exercise cards on every keystroke.
 
 **Gym-first layout (2026-11-23 redesign).** Whatever is touched every set sits in
-the thumb zone. `WorkoutDock` pins progress + "סיים ושמור" above the tab bar and
+the thumb zone. `WorkoutDock` pins progress + "סיים אימון" above the tab bar and
 publishes `--dock-h`, which `.pb-tabbar*` and the rest timer bar add to their
-offsets. A set row is #, weight, reps, a 48px ✓ and a ⋯ that opens plate calc /
-RPE / delete (an RPE already set keeps that strip open). A card whose every set
+offsets. A set row is #, weight, reps and a 48px ✓, nothing else. The exercise's only
+button is ⋯: history, notes, warm-up, drop set, right/left split, order, swap, and
+"עריכת סטים", which opens split / plate calc / RPE / delete on every row until "סיום
+עריכה" (2026-12-27, 98 → 54 controls). "פלטות" stays on the card for barbell lifts. An RPE
+shows as text under its set. A card whose every set
 was ticked *in this sitting* folds to a summary line and scrolls the next card
 up; unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
 @capacitor/haptics in the app, `navigator.vibrate` on the web). Sheets (`Modal`)
 spring in and dismiss by dragging the header down. The logger header is one row
-(name, date, "החלף אימון" → a sheet of workout buttons named by code; E2E uses
-`pickWorkout`). Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
+(name and "החלף אימון" → a sheet with the date and workout buttons named by code; E2E
+uses `pickWorkout`, `setWorkoutDate`, `fromExerciseMenu`). A date other than today shows
+under the name. Finishing is one sheet that lists only the exercises with missing sets. Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
 saving a workout and "חזרה ליומן" open `?tab=journal`; E2E uses `progressTab`),
 and the journal pages 12 at a time. UI/UX skills for this work
 live in `.claude/skills` (clean-ui first; web-design-guidelines, apple-design, ui-ux-pro-max, hig-* for depth).

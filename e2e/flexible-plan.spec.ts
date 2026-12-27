@@ -113,7 +113,7 @@ test('a permanent swap puts the new exercise in the plan and archives the old on
   await expect(page.getByRole('heading', { name: NEW })).toBeVisible();
 
   // Start over: a fresh session is built from the plan, which now has it.
-  await page.getByLabel('התחל מחדש').click();
+  await page.getByRole('button', { name: 'התחל מחדש' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'התחל מחדש' }).click();
   await expect(page.getByRole('heading', { name: NEW })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Incline DB Press' })).toHaveCount(0);

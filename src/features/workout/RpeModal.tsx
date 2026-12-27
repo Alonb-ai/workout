@@ -23,8 +23,8 @@ export function RpeModal({ open, exerciseName, onPick, onSkip }: Props) {
       placement="center"
       title={
         <>
-          <span className="block truncate text-xs font-normal text-fg-muted">{exerciseName}</span>
-          <span className="mt-1 block text-base">כמה קשה היה הסט האחרון?</span>
+          <span className="block text-base">כמה קשה היה הסט האחרון?</span>
+          <span className="mt-1 block truncate text-xs font-normal text-fg-muted">{exerciseName}</span>
         </>
       }
     >

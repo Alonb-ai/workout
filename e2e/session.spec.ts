@@ -6,7 +6,10 @@ import {
   finishAndSave,
   weightBox,
   repsBox,
-  failOnConsoleErrors, pickWorkout } from './helpers';
+  failOnConsoleErrors,
+  pickWorkout,
+  fromExerciseMenu,
+} from './helpers';
 
 /**
  * The active logger, from the owner's chair. Everything here is something he
@@ -31,10 +34,6 @@ const setRows = (page: Page, exercise = BENCH) =>
 
 const removeSetButton = (page: Page, set: number, exercise = BENCH) =>
   page.getByLabel(`מחק · ${exercise} · סט ${set}`);
-
-/** The row's ⋯ — plate calc, RPE and delete sit behind it. */
-const rowMore = (page: Page, set: number, exercise = BENCH) =>
-  page.getByLabel(`עוד · ${exercise} · סט ${set}`);
 
 const rpeChip = (page: Page, set: number, exercise = BENCH) =>
   page.getByLabel(`ערוך RPE · ${exercise} · סט ${set}`);
@@ -90,7 +89,7 @@ test('an extra set and a deleted set both survive backgrounding + reload', async
   await logSet(page, 3, '65', '3');
 
   // Row 2 was a mis-tap — delete it. Rows renumber and the values shift up.
-  await rowMore(page, 2).click();
+  await fromExerciseMenu(page, 'עריכת סטים');
   await removeSetButton(page, 2).click();
   await expect(setRows(page)).toHaveCount(5);
   await expect(weightBox(page, 2)).toHaveValue('65');
@@ -112,14 +111,14 @@ test('an extra set and a deleted set both survive backgrounding + reload', async
 
 test('"ביטול" in the target editor discards, "שמור" reaches the next session', async ({ page }) => {
   await openWorkout(page);
-  await expect(page.getByText('חזה · 5×3-5 · מנוחה 3:00')).toBeVisible();
+  await expect(page.getByText('5×3-5 · מנוחה 3:00')).toBeVisible();
 
   // Open it, change everything, back out. Nothing may stick.
   await exerciseMenu(page, BENCH, /עריכת יעד/);
   await modalField(page, 'סטים').fill('3');
   await modalField(page, 'חזרות מינ׳').fill('8');
   await page.getByRole('button', { name: 'ביטול' }).click();
-  await expect(page.getByText('חזה · 5×3-5 · מנוחה 3:00')).toBeVisible();
+  await expect(page.getByText('5×3-5 · מנוחה 3:00')).toBeVisible();
   await expect(setRows(page)).toHaveCount(5);
 
   // Now for real: 3 × 6-8, 90 s rest.
@@ -130,7 +129,7 @@ test('"ביטול" in the target editor discards, "שמור" reaches the next se
   await modalField(page, 'מנוחה (שניות)').fill('90');
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
 
-  await expect(page.getByText('חזה · 3×6-8 · מנוחה 1:30')).toBeVisible();
+  await expect(page.getByText('3×6-8 · מנוחה 1:30')).toBeVisible();
   await expect(setRows(page)).toHaveCount(3);
   await expect(page.getByText('0 / 19 סטים')).toBeVisible(); // 21 − 2
 
@@ -139,7 +138,7 @@ test('"ביטול" in the target editor discards, "שמור" reaches the next se
 
   // The edited target is what the owner is handed next time.
   await openWorkout(page);
-  await expect(page.getByText('חזה · 3×6-8 · מנוחה 1:30')).toBeVisible();
+  await expect(page.getByText('3×6-8 · מנוחה 1:30')).toBeVisible();
   await expect(setRows(page)).toHaveCount(3);
 });
 
@@ -154,7 +153,7 @@ test('lowering the target set count never deletes a set that was already ticked'
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
 
   // Target is 2 now, but row 5 was logged — it must still be there, intact.
-  await expect(page.getByText('חזה · 2×3-5 · מנוחה 3:00')).toBeVisible();
+  await expect(page.getByText('2×3-5 · מנוחה 3:00')).toBeVisible();
   await expect(setRows(page)).toHaveCount(5);
   await expect(weightBox(page, 5)).toHaveValue('40');
   await expect(repsBox(page, 5)).toHaveValue('10');
@@ -291,14 +290,14 @@ test('saving with nothing ticked is refused, and "התחל מחדש" really wipe
 
   // Typing without ticking is not a workout.
   await weightBox(page, 1).fill('60');
-  await page.getByRole('button', { name: 'סיים ושמור' }).click();
+  await page.getByRole('button', { name: 'סיים אימון' }).click();
   await expect(page.getByText('לא סומנו סטים — סמנו לפחות סט אחד לפני שמירה.')).toBeVisible();
-  await expect(page.getByText('סיכום לפני שמירה')).toHaveCount(0);
+  await expect(page.getByText('סיום אימון')).toHaveCount(0);
 
   await logSet(page, 1, '60', '5');
   await expect(page.getByText(/טיוטה נשמרה|המשך טיוטה/)).toBeVisible();
 
-  await page.getByLabel('התחל מחדש').click();
+  await page.getByRole('button', { name: 'התחל מחדש' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'התחל מחדש' }).click();
   await expect(page.getByText('הטיוטה נמחקה — אפשר להתחיל מחדש.')).toBeVisible();
   await expect(weightBox(page, 1)).toHaveValue('');
@@ -319,11 +318,13 @@ test('ticking a set starts the named rest timer, and RPE is kept per set', async
   await expect(restBar(page)).toContainText(BENCH);
   await expect(restBar(page)).toContainText(/[0-9]:[0-9]{2}/);
 
-  await rowMore(page, 1).click();
+  await fromExerciseMenu(page, 'עריכת סטים');
   await rpeChip(page, 1).click();
   await page.getByLabel('RPE', { exact: true }).fill('8.5');
   await expect(rpeChip(page, 1)).toHaveText('R8.5');
-  await expect(rpeChip(page, 2)).toHaveCount(0); // and it stays on its own row
+  await expect(rpeChip(page, 2)).toHaveText('RPE'); // and it stays on its own row
+  await page.getByRole('button', { name: `סיום עריכת סטים · ${BENCH}` }).click();
+  await expect(rpeChip(page, 1)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'דלג' }).click();
   await expect(page.getByRole('button', { name: 'דלג' })).toHaveCount(0);
@@ -331,7 +332,7 @@ test('ticking a set starts the named rest timer, and RPE is kept per set', async
   await backgroundApp(page);
   await page.reload();
   await pickWorkout(page, 'UA');
-  await expect(rpeChip(page, 1)).toHaveText('R8.5');
+  await expect(page.getByText('RPE 8.5', { exact: true })).toBeVisible();
 });
 
 test('sets the owner never touched do not land in history as 0 kg × 0', async ({ page }) => {

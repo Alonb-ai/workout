@@ -67,7 +67,7 @@ export function WorkoutDock({
               className="btn-primary !min-h-11 !px-4 text-sm shrink-0"
               onClick={onFinish}
             >
-              <IconCheck size={16} /> סיים ושמור
+              <IconCheck size={16} /> סיים אימון
             </button>
             {/* Progress groove along the bottom edge — carved, like every rail. */}
             <div className="absolute inset-x-0 bottom-0 h-1 bg-ink-950 shadow-field">

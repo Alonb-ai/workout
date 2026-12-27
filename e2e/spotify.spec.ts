@@ -94,7 +94,7 @@ test('shows the current track and controls it from the workout', async ({ page }
   expect(spotify.commands).toEqual(['pause', 'play', 'next']);
 
   // The dock grew, but Finish & Save is still in reach.
-  await expect(page.getByRole('button', { name: 'סיים ושמור' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'סיים אימון' })).toBeInViewport();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   expect(errors).toEqual([]);
 });

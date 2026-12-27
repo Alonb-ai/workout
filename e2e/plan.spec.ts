@@ -1,5 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { failOnConsoleErrors, openWorkout, logSet, weightBox, pickWorkout } from './helpers';
+import {
+  failOnConsoleErrors,
+  openWorkout,
+  logSet,
+  weightBox,
+  pickWorkout,
+  setWorkoutDate,
+} from './helpers';
 
 /**
  * Plan editor (/#/plan).
@@ -413,7 +420,7 @@ test('an edit made in the plan is what the logger shows next time the workout is
   await expect(page.getByRole('heading', { name: 'לחיצת חזה במוט' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Barbell Bench Press' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Lateral Raise' })).toBeHidden();
-  await expect(page.getByText('חזה · 2×3-5 · מנוחה 2:00')).toBeVisible();
+  await expect(page.getByText('2×3-5 · מנוחה 2:00')).toBeVisible();
   // 21 planned − 3 (bench 5→2) − 3 (lateral raise removed) = 15
   await expect(page.getByText('0 / 15 סטים')).toBeVisible();
 
@@ -430,7 +437,7 @@ test('deleting a workout warns about, and preserves, an unsaved session', async 
   await openWorkout(page);
   await logSet(page, 1, '60', '5');
   await logSet(page, 2, '60', '5');
-  await page.getByLabel('תאריך האימון').fill('2026-07-24');
+  await setWorkoutDate(page, '2026-07-24');
   await page.goto('/#/');
   await expect(page.getByText('אימון שלא נשמר')).toBeVisible();
 
@@ -449,7 +456,7 @@ test('deleting a workout warns about, and preserves, an unsaved session', async 
 test('deleting a plan warns about, and preserves, an unsaved session', async ({ page }) => {
   await openWorkout(page);
   await logSet(page, 1, '60', '5');
-  await page.getByLabel('תאריך האימון').fill('2026-07-24');
+  await setWorkoutDate(page, '2026-07-24');
   await page.goto('/#/');
   await expect(page.getByText('אימון שלא נשמר')).toBeVisible();
 

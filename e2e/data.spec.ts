@@ -9,7 +9,11 @@ import {
   finishAndSave,
   weightBox,
   repsBox,
-  failOnConsoleErrors, pickWorkout, progressTab } from './helpers';
+  failOnConsoleErrors,
+  pickWorkout,
+  progressTab,
+  exerciseCard,
+} from './helpers';
 
 /**
  * "data" area: everything that has to still be there tomorrow — the backup
@@ -313,8 +317,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
 
   await weightBox(page, 1).fill('62.5');
-  await page.getByLabel(`עוד · ${BENCH} · סט 1`).click();
-  await page.getByLabel(`חישוב פלטות · ${BENCH} · סט 1`).click();
+  await exerciseCard(page).getByRole('button', { name: 'פלטות' }).click();
   const calc = page.getByRole('dialog');
   await expect(page.getByText('פלטות בכל צד')).toBeVisible();
   // 20 + 10 + 1.25 per side = 62.5 net, on top of a 20 kg bar = 82.50 total.
@@ -331,8 +334,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
 
   await openWorkout(page);
   await weightBox(page, 1).fill('62.5');
-  await page.getByLabel(`עוד · ${BENCH} · סט 1`).click();
-  await page.getByLabel(`חישוב פלטות · ${BENCH} · סט 1`).click();
+  await exerciseCard(page).getByRole('button', { name: 'פלטות' }).click();
   const calc2 = page.getByRole('dialog');
   await expect(calc2).toContainText('80.00'); // 20 + 10 per side + 20 kg bar
   await expect(calc2).toContainText('-2.50');

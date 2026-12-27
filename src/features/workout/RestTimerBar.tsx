@@ -194,17 +194,17 @@ export function GlobalRestTimerBar() {
                 </div>
                 <button
                   className="btn-icon bg-ink-800 border border-line text-fg"
-                  aria-label="הוסף 15 שניות"
-                  onClick={() => add(15)}
-                >
-                  <IconPlus size={20} />
-                </button>
-                <button
-                  className="btn-icon bg-ink-800 border border-line text-fg"
                   aria-label="הפחת 15 שניות"
                   onClick={() => add(-15)}
                 >
                   <IconMinus size={20} />
+                </button>
+                <button
+                  className="btn-icon bg-ink-800 border border-line text-fg"
+                  aria-label="הוסף 15 שניות"
+                  onClick={() => add(15)}
+                >
+                  <IconPlus size={20} />
                 </button>
                 <button
                   className="btn-icon bg-ink-800 border border-line text-fg-muted"

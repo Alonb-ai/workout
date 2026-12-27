@@ -2,7 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openWorkout, logSet, finishAndSave, failOnConsoleErrors } from './helpers';
+import {
+  openWorkout,
+  logSet,
+  finishAndSave,
+  failOnConsoleErrors,
+  setWorkoutDate,
+} from './helpers';
 
 /**
  * Weekly summary and the body page's tape measurements + progress photos.
@@ -19,7 +25,7 @@ function daysAgo(n: number): string {
 
 async function benchSession(page: Page, date: string, weight: string) {
   await openWorkout(page);
-  await page.getByLabel('תאריך האימון').fill(date);
+  await setWorkoutDate(page, date);
   for (let i = 1; i <= 5; i++) await logSet(page, i, weight, '5');
   await finishAndSave(page);
 }
