@@ -384,7 +384,7 @@ export function WorkoutPage() {
 
   const onAttemptSave = () => {
     if (completedCount === 0) {
-      toast.warn('לא סומנו סטים — סמנו לפחות סט אחד לפני שמירה.');
+      toast.warn('לא סומנו סטים — סמן לפחות סט אחד לפני שמירה.');
       return;
     }
     setSummaryOpen(true);
@@ -433,7 +433,7 @@ export function WorkoutPage() {
       // close handlers, which never run on this path — leaving savingRef true
       // silently killed the autosave for the rest of the session.
       savingRef.current = false;
-      toast.error('שמירת האימון נכשלה. נסו שוב.');
+      toast.error('שמירת האימון נכשלה. נסה שוב.');
     } finally {
       setLoading(false);
     }

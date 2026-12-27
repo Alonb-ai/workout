@@ -92,7 +92,7 @@ export function DashboardPage() {
       <div className="pt-6">
         <EmptyState
           title="אין תכנית פעילה"
-          description="הוסיפו תכנית כדי להתחיל אימון."
+          description="הוסף תכנית כדי להתחיל אימון."
           icon={<IconBarbell size={24} />}
           action={
             <Link to="/plan" className="btn-primary">
@@ -218,7 +218,7 @@ export function DashboardPage() {
                           toast.success(`האימון נשמר · ציון ${res.score}`);
                         } catch (e) {
                           console.error(e);
-                          toast.error('שמירת האימון נכשלה. נסו שוב.');
+                          toast.error('שמירת האימון נכשלה. נסה שוב.');
                         } finally {
                           setCommitting(null);
                         }
@@ -320,7 +320,7 @@ export function DashboardPage() {
       >
         {supplements.length === 0 ? (
           <div className="card p-3 text-sm text-fg-muted text-center">
-            לא הוגדרו תוספים. הוסיפו תוסף ראשון בלשונית התזונה.
+            לא הוגדרו תוספים. הוסף תוסף ראשון בלשונית התזונה.
           </div>
         ) : (
           <ul className="card divide-y divide-line overflow-hidden">

@@ -36,11 +36,11 @@ export async function authorizeUrl(verifier: string, state: string): Promise<str
 /** The code out of the callback URL; throws when it isn't the answer to `state`. */
 export function codeFromCallback(url: string, state: string): string {
   const q = new URL(url).searchParams;
-  if (q.get('state') !== state) throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסו שוב');
+  if (q.get('state') !== state) throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסה שוב');
   const code = q.get('code');
   if (code) return code;
   if (q.get('error') === 'access_denied') throw new SpotifyError('cancelled', 'ההתחברות ל-Spotify בוטלה');
-  throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסו שוב');
+  throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסה שוב');
 }
 
 function tokenRequest(params: Record<string, string>, send: Http): Promise<HttpResponse> {
@@ -50,7 +50,7 @@ function tokenRequest(params: Record<string, string>, send: Http): Promise<HttpR
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: SPOTIFY_CLIENT_ID, ...params }).toString(),
   }).catch(() => {
-    throw new SpotifyError('offline', 'אין חיבור ל-Spotify — בדקו את האינטרנט');
+    throw new SpotifyError('offline', 'אין חיבור ל-Spotify — בדוק את האינטרנט');
   });
 }
 
@@ -58,7 +58,7 @@ function readTokens(data: unknown, fallbackRefresh?: string): Pick<SpotifyAuth, 
   const d = (data ?? {}) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown };
   const refreshToken = typeof d.refresh_token === 'string' ? d.refresh_token : fallbackRefresh;
   if (typeof d.access_token !== 'string' || typeof d.expires_in !== 'number' || !refreshToken) {
-    throw new SpotifyError('failed', 'תשובה לא תקינה מ-Spotify — נסו שוב');
+    throw new SpotifyError('failed', 'תשובה לא תקינה מ-Spotify — נסה שוב');
   }
   return { accessToken: d.access_token, refreshToken, expiresAt: Date.now() + d.expires_in * 1000 };
 }
@@ -69,7 +69,7 @@ export async function completeLogin(code: string, verifier: string, send: Http =
     { grant_type: 'authorization_code', code, redirect_uri: SPOTIFY_REDIRECT_URI, code_verifier: verifier },
     send,
   );
-  if (r.status !== 200) throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסו שוב');
+  if (r.status !== 200) throw new SpotifyError('failed', 'ההתחברות ל-Spotify נכשלה — נסה שוב');
   await updateSettings({ spotifyAuth: readTokens(r.data) });
 }
 
@@ -107,7 +107,7 @@ async function refresh(stored: SpotifyAuth, send: Http): Promise<string> {
     if (await swapAuth(auth, undefined)) toast.warn('החיבור ל-Spotify פג — התחברו מחדש בהגדרות');
     throw new SpotifyError('signed-out', 'Spotify מנותק');
   }
-  if (r.status !== 200) throw new SpotifyError('failed', 'Spotify לא זמין כרגע — נסו שוב עוד רגע', r.retryAfterSec);
+  if (r.status !== 200) throw new SpotifyError('failed', 'Spotify לא זמין כרגע — נסה שוב עוד רגע', r.retryAfterSec);
   const next = readTokens(r.data, auth.refreshToken);
   if (!(await swapAuth(auth, next))) throw new SpotifyError('signed-out', 'Spotify מנותק');
   return next.accessToken;

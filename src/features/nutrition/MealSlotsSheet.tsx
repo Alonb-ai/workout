@@ -64,7 +64,7 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
     <Modal open={open} onClose={onClose} title="ניהול ארוחות">
       <div className="space-y-4">
         {list.length === 0 ? (
-          <p className="text-sm text-fg-muted">אין ארוחות ברשימה. הוסיפו את הראשונה למטה.</p>
+          <p className="text-sm text-fg-muted">אין ארוחות ברשימה. הוסף את הראשונה למטה.</p>
         ) : (
           <ul className="card divide-y divide-line-muted overflow-hidden">
             {list.map((s, i) => (

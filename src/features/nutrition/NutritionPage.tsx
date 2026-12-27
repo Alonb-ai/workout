@@ -110,7 +110,7 @@ export function NutritionPage() {
         {loading ? null : rows.length === 0 ? (
           <EmptyState
             title="אין ארוחות ברשימה"
-            description="הוסיפו את הארוחות שאתם רוצים לעקוב אחריהן."
+            description="הוסף את הארוחות שאתה רוצה לעקוב אחריהן."
             icon={<IconList />}
             action={
               <button className="btn-primary" onClick={() => setSlotsOpen(true)}>

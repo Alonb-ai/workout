@@ -66,7 +66,7 @@ export function TargetsSheet({ open, onClose }: { open: boolean; onClose: () => 
       title="יעדים יומיים"
       footer={
         <button type="button" className="btn-primary w-full" onClick={onSave}>
-          שמור
+          שמור יעדים
         </button>
       }
     >
@@ -91,7 +91,7 @@ export function TargetsSheet({ open, onClose }: { open: boolean; onClose: () => 
             />
           </div>
         </div>
-        <p className="text-2xs text-fg-dim">השאירו שדה ריק כדי לא להציג לו יעד.</p>
+        <p className="text-2xs text-fg-dim">השאר שדה ריק כדי לא להציג לו יעד.</p>
 
         <div className="card-flat space-y-2 p-3">
           <button type="button" className="btn-ghost w-full" onClick={onSuggest}>
@@ -99,7 +99,7 @@ export function TargetsSheet({ open, onClose }: { open: boolean; onClose: () => 
           </button>
           <p className="text-2xs text-fg-dim">
             חלבון {PROTEIN_PER_KG} ג׳ לק״ג משקל גוף. קלוריות לשמירה על המשקל.
-            להורדה במשקל הורידו כ-300–500, לעלייה הוסיפו כ-200–300.
+            להורדה במשקל הורד כ-300–500, לעלייה הוסף כ-200–300.
           </p>
           {missing.length > 0 && (
             <p className="text-2xs text-warn">

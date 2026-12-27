@@ -300,7 +300,7 @@ export function SessionDetailPage() {
                 toast.success('עודכן');
               }}
             >
-              <IconCheck size={16} /> שמור
+              <IconCheck size={16} /> שמור סט
             </button>
           </>
         }
@@ -385,7 +385,7 @@ export function SessionDetailPage() {
                 setDateEditOpen(false);
               }}
             >
-              שמור
+              שמור תאריך
             </button>
           </>
         }

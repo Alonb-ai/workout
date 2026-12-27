@@ -128,7 +128,7 @@ test('a split set can be corrected per side in the journal', async ({ page }) =>
   await expect(page.getByText('ימין 5 · שמאל 4')).toBeVisible();
   await page.getByLabel('ערוך סט').first().click();
   await page.getByLabel('חזרות שמאל').fill('5');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור סט', exact: true }).click();
   await expect(page.getByText('ימין 5 · שמאל 5')).toBeVisible();
   await expect(page.getByText('20 ק״ג × 5')).toBeVisible();
 });

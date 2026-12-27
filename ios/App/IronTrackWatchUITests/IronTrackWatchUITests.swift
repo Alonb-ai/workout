@@ -124,7 +124,7 @@ final class IronTrackWatchUITests: XCTestCase {
     func testEmptyStateWithoutPhone() {
         app.launchArguments = []
         app.launch()
-        let hint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "פתחו את Iron Track באייפון")).firstMatch
+        let hint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "פתח את Iron Track באייפון")).firstMatch
         XCTAssertTrue(hint.waitForExistence(timeout: 20), "a fresh watch asks for the phone first")
         shot("00-empty-state")
     }

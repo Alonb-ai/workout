@@ -382,7 +382,7 @@ export function SettingsPage() {
                 <li>שומרים את הקובץ ב"קבצים".</li>
                 <li>כאן לוחצים "ייבוא מקובץ…" ובוחרים אותו.</li>
               </ol>
-              <p className="pt-1">אל תמחקו את האפליקציה הישנה עד שהנתונים מופיעים כאן.</p>
+              <p className="pt-1">אל תמחק את האפליקציה הישנה עד שהנתונים מופיעים כאן.</p>
             </div>
           )}
           <button className="btn-ghost w-full" onClick={onExport}>
@@ -459,7 +459,7 @@ export function SettingsPage() {
             <input
               id="push-shared-secret"
               className="input text-xs num"
-              placeholder="רק אם הגדרתם SHARED_SECRET ב-Worker"
+              placeholder="רק אם הגדרת SHARED_SECRET ב-Worker"
               value={settings.pushSharedSecret ?? ''}
               onChange={(e) => updateSettings({ pushSharedSecret: e.target.value.trim() })}
               spellCheck={false}

@@ -375,8 +375,8 @@ export function SupplementsPage() {
             title={isToday ? 'אין תוספים פעילים להיום' : 'אין תוספים פעילים לתאריך זה'}
             description={
               sups.length === 0
-                ? 'הוסיפו תוסף ראשון כדי להתחיל.'
-                : `התוספים שלכם לא מתוזמנים ל${isToday ? 'היום' : 'יום זה'} (יום ראשון/שני/...).`
+                ? 'הוסף תוסף ראשון כדי להתחיל.'
+                : `התוספים שלך לא מתוזמנים ל${isToday ? 'היום' : 'יום זה'} (יום ראשון/שני/...).`
             }
             icon={<IconPill />}
             action={
@@ -482,7 +482,7 @@ export function SupplementsPage() {
         {sups.length === 0 ? (
           <EmptyState
             title="אין תוספים"
-            description="הוסיפו את התוסף הראשון."
+            description="הוסף את התוסף הראשון."
             icon={<IconPill />}
             action={
               <button onClick={openCreate} className="btn-primary">
@@ -555,7 +555,7 @@ export function SupplementsPage() {
               iosNeedsInstall
                 ? 'באייפון צריך להתקין את האפליקציה למסך הבית כדי לקבל התראות.'
                 : permission === 'unsupported'
-                  ? 'הדפדפן הזה לא תומך בהתראות. נסו דפדפן עדכני.'
+                  ? 'הדפדפן הזה לא תומך בהתראות. נסה דפדפן עדכני.'
                   : notificationsOn
                     ? isNativeApp()
                       ? 'פעיל. התזכורות מגיעות גם כשהאפליקציה סגורה.'
@@ -662,7 +662,7 @@ export function SupplementsPage() {
               ביטול
             </button>
             <button className="btn-primary" onClick={onSave}>
-              <IconCheck size={16} /> שמור
+              <IconCheck size={16} /> שמור תוסף
             </button>
           </>
         }

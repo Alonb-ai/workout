@@ -145,7 +145,7 @@ actor SpotifyRemote {
     private func player() async throws -> Music {
         let json = try await call("GET", "?additional_types=track,episode")
         guard let item = json?["item"] as? [String: Any], let title = item["name"] as? String else {
-            throw Failure.say("לא מתנגן כלום. פתחו את Spotify")
+            throw Failure.say("לא מתנגן כלום. פתח את Spotify")
         }
         let artists = (item["artists"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
         let show = (item["show"] as? [String: Any])?["name"] as? String
@@ -161,7 +161,7 @@ actor SpotifyRemote {
 
     @discardableResult
     private func call(_ method: String, _ path: String) async throws -> [String: Any]? {
-        guard Date() >= silentUntil else { throw Failure.say("יותר מדי בקשות ל-Spotify. נסו מאוחר יותר") }
+        guard Date() >= silentUntil else { throw Failure.say("יותר מדי בקשות ל-Spotify. נסה מאוחר יותר") }
         func attempt(_ token: String) async throws -> (Int, [String: Any]?) {
             var request = URLRequest(url: URL(string: "https://api.spotify.com/v1/me/player\(path)")!)
             request.httpMethod = method
@@ -174,8 +174,8 @@ actor SpotifyRemote {
         if status == 401 { (status, json) = try await attempt(try await token(rejected: first)) }
         switch status {
         case 200..<300: return json
-        case 404: throw Failure.say("אין נגן פעיל. פתחו את Spotify")
-        case 429: throw Failure.say("יותר מדי בקשות ל-Spotify. נסו מאוחר יותר")
+        case 404: throw Failure.say("אין נגן פעיל. פתח את Spotify")
+        case 429: throw Failure.say("יותר מדי בקשות ל-Spotify. נסה מאוחר יותר")
         case 403:
             let reason = (json?["error"] as? [String: Any])?["reason"] as? String
             throw Failure.say(reason == "PREMIUM_REQUIRED" ? "השליטה דורשת Spotify Premium" : "Spotify לא מאפשר את זה כרגע")

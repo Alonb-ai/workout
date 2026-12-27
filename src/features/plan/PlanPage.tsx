@@ -269,11 +269,11 @@ export function PlanPage() {
       {plans.length === 0 ? (
         <EmptyState
           title="אין תכניות"
-          description="הוסיפו תכנית ראשונה כדי לבנות אימונים."
+          description="הוסף תכנית ראשונה כדי לבנות אימונים."
           icon={<IconList />}
           action={
             <button onClick={addPlan} className="btn-primary">
-              <IconPlus /> צרו תכנית
+              <IconPlus /> צור תכנית
             </button>
           }
         />
@@ -341,7 +341,7 @@ export function PlanPage() {
             {workouts.length === 0 ? (
               <EmptyState
                 title="אין אימונים"
-                description="הוסיפו אימון לתכנית."
+                description="הוסף אימון לתכנית."
                 icon={<IconBarbell />}
               />
             ) : (
@@ -383,7 +383,7 @@ export function PlanPage() {
                 toast.success('נשמר');
               }}
             >
-              שמור
+              שמור תכנית
             </button>
           </>
         }
@@ -562,7 +562,7 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
                 toast.success('נשמר');
               }}
             >
-              שמור
+              שמור אימון
             </button>
           </>
         }
@@ -901,7 +901,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
                 toast.success('נשמר');
               }}
             >
-              שמור
+              שמור תרגיל
             </button>
           </>
         }

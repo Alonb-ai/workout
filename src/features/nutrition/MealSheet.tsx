@@ -134,7 +134,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
       setValues(valuesOf(saved));
       setErrors({});
     } catch (err) {
-      setEstimateError(err instanceof EstimateError ? err.message : 'ההערכה נכשלה — נסו שוב');
+      setEstimateError(err instanceof EstimateError ? err.message : 'ההערכה נכשלה — נסה שוב');
     } finally {
       setBusyEstimate(false);
     }
@@ -304,7 +304,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             onClick={onEstimate}
             disabled={busyEstimate || !canEstimate(estimateInput)}
             className="btn-ghost min-h-11 text-sm text-accent-text disabled:text-fg-ghost"
-            title={canEstimate(estimateInput) ? undefined : 'כתבו מה אכלתם או הוסיפו תמונה'}
+            title={canEstimate(estimateInput) ? undefined : 'כתוב מה אכלת או הוסף תמונה'}
           >
             {busyEstimate ? 'מחשב…' : 'חשב ערכים'}
           </button>
@@ -355,7 +355,7 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             <p className="font-semibold text-fg">
               ≈ הערכה של {SOURCE_LABEL[log.estimate.source]} · {CONFIDENCE_LABEL[log.estimate.confidence]}
             </p>
-            <p>מספרים משוערים, לא מדידה. מספר שתקלידו מחליף את ההערכה בשדה שלו.</p>
+            <p>מספרים משוערים, לא מדידה. מספר שתקליד מחליף את ההערכה בשדה שלו.</p>
             {log.estimate.items.length > 0 && (
               <ul className="mt-1 list-disc ps-4">
                 {log.estimate.items.map((it, i) => (

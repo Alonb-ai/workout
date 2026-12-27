@@ -41,10 +41,10 @@ private struct EmptyPackView: View {
                 Image(systemName: "iphone.and.arrow.forward")
                     .font(.title2)
                     .foregroundStyle(Theme.accent)
-                Text("פתחו את Iron Track באייפון פעם אחת כדי לטעון את התכנית לשעון.")
+                Text("פתח את Iron Track באייפון פעם אחת כדי לטעון את התכנית לשעון.")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
-                Button("נסו שוב") { model.requestPack() }
+                Button("נסה שוב") { model.requestPack() }
                     .disabled(!model.phoneReachable)
                 if !model.phoneReachable {
                     Text("האייפון לא בטווח")

@@ -792,7 +792,7 @@ function PrescriptionStrip({
                 setTargetForm(null);
               }}
             >
-              שמור
+              שמור יעד
             </button>
           </>
         }
@@ -937,7 +937,7 @@ function PrescriptionStrip({
                 setRenameOpen(false);
               }}
             >
-              <IconCheck size={16} /> שמור
+              <IconCheck size={16} /> שמור שם
             </button>
           </>
         }

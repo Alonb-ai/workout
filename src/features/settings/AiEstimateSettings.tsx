@@ -11,7 +11,7 @@ import { AI_PROXY_URL } from '@/features/nutrition/proxyEstimator';
 const APPLE_REASON: Record<string, string> = {
   deviceNotEligible: 'המכשיר הזה לא תומך ב-Apple Intelligence',
   appleIntelligenceNotEnabled: 'Apple Intelligence כבוי — מפעילים ב"הגדרות" של האייפון',
-  modelNotReady: 'המודל של Apple עדיין יורד למכשיר — נסו שוב מאוחר יותר',
+  modelNotReady: 'המודל של Apple עדיין יורד למכשיר — נסה שוב מאוחר יותר',
   unsupportedOS: 'דורש iOS 26 ומעלה',
   unsupported: 'לא זמין בגרסה הזו של האפליקציה',
 };
@@ -122,7 +122,7 @@ export function AiEstimateSettings() {
                 onChange={(e) => setKeyDraft(e.target.value)}
               />
               <button type="button" className="btn-primary" onClick={() => void saveKey()} disabled={!keyDraft.trim()}>
-                שמור
+                שמור מפתח
               </button>
             </div>
           )}

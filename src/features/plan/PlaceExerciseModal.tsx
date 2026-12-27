@@ -49,7 +49,7 @@ export function PlaceExerciseModal({
     >
       <p className="mb-3 text-2xs text-fg-dim">
         {restoring
-          ? 'בחרו לאן להחזיר אותו. ההיסטוריה וההתקדמות שלו ממשיכות מאיפה שעצרו.'
+          ? 'בחר לאן להחזיר אותו. ההיסטוריה וההתקדמות שלו ממשיכות מאיפה שעצרו.'
           : 'ההיסטוריה וההתקדמות של התרגיל עוברות איתו.'}
       </p>
       <div className="space-y-3 max-h-[60vh] overflow-y-auto">

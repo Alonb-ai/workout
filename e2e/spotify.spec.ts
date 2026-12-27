@@ -106,5 +106,5 @@ test('without an active player it says what to do, and no login means no bar', a
   await fakeSpotify(page, { status: 404 });
   await plantLogin(page);
   await openWorkout(page);
-  await expect(bar(page).getByText(/פתחו את Spotify/)).toBeVisible();
+  await expect(bar(page).getByText(/פתח את Spotify/)).toBeVisible();
 });

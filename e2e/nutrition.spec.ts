@@ -98,12 +98,12 @@ test('targets: refused out of range, saved, shown against the day', async ({ pag
   await expect(page.getByText(/חסר: משקל גוף, גובה, שנת לידה, מין/)).toBeVisible();
 
   await page.getByLabel('יעד קלוריות').fill('200');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור יעדים', exact: true }).click();
   await expect(page.getByText('יעד קלוריות צריך להיות בין 800 ל-8000')).toBeVisible();
 
   await page.getByLabel('יעד קלוריות').fill('2500');
   await page.getByLabel('יעד חלבון').fill('160');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור יעדים', exact: true }).click();
   await expect(totals(page)).toContainText('/ 2500');
   await expect(totals(page)).toContainText('/ 160');
 
@@ -208,7 +208,7 @@ test('AI estimate via the Claude key: fills empty fields, marks them as estimate
   await page.goto('/#/settings');
   await expect(page.getByTestId('apple-status')).toHaveText(/רק באפליקציית האייפון/);
   await page.getByLabel('מפתח Claude API').fill('sk-ant-test-key');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מפתח', exact: true }).click();
   await expect(page.getByRole('button', { name: 'מחק מפתח' })).toBeVisible();
 
   await openMeals(page);

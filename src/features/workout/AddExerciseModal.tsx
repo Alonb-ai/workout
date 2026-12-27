@@ -127,7 +127,7 @@ export function AddExerciseModal({
     }
     const group = workoutGroups.find((g) => g.id === newGroupId) ?? workoutGroups[0];
     if (!group) {
-      toast.error('אין קבוצות שריר באימון — צרו קודם באמצעות עורך התכנית');
+      toast.error('אין קבוצות שריר באימון — צור קודם באמצעות עורך התכנית');
       return;
     }
     const exercise = await createExercise(

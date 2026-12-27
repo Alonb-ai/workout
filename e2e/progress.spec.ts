@@ -99,7 +99,7 @@ test('editing a set rewrites the session volume, score and PR count — and it s
   // Set 1 was really a 100 kg top set — a PR on weight, on 1RM and on volume.
   await page.getByLabel('ערוך סט').first().click();
   await page.getByLabel('משקל (kg נטו)').fill('100');
-  await page.getByRole('button', { name: 'שמור' }).click();
+  await page.getByRole('button', { name: 'שמור סט' }).click();
   await expect(page.getByText('עודכן')).toBeVisible();
 
   // volume 1700 → ratio 1.133 vs the 1500 baseline, and 1 PR now counts.
@@ -240,13 +240,13 @@ test('the strength standard shows up once sex and bodyweight are on file', async
   await page.getByRole('button', { name: 'הוסף מדידה ראשונה' }).click();
   await page.getByLabel('משקל גוף (kg)').fill('80');
   await page.getByLabel('אחוז שומן').fill('20');
-  await page.getByRole('button', { name: 'שמור' }).click();
+  await page.getByRole('button', { name: 'שמור מדידה' }).click();
   await expect(page.getByText('מדידה נשמרה')).toBeVisible();
 
   await page.getByRole('button', { name: 'הגדר פרופיל' }).click();
   await page.getByRole('button', { name: 'זכר' }).click();
   await page.getByLabel('גובה (ס״מ)').fill('180');
-  await page.getByRole('button', { name: 'שמור' }).click();
+  await page.getByRole('button', { name: 'שמור פרופיל' }).click();
   await expect(page.getByText('הפרופיל נשמר')).toBeVisible();
 
   // FFMI on the body page: lean 64 kg / 1.8 m² → 19.8, height-normalised.

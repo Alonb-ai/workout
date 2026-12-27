@@ -50,7 +50,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
             ביטול
           </button>
           <button className="btn-primary" onClick={save}>
-            שמור
+            שמור פרופיל
           </button>
         </>
       }

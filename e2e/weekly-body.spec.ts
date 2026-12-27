@@ -78,7 +78,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
   await page.getByLabel('תאריך', { exact: true }).fill(daysAgo(14));
   await page.getByLabel('משקל גוף (kg)').fill('83');
   await page.getByLabel('היקף מותניים (ס״מ)').fill('90');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
@@ -89,7 +89,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
     .locator('input[type=file]')
     .setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByRole('img', { name: 'תמונת חזית' })).toBeVisible();
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 
   await page.reload();
@@ -104,7 +104,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
   await page.getByLabel('משקל גוף (kg)').fill('82');
   await page.getByLabel('היקף זרוע (ס״מ)').fill('380');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('היקף זרוע חייב להיות בין 15 ל-70 ס״מ')).toBeVisible();
   await page.getByRole('button', { name: 'ביטול' }).click();
 

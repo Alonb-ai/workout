@@ -181,7 +181,7 @@ export function checkNutritionValue(field: NutritionField, v: number | ''): stri
   if (!Number.isFinite(v)) return 'מספר לא תקין';
   if (v < 0) return `${NUTRITION_RANGE[field].label} לא יכול להיות שלילי`;
   if (v > NUTRITION_RANGE[field].max) {
-    return `${NUTRITION_RANGE[field].label} מעל ${NUTRITION_RANGE[field].max} לארוחה אחת — בדקו את המספר`;
+    return `${NUTRITION_RANGE[field].label} מעל ${NUTRITION_RANGE[field].max} לארוחה אחת — בדוק את המספר`;
   }
   return null;
 }

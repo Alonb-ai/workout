@@ -400,7 +400,7 @@ test('deleting a plan leaves no orphaned workouts, groups or exercises', async (
 
   // The first plan created into an empty database becomes the active one.
   await page.goto('/#/plan');
-  await page.getByRole('button', { name: 'צרו תכנית' }).click();
+  await page.getByRole('button', { name: 'צור תכנית' }).click();
   // The last plan left is the active one, and there is nothing to switch to.
   await expect(page.getByRole('heading', { name: 'תכנית חדשה' })).toBeVisible();
   await expect(planPill(page, 'תכנית חדשה')).toHaveCount(0);

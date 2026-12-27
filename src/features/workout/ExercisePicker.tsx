@@ -248,8 +248,8 @@ export function ExercisePicker({
         {rest.length === 0 && suggested.length === 0 && catalog.length === 0 && (
           <p className="text-center text-sm text-fg-muted py-8">
             {available.length === 0
-              ? 'כל התרגילים כבר באימון. נסו "תרגיל חדש".'
-              : 'לא נמצא. נסו "תרגיל חדש".'}
+              ? 'כל התרגילים כבר באימון. נסה "תרגיל חדש".'
+              : 'לא נמצא. נסה "תרגיל חדש".'}
           </p>
         )}
       </div>

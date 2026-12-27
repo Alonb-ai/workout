@@ -66,7 +66,7 @@ export function PlateCalcModal({
           <div className="card relative overflow-hidden p-4 bg-bad/[0.06]">
             <p className="text-sm font-semibold text-bad">לא נמצאו פלטות מתאימות</p>
             <p className="text-xs text-fg-muted mt-1">
-              עדכנו את מלאי הפלטות בהגדרות, או הזינו משקל ניתן לטעינה.
+              עדכן את מלאי הפלטות בהגדרות, או הזן משקל ניתן לטעינה.
             </p>
           </div>
         ) : (

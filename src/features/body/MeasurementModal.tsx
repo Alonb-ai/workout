@@ -139,7 +139,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
             ביטול
           </button>
           <button className="btn-primary" onClick={save}>
-            שמור
+            שמור מדידה
           </button>
         </>
       }

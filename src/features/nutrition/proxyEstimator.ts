@@ -46,18 +46,18 @@ export function proxyErrorMessage(status: number, body: ProxyError): EstimateErr
       return new EstimateError('Claude סירב להעריך את הארוחה הזאת', 'failed');
     case 'truncated':
     case 'invalid':
-      return new EstimateError('התשובה מ-Claude לא תקינה — נסו שוב', 'invalid');
+      return new EstimateError('התשובה מ-Claude לא תקינה — נסה שוב', 'invalid');
     case 'upstream-busy':
-      return new EstimateError('Claude עמוס כרגע — נסו שוב בעוד רגע', 'failed');
+      return new EstimateError('Claude עמוס כרגע — נסה שוב בעוד רגע', 'failed');
     case 'empty':
-      return new EstimateError('כתבו מה אכלתם או הוסיפו תמונה', 'empty');
+      return new EstimateError('כתוב מה אכלת או הוסף תמונה', 'empty');
     case 'too-long':
     case 'too-large':
     case 'bad-photos':
       return new EstimateError('התיאור או התמונות גדולים מדי להערכה', 'failed');
     default:
       return new EstimateError(
-        status >= 500 ? 'שירות ההערכה לא זמין כרגע — נסו שוב מאוחר יותר' : 'ההערכה נכשלה — נסו שוב',
+        status >= 500 ? 'שירות ההערכה לא זמין כרגע — נסה שוב מאוחר יותר' : 'ההערכה נכשלה — נסה שוב',
         'failed',
       );
   }
@@ -93,7 +93,7 @@ export function makeProxyEstimator(
           signal: controller.signal,
         });
       } catch {
-        throw new EstimateError('אין חיבור לשירות ההערכה — בדקו את האינטרנט ונסו שוב', 'failed');
+        throw new EstimateError('אין חיבור לשירות ההערכה — בדוק את האינטרנט ונסה שוב', 'failed');
       } finally {
         clearTimeout(timer);
       }

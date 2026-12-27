@@ -34,7 +34,7 @@ async function addSupplement(page: Page, name: string, times: string[]) {
     if (i > 0) await page.getByRole('button', { name: 'הוסף שעה' }).click();
     await page.getByLabel(`שעה ${i + 1}`).fill(times[i]!);
   }
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור תוסף', exact: true }).click();
   await expect(page.getByText('תוסף חדש')).toBeHidden();
 }
 
@@ -49,7 +49,7 @@ async function addMeasurement(
   await page.getByLabel('משקל גוף (kg)').fill(m.weight);
   if (m.fat) await page.getByLabel('אחוז שומן').fill(m.fat);
   if (m.muscle) await page.getByLabel('מסת שריר (kg)').fill(m.muscle);
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 }
 
@@ -265,7 +265,7 @@ test('two measurements on one date agree between the body page and the dashboard
   await page.goto('/#/body');
   await page.getByRole('listitem').filter({ hasText: '80.0 ק״ג' }).getByLabel('ערוך').click();
   await page.getByLabel('משקל גוף (kg)').fill('79.2');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה עודכנה')).toBeVisible();
 
   await page.reload();
@@ -281,20 +281,20 @@ test('absurd body numbers are refused, not silently rewritten', async ({ page })
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
 
   // Empty weight is refused.
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('משקל גוף חייב להיות בין 20 ל-300 ק״ג').first()).toBeVisible();
 
   // A typed 0 used to be clamped up to the input's min and saved as a real
   // 20.0 kg measurement, with a success toast. It must be refused instead.
   await page.getByLabel('משקל גוף (kg)').fill('0');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('משקל גוף חייב להיות בין 20 ל-300 ק״ג').first()).toBeVisible();
   await expect(page.getByText('מדידה נשמרה')).toHaveCount(0);
 
   // Out-of-range extras are refused too, each with its own reason.
   await page.getByLabel('משקל גוף (kg)').fill('85');
   await page.getByLabel('אחוז שומן').fill('200');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('אחוז שומן חייב להיות בין 3 ל-60')).toBeVisible();
 
   // Nothing was written by any of the refused attempts.
@@ -313,7 +313,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   await page.getByRole('button', { name: 'יעד ומשקל' }).click();
   const loadDialog = page.getByRole('dialog');
   await loadDialog.getByText('משקל המוט (ק״ג)').locator('..').locator('input').fill('20');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור יעד', exact: true }).click();
 
   await weightBox(page, 1).fill('62.5');
   await exerciseCard(page).getByRole('button', { name: 'פלטות' }).click();
@@ -350,7 +350,7 @@ test('a very long Hebrew supplement name and duplicate times do not break the ti
   // Two slots holding the same hour — the same-day duplicate case.
   await page.getByRole('button', { name: 'הוסף שעה' }).click();
   await page.getByLabel('שעה 2').fill('08:00');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור תוסף', exact: true }).click();
   await expect(page.getByText('תוסף חדש')).toBeHidden();
 
   // One dose, not two rows sharing one log.

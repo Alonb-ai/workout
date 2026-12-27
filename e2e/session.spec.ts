@@ -127,7 +127,7 @@ test('"ביטול" in the target editor discards, "שמור" reaches the next se
   await modalField(page, 'חזרות מינ׳').fill('6');
   await modalField(page, 'חזרות מקס׳').fill('8');
   await modalField(page, 'מנוחה (שניות)').fill('90');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור יעד', exact: true }).click();
 
   await expect(page.getByText('3×6-8 · מנוחה 1:30')).toBeVisible();
   await expect(setRows(page)).toHaveCount(3);
@@ -150,7 +150,7 @@ test('lowering the target set count never deletes a set that was already ticked'
 
   await exerciseMenu(page, BENCH, 'יעד ומשקל');
   await modalField(page, 'סטים').fill('2');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור יעד', exact: true }).click();
 
   // Target is 2 now, but row 5 was logged — it must still be there, intact.
   await expect(page.getByText('2×3-5 · מנוחה 3:00')).toBeVisible();
@@ -166,7 +166,7 @@ test('renaming without "החל גם על אימונים הבאים" only touches
 
   await exerciseMenu(page, BENCH, 'שנה שם תרגיל');
   await page.getByRole('dialog').locator('input.input').fill(LONG);
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור שם', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: LONG })).toBeVisible();
   await expect(page.getByRole('heading', { name: BENCH })).toHaveCount(0);
@@ -191,7 +191,7 @@ test('renaming with "החל גם על אימונים הבאים" sticks for the 
   await exerciseMenu(page, BENCH, 'שנה שם תרגיל');
   await page.getByRole('dialog').locator('input.input').fill(NEW);
   await page.getByRole('dialog').getByText('החל גם על אימונים הבאים').click();
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור שם', exact: true }).click();
   await expect(page.getByRole('heading', { name: NEW, exact: true })).toBeVisible();
 
   await logSet(page, 1, '60', '5', NEW);
@@ -291,7 +291,7 @@ test('saving with nothing ticked is refused, and "התחל מחדש" really wipe
   // Typing without ticking is not a workout.
   await weightBox(page, 1).fill('60');
   await page.getByRole('button', { name: 'סיים אימון' }).click();
-  await expect(page.getByText('לא סומנו סטים — סמנו לפחות סט אחד לפני שמירה.')).toBeVisible();
+  await expect(page.getByText('לא סומנו סטים — סמן לפחות סט אחד לפני שמירה.')).toBeVisible();
   await expect(page.getByText('סיום אימון')).toHaveCount(0);
 
   await logSet(page, 1, '60', '5');

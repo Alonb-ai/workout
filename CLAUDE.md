@@ -402,6 +402,9 @@ a block with a status colour, it out-shouts the content it belongs to.
 Destructive controls are `text-fg-ghost hover:text-bad` — red when you reach for
 it, not while you read.
 
+**Wording.** Texts address the user in the singular (בחר, הוסף, שלך), never the plural, and a
+save button says what it saves ("שמור מדידה").
+
 **Questions inside a sheet** use `InlineConfirm` in place; `confirmDialog` is for screens, or after
 closing the sheet. Every on/off is `ToggleRow`. Loading shows an empty space, not "טוען…".
 Chart axes use `niceAxis`; muscle names in charts go through `canonicalMuscleName`.
