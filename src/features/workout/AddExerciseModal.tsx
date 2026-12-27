@@ -291,8 +291,7 @@ export function AddExerciseModal({
             להוסיף גם לתכנית (יופיע בכל אימון הבא)
           </label>
 
-          <p className="relative ps-3 text-2xs text-fg-dim leading-relaxed">
-            <span className="absolute inset-y-0 start-0 w-[3px] rounded-full bg-line" aria-hidden />
+          <p className="text-2xs text-fg-dim leading-relaxed">
             {addToPlan
               ? 'התרגיל ייכנס לתכנית של האימון הזה.'
               : 'התרגיל יתווסף לאימון הזה בלבד ויישמר בספריית התרגילים — ההיסטוריה שלו נשמרת ואפשר לבחור אותו שוב בכל אימון.'}

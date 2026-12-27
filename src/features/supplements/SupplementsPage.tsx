@@ -21,7 +21,7 @@ import {
 import { NumberInput } from '@/components/NumberInput';
 import { cn } from '@/utils/cn';
 import { useDaySupplements, type TodayRow } from './useTodaySupplements';
-import { todayISO, formatHebDateFull, formatHebDate, DAYS_HE_SHORT } from '@/utils/dates';
+import { todayISO, formatHebDayMonth, formatHebDate, DAYS_HE_SHORT } from '@/utils/dates';
 import { addDays, format, isAfter, parseISO } from 'date-fns';
 import type { Supplement, SupplementLog } from '@/types';
 import { toast } from '@/store/toast';
@@ -46,29 +46,28 @@ const DEFAULT_COLORS = ['#ff7a1a', '#6ec1ff', '#3ddc84', '#ffd166', '#ff5c6c', '
 /** 44×44 is the floor for anything a thumb has to hit mid-morning, half awake. */
 const TAP = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl transition-[transform,background,color,border-color] duration-150 active:scale-95';
 /**
- * Green means one of two things and never both at once: solid = "take this now"
- * (there is exactly one such button on the screen), soft = "already taken".
- * Every other dose keeps a neutral tick so the eye lands on the live one.
+ * Filled green means "already taken" and nothing else. A dose that is due only
+ * gets a green outline: a solid tick read as taken before it was tapped.
  */
-const TAKE_NOW = `${TAP} bg-good text-ink-950 shadow-soft`;
-const TAKE_DONE = `${TAP} border border-good/30 bg-good/[0.14] text-good`;
+const TAKE_NOW = `${TAP} border border-good/60 text-good hover:bg-good/10`;
+const TAKE_DONE = `${TAP} bg-good text-ink-950`;
 const TAKE_IDLE = `${TAP} border border-line bg-ink-800/60 text-fg-muted hover:border-good/30 hover:text-good`;
 /** Red when you reach for it, not while you read. */
 const QUIET = `${TAP} text-fg-ghost hover:bg-bad/10 hover:text-bad`;
 
 /**
  * A dose is one of five things, and the row has to say which from arm's length.
- * Tint + a 3px rule on the leading edge, per the prescription strip — a solid
+ * A tint and the word — a solid
  * status slab out-shouts the supplement name it belongs to.
  */
 type DoseState = 'taken' | 'skipped' | 'next' | 'late' | 'pending';
 
-const DOSE_STYLE: Record<DoseState, { rule: string; tint: string; text: string; note: string }> = {
-  taken: { rule: 'bg-good', tint: 'bg-good/[0.06]', text: 'text-fg-dim', note: '' },
-  skipped: { rule: 'bg-bad/60', tint: 'bg-bad/[0.05]', text: 'text-fg-dim', note: '' },
-  next: { rule: 'bg-accent', tint: 'bg-accent/[0.07]', text: 'text-accent-text', note: 'הבא' },
-  late: { rule: 'bg-warn', tint: 'bg-warn/[0.07]', text: 'text-warn', note: 'באיחור' },
-  pending: { rule: '', tint: '', text: 'text-fg', note: '' },
+const DOSE_STYLE: Record<DoseState, { tint: string; text: string; note: string }> = {
+  taken: { tint: 'bg-good/[0.06]', text: 'text-fg-dim', note: '' },
+  skipped: { tint: 'bg-bad/[0.05]', text: 'text-fg-dim', note: '' },
+  next: { tint: 'bg-accent/[0.07]', text: 'text-accent-text', note: 'הבא' },
+  late: { tint: 'bg-warn/[0.07]', text: 'text-warn', note: 'באיחור' },
+  pending: { tint: '', text: 'text-fg', note: '' },
 };
 
 export function SupplementsPage() {
@@ -133,8 +132,8 @@ export function SupplementsPage() {
   const doseState = (row: TodayRow, index: number): DoseState => {
     if (row.log?.status === 'taken') return 'taken';
     if (row.log?.status === 'skipped') return 'skipped';
-    if (index !== nextIndex) return 'pending';
-    return isToday && row.scheduledTime < nowHM ? 'late' : 'next';
+    if (isToday && row.scheduledTime < nowHM) return 'late';
+    return index === nextIndex ? 'next' : 'pending';
   };
 
   const openCreate = () => {
@@ -310,8 +309,7 @@ export function SupplementsPage() {
       <DailyTabs />
       <header className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <p className="eyebrow">תוספים</p>
-          <h1 className="mt-0.5 truncate text-xl font-extrabold">{formatHebDateFull(today)}</h1>
+          <h1 className="truncate text-xl font-extrabold">{formatHebDayMonth(today)}</h1>
         </div>
         <button onClick={openCreate} className="btn-primary shrink-0 !min-h-9 !px-3 text-xs">
           <IconPlus size={14} /> תוסף
@@ -401,7 +399,7 @@ export function SupplementsPage() {
           >
             <div className="px-3 pb-2.5 pt-3">
               <div className="flex items-baseline gap-1.5">
-                <span className="num-display text-2xl leading-none">{takenCount}</span>
+                <span className="num-display text-xl leading-none">{takenCount}</span>
                 <span className="num text-sm leading-none text-fg-dim">/ {rows.length}</span>
                 <span className="text-2xs text-fg-muted">מנות</span>
                 {pendingCount > 0 && (
@@ -443,13 +441,13 @@ export function SupplementsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <p className="eyebrow">שבוע אחרון</p>
-                <p className="num-display mt-1 text-2xl leading-none text-good">
+                <p className="num-display mt-1 text-xl leading-none text-good">
                   {adherence.weeklyPct === null ? '—' : `${adherence.weeklyPct}%`}
                 </p>
               </div>
               <div>
                 <p className="eyebrow">חודש אחרון</p>
-                <p className="num-display mt-1 text-2xl leading-none text-info">
+                <p className="num-display mt-1 text-xl leading-none text-info">
                   {adherence.monthlyPct}%
                 </p>
               </div>
@@ -573,7 +571,7 @@ export function SupplementsPage() {
                       : 'פעיל. ב-iOS דרושה התקנה כ-PWA למסך הבית.'
                     : permission === 'denied'
                       ? isNativeApp()
-                        ? 'ההרשאה נחסמה. מפעילים בהגדרות האייפון ← Iron Track ← עדכונים.'
+                        ? 'ההרשאה נחסמה. מפעילים בהגדרות האייפון, תחת Iron Track, עדכונים.'
                         : 'ההרשאה נחסמה. יש לשנות ידנית בהגדרות הדפדפן.'
                       : 'לא פעיל. הפעלת התראות תשלח תזכורות בשעות שנקבעו.'
             }
@@ -598,7 +596,7 @@ export function SupplementsPage() {
                 <p className="font-semibold text-fg">איך מתקינים באייפון:</p>
                 <ol className="list-decimal space-y-1 pr-4">
                   <li>פותחים את האתר ב-Safari (חייב Safari, לא כרום).</li>
-                  <li>לוחצים על אייקון השיתוף ⬆️ (בתחתית).</li>
+                  <li>לוחצים על כפתור השיתוף בתחתית.</li>
                   <li>בוחרים "הוסף למסך הבית" / "Add to Home Screen".</li>
                   <li>פותחים את האפליקציה מהאייקון החדש במסך הבית.</li>
                   <li>חוזרים לכאן ולוחצים "הפעל".</li>
@@ -691,7 +689,7 @@ export function SupplementsPage() {
 
 /**
  * One dose. Time leads (the list is a clock), the supplement's colour chip
- * identifies it, and the state is carried by the leading rule + tint rather
+ * identifies it, and the state is carried by the tint and the tick rather
  * than by a badge that would need reading.
  */
 function DoseRow({
@@ -718,9 +716,6 @@ function DoseRow({
       transition={{ duration: 0.18, ease: 'easeOut' }}
       className={cn('relative flex items-center gap-2 px-2.5 py-2 transition-colors duration-150', style.tint)}
     >
-      {style.rule && (
-        <span className={cn('absolute inset-y-0 start-0 w-[3px]', style.rule)} aria-hidden="true" />
-      )}
 
       <div className="w-12 shrink-0 text-center">
         <p className={cn('num-display text-sm leading-none', style.text)}>{row.scheduledTime}</p>
@@ -891,7 +886,7 @@ function SupplementForm({
                 className={cn(
                   'h-11 w-11 rounded-xl text-sm font-bold transition-colors duration-150',
                   on
-                    ? 'border border-accent bg-accent text-ink-950 shadow-accent-lift'
+                    ? 'border border-accent bg-accent text-ink-950'
                     : 'field text-fg-muted hover:text-fg',
                 )}
                 aria-pressed={on}

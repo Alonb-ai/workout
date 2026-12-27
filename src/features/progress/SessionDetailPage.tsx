@@ -190,13 +190,10 @@ export function SessionDetailPage() {
       <header className="mb-5">
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow truncate">
-              <span className="num-display text-accent-text">{session.workoutCode}</span> ·{' '}
-              {session.workoutName}
-            </p>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5">
-              {formatHebDateFull(session.date)}
+            <h1 className="text-xl font-extrabold tracking-tight">
+              <span className="num text-accent-text">{session.workoutCode}</span> {session.workoutName}
             </h1>
+            <p className="mt-0.5 text-2xs text-fg-muted">{formatHebDateFull(session.date)}</p>
           </div>
           <button
             className="btn-icon !min-w-9 !min-h-9 shrink-0"
@@ -221,18 +218,18 @@ export function SessionDetailPage() {
         <div className="flex gap-2 mt-3">
           <div className="card-flat flex-1 px-3 py-2">
             <p className="eyebrow">ציון</p>
-            <p className="num-display text-2xl mt-0.5 leading-none">{session.score ?? '—'}</p>
+            <p className="num-display text-xl mt-0.5 leading-none">{session.score ?? '—'}</p>
           </div>
           <div className="card-flat flex-1 px-3 py-2">
             <p className="eyebrow">נפח</p>
-            <p className="num-display text-2xl mt-0.5 leading-none">
-              {(session.totalVolume ?? 0).toLocaleString('he-IL')}kg
+            <p className="num-display text-xl mt-0.5 leading-none">
+              {(session.totalVolume ?? 0).toLocaleString('he-IL')} ק״ג
             </p>
           </div>
           {(session.prCount ?? 0) > 0 && (
             <div className="card-flat flex-1 px-3 py-2">
               <p className="eyebrow">שיאים</p>
-              <p className="num-display text-2xl mt-0.5 leading-none text-warn">
+              <p className="num-display text-xl mt-0.5 leading-none text-warn">
                 {session.prCount}
               </p>
             </div>
@@ -292,7 +289,7 @@ export function SessionDetailPage() {
         {editing && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">משקל (kg נטו)</label>
+              <label className="label">משקל נטו (ק״ג)</label>
               <NumberInput
                 ariaLabel="משקל (kg נטו)"
                 value={editing.weight}
@@ -409,7 +406,7 @@ function ExerciseLogCard({
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm truncate">{log.exerciseName}</p>
           <p className="text-2xs text-fg-muted truncate">
-            {log.muscleGroupName} · {log.targetSets}×{log.targetRepsMin}-{log.targetRepsMax}
+            {log.muscleGroupName} · <bdi dir="ltr">{log.targetSets}×{log.targetRepsMin}-{log.targetRepsMax}</bdi>
           </p>
         </div>
         {tag && <ComparisonTag kind={tag.kind} label={tag.label} />}
@@ -417,8 +414,8 @@ function ExerciseLogCard({
 
       <div className="p-2.5">
         <div className="grid grid-cols-3 gap-1.5 mb-2">
-          <Mini label="משקל" value={`${stats.topWeight}kg`} />
-          <Mini label="נפח" value={`${stats.volume.toLocaleString('he-IL')}kg`} />
+          <Mini label="משקל" value={`${stats.topWeight} ק״ג`} />
+          <Mini label="נפח" value={`${stats.volume.toLocaleString('he-IL')} ק״ג`} />
           <Mini label="1RM" value={stats.est1RM.toFixed(1)} />
         </div>
         {log.notes?.trim() && !/^\[.*\]$/.test(log.notes.trim()) && (
@@ -432,20 +429,14 @@ function ExerciseLogCard({
               key={s.id}
               className="field flex items-center gap-2 ps-2.5 pe-1 py-1 text-xs rounded-lg"
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                  s.completed ? 'bg-good' : 'bg-fg-ghost'
-                }`}
-                aria-hidden
-              />
               <span className="num text-2xs text-fg-dim shrink-0">
-                {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
+                {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}{!s.completed && ' · לא הושלם'}
               </span>
               {sidesLabel(s.sides) && (
                 <span className="text-2xs text-fg-muted ms-auto">{sidesLabel(s.sides)}</span>
               )}
               <span className={`num-display ${s.sides ? '' : 'ms-auto'}`}>
-                {s.weight}kg × {repsText(s)}
+                {s.weight} ק״ג × {repsText(s)}
               </span>
               {s.rpe !== undefined && (
                 <span className="num text-2xs text-fg-dim shrink-0">RPE {s.rpe}</span>

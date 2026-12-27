@@ -24,7 +24,7 @@ import { formatHebDate, formatHM } from '@/utils/dates';
 import { format, parseISO } from 'date-fns';
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid } from 'recharts';
 
-const AXIS_TICK = { fontSize: 10, fill: '#6a727d' } as const;
+const AXIS_TICK = { fontSize: 12, fill: '#6a727d' } as const;
 
 interface TipEntry {
   name?: string | number;
@@ -68,7 +68,7 @@ function ChartTip({
 }
 
 /**
- * An advisory note: a 3px rule on the leading edge and a tint of a few percent.
+ * An advisory note: an icon and a tint of a few percent.
  * All three insights share it, so they read as one column of remarks instead of
  * three cards competing for the top of the screen.
  */
@@ -83,8 +83,6 @@ function InsightCard({
   eyebrow: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const rule =
-    tone === 'warn' ? 'bg-warn' : tone === 'info' ? 'bg-info' : 'bg-accent';
   const tint =
     tone === 'warn' ? 'bg-warn/[0.07]' : tone === 'info' ? 'bg-info/[0.06]' : 'bg-accent/[0.07]';
   const text =
@@ -92,7 +90,6 @@ function InsightCard({
 
   return (
     <div className={`card relative overflow-hidden flex items-start gap-2.5 p-3 ${tint}`}>
-      <span className={`absolute inset-y-0 start-0 w-[3px] ${rule}`} aria-hidden />
       <span className={`shrink-0 mt-0.5 ${text}`}>{icon}</span>
       <div className="min-w-0 flex-1">
         <p className={`eyebrow ${text}`}>{eyebrow}</p>
@@ -200,8 +197,7 @@ export function ExerciseHistoryPage() {
       </Link>
 
       <header className="mb-4">
-        <p className="eyebrow">תרגיל</p>
-        <h1 className="text-2xl font-extrabold tracking-tight">{exercise.name}</h1>
+        <h1 className="text-xl font-extrabold tracking-tight">{exercise.name}</h1>
         {exercise.archivedAt !== undefined && !mergedTarget && (
           <p className="mt-1 inline-flex chip border-line text-fg-dim">
             בספריית התרגילים · לא בתכנית
@@ -243,9 +239,9 @@ export function ExerciseHistoryPage() {
           </div>
         )}
         <p className="text-2xs text-fg-muted mt-1">
-          יעד: {exercise.targetSets}×{exercise.targetRepsMin}-{exercise.targetRepsMax} ·
+          יעד: <bdi dir="ltr">{exercise.targetSets}×{exercise.targetRepsMin}-{exercise.targetRepsMax}</bdi> ·
           מנוחה {formatHM(exercise.defaultRestSec)}
-          {exercise.barWeight > 0 && ` · מוט ${exercise.barWeight}kg`}
+          {exercise.barWeight > 0 && ` · מוט ${exercise.barWeight} ק״ג`}
         </p>
       </header>
 
@@ -253,17 +249,10 @@ export function ExerciseHistoryPage() {
         <div className="space-y-2 mb-5">
           {progression && (
             <InsightCard tone="accent" icon={<IconChart size={16} />} eyebrow="קצב התקדמות">
-              <p className="mt-0.5">
-                <span
-                  className={`num-display text-base ${progression.kgPerMonth >= 0 ? 'text-good' : 'text-bad'}`}
-                >
-                  {progression.kgPerMonth >= 0 ? '+' : ''}
-                  {progression.kgPerMonth} kg / חודש
-                </span>
-                <span className="num text-2xs text-fg-muted ms-1.5">
-                  ({progression.pctPerMonth >= 0 ? '+' : ''}
-                  {progression.pctPerMonth}%)
-                </span>
+              <p className="mt-0.5 text-sm font-semibold">
+                {progression.kgPerMonth === 0
+                  ? 'ללא שינוי במשקל'
+                  : `${progression.kgPerMonth > 0 ? 'עלייה' : 'ירידה'} של ${Math.abs(progression.kgPerMonth)} ק״ג בחודש (${Math.abs(progression.pctPerMonth)}%)`}
               </p>
               <p className="text-2xs text-fg-dim mt-1">
                 משקל מקס לאורך {progression.spanDays} ימים ({progression.sampleSize} אימונים)
@@ -278,8 +267,8 @@ export function ExerciseHistoryPage() {
               eyebrow={`סטנדרט כוח · ${STRENGTH_LEVEL_LABELS[strength.level]}`}
             >
               <p className="text-xs text-fg-muted mt-1">
-                1RM משוער <span className="num text-fg">{strength.oneRm.toFixed(1)}kg</span> ·{' '}
-                משקל גוף <span className="num text-fg">{strength.bodyWeight.toFixed(1)}kg</span> ·{' '}
+                1RM משוער <span className="num text-fg">{strength.oneRm.toFixed(1)} ק״ג</span> ·{' '}
+                משקל גוף <span className="num text-fg">{strength.bodyWeight.toFixed(1)} ק״ג</span> ·{' '}
                 יחס <span className="num text-fg">×{strength.ratio}</span>
               </p>
               {strength.nextLevel && strength.nextLevelKg !== null && (
@@ -287,7 +276,7 @@ export function ExerciseHistoryPage() {
                   <span className="text-fg-muted">לרמת </span>
                   <span className="font-semibold">{STRENGTH_LEVEL_LABELS[strength.nextLevel]}</span>
                   <span className="text-fg-muted">: </span>
-                  <span className="num text-fg">{strength.nextLevelKg}kg</span>
+                  <span className="num text-fg">{strength.nextLevelKg} ק״ג</span>
                 </p>
               )}
             </InsightCard>
@@ -300,9 +289,8 @@ export function ExerciseHistoryPage() {
                 <p className="text-xs mt-1">
                   <span className="text-fg-muted">דה-לוד: </span>
                   <span className="num text-fg">
-                    {deload.fromKg.toFixed(1)} → {deload.toKg.toFixed(1)} kg
+                    מ-{deload.fromKg.toFixed(1)} ל-{deload.toKg.toFixed(1)} ק״ג
                   </span>
-                  <span className="text-fg-muted"> (–{deload.pct}%)</span>
                 </p>
               )}
               {subs.length > 0 && (
@@ -339,8 +327,8 @@ export function ExerciseHistoryPage() {
                 <div className="min-w-0">
                   <p className="eyebrow">משקל מקס אחרון</p>
                   <p className="mt-1 flex items-baseline gap-1.5 leading-none">
-                    <span className="num-display text-3xl">{lastStat?.topWeight ?? 0}</span>
-                    <span className="text-2xs text-fg-muted">kg</span>
+                    <span className="num-display text-xl">{lastStat?.topWeight ?? 0}</span>
+                    <span className="text-2xs text-fg-muted">ק״ג</span>
                     {topDelta !== 0 && (
                       <span
                         className={`num text-xs font-bold ${topDelta > 0 ? 'text-good' : 'text-bad'}`}
@@ -427,8 +415,7 @@ export function ExerciseHistoryPage() {
                           {formatHebDate(h.session.date)}
                         </p>
                         <p className="text-2xs text-fg-dim">
-                          יעד {h.exerciseLog.targetSets}×{h.exerciseLog.targetRepsMin}-
-                          {h.exerciseLog.targetRepsMax}
+                          יעד <bdi dir="ltr">{`${h.exerciseLog.targetSets}×${h.exerciseLog.targetRepsMin}-${h.exerciseLog.targetRepsMax}`}</bdi>
                           {/* Logged under another name (renamed since, or linked
                               history) — say so, the numbers may be a different lift. */}
                           {h.exerciseLog.exerciseName !== exercise.name &&
@@ -444,8 +431,8 @@ export function ExerciseHistoryPage() {
 
                     <div className="p-2.5">
                       <div className="grid grid-cols-3 gap-1.5">
-                        <Mini label="משקל מקס" value={`${cur.topWeight}kg × ${cur.topReps}`} />
-                        <Mini label="נפח" value={`${cur.volume.toLocaleString('he-IL')}kg`} />
+                        <Mini label="משקל מקס" value={`${cur.topWeight} ק״ג × ${cur.topReps}`} />
+                        <Mini label="נפח" value={`${cur.volume.toLocaleString('he-IL')} ק״ג`} />
                         <Mini label="1RM" value={`${cur.est1RM.toFixed(1)}`} />
                       </div>
                       {isUserNote(h.exerciseLog.notes, exercise.notes) && (
@@ -463,7 +450,7 @@ export function ExerciseHistoryPage() {
                               {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
                             </span>
                             <span className="num-display text-xs">
-                              {s.weight}kg × {repsText(s)}
+                              {s.weight} ק״ג × {repsText(s)}
                             </span>
                           </div>
                         ))}

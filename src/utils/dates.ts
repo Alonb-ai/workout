@@ -28,6 +28,11 @@ export function formatHebDateShort(iso: ISODate): string {
   return format(d, d.getFullYear() === new Date().getFullYear() ? 'd.M' : 'd.M.yy');
 }
 
+/** Screen heading: weekday, day and month. The year is noise for today. */
+export function formatHebDayMonth(iso: ISODate): string {
+  return format(parseISO(iso), 'EEEE, d בMMMM', { locale: he });
+}
+
 export function formatHebDateFull(iso: ISODate): string {
   return format(parseISO(iso), 'EEEE, d בMMMM yyyy', { locale: he });
 }

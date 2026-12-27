@@ -56,7 +56,7 @@ test('warm-up ramp is computed from the working weight, including the bar', asyn
   const list = page.getByRole('list', { name: 'סטים לחימום' });
   // 60 net + 20 bar → bar ×10, 10 ×8, 27.5 ×5, 42.5 ×3.
   await expect(list.getByRole('listitem')).toHaveCount(4);
-  await expect(list).toContainText('42.5kg');
+  await expect(list).toContainText('42.5 ק״ג');
   await page.getByRole('button', { name: 'סיום' }).click();
 });
 
@@ -129,7 +129,7 @@ test('a split set can be corrected per side in the journal', async ({ page }) =>
   await page.getByLabel('חזרות שמאל').fill('5');
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
   await expect(page.getByText('ימין 5 · שמאל 5')).toBeVisible();
-  await expect(page.getByText('20kg × 5')).toBeVisible();
+  await expect(page.getByText('20 ק״ג × 5')).toBeVisible();
 });
 
 async function weightBoxFill(page: Page, w: string, r: string) {

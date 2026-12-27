@@ -44,16 +44,16 @@ import { db } from '@/db/db';
 
 /**
  * The prescription reads as a marginal note against the exercise, not as a
- * banner across it: an accent rule on the leading edge and a barely-there tint.
+ * banner across it: a barely-there tint.
  * A solid colour block here out-shouted the exercise name it belonged to.
  */
-const PRESCRIPTION_STYLE: Record<ProgressionKind, { rule: string; tint: string; text: string }> = {
-  increase: { rule: 'bg-good', tint: 'bg-good/[0.06]', text: 'text-good' },
-  break: { rule: 'bg-good', tint: 'bg-good/[0.06]', text: 'text-good' },
-  'add-rep': { rule: 'bg-accent', tint: 'bg-accent/[0.07]', text: 'text-accent-text' },
-  hold: { rule: 'bg-info', tint: 'bg-info/[0.06]', text: 'text-info' },
-  deload: { rule: 'bg-warn', tint: 'bg-warn/[0.07]', text: 'text-warn' },
-  first: { rule: 'bg-fg-ghost', tint: 'bg-ink-800/50', text: 'text-fg-muted' },
+const PRESCRIPTION_STYLE: Record<ProgressionKind, { tint: string; text: string }> = {
+  increase: { tint: 'bg-good/[0.06]', text: 'text-good' },
+  break: { tint: 'bg-good/[0.06]', text: 'text-good' },
+  'add-rep': { tint: 'bg-accent/[0.07]', text: 'text-accent-text' },
+  hold: { tint: 'bg-info/[0.06]', text: 'text-info' },
+  deload: { tint: 'bg-warn/[0.07]', text: 'text-warn' },
+  first: { tint: 'bg-ink-800/50', text: 'text-fg-muted' },
 };
 
 
@@ -108,7 +108,6 @@ function PrescriptionStrip({
 
   return (
     <div className={cn('relative flex items-center gap-3 px-3 py-2.5', style.tint)}>
-      <span className={cn('absolute inset-y-0 start-0 w-[3px]', style.rule)} aria-hidden />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-1.5">
@@ -139,7 +138,7 @@ function PrescriptionStrip({
 
             {lastSummary && (
               <p className="mt-1 text-2xs text-fg-dim">
-                קודם <span className="num">{lastSummary}</span>
+                קודם <bdi dir="ltr" className="num">{lastSummary}</bdi>
               </p>
             )}
           </div>
@@ -431,7 +430,7 @@ function PrescriptionStrip({
                 )}
               </div>
               <p className="text-2xs text-fg-muted">
-                {draft.muscleGroupName} · {draft.targetSets}×{draft.targetRepsMin}-{draft.targetRepsMax}
+                {draft.muscleGroupName} · <bdi dir="ltr">{draft.targetSets}×{draft.targetRepsMin}-{draft.targetRepsMax}</bdi>
                 {' '}· מנוחה {formatHM(draft.defaultRestSec)}
                 {draft.isMachine && ' · מכונה'}
               </p>
@@ -490,9 +489,8 @@ function PrescriptionStrip({
               className="w-full flex items-center gap-2 px-3 min-h-12 text-right bg-good/[0.06] relative"
               aria-label={`הצג סטים · ${draft.exerciseName}`}
             >
-              <span className="absolute inset-y-0 start-0 w-[3px] bg-good" aria-hidden />
               <IconCheck size={16} className="text-good shrink-0" />
-              <span className="flex-1 min-w-0 num text-sm text-fg truncate">{foldSummary}</span>
+              <span className="flex-1 min-w-0 num text-sm text-fg truncate"><bdi dir="ltr">{foldSummary}</bdi></span>
               {foldRpe !== undefined && foldRpe !== '' && (
                 <span className="num text-2xs text-fg-dim shrink-0">RPE {foldRpe}</span>
               )}
@@ -507,7 +505,6 @@ function PrescriptionStrip({
               className="relative block w-full text-right px-3 py-2 bg-ink-800/40 border-b border-line/60 space-y-0.5"
               aria-label="פתח הערות"
             >
-              <span className="absolute inset-y-0 start-0 w-[3px] bg-accent/70" aria-hidden />
               {draft.notes && (
                 <p className="text-xs text-fg whitespace-pre-wrap line-clamp-3">
                   <IconNote size={12} className="inline -mt-0.5 me-1 text-accent-text" />
@@ -541,7 +538,7 @@ function PrescriptionStrip({
             <div className="flex items-center gap-1.5 px-1.5 pb-1 text-2xs text-fg-muted">
               <span className="w-5 shrink-0" />
               <div className="flex-1 min-w-0 grid grid-cols-2 gap-1.5">
-                <span className="text-center">משקל (נטו kg)</span>
+                <span className="text-center">משקל (ק״ג)</span>
                 <span className="text-center">חזרות</span>
               </div>
               {/* spacers align with the row's ✓ and ⋯ */}
@@ -948,7 +945,7 @@ function PrescriptionStrip({
               />
             </div>
             <p className="col-span-2 text-2xs text-fg-muted">
-              היעד קובע מתי האפליקציה מעלה משקל: כל הסטים בקצה העליון של הטווח → עלייה.
+              היעד קובע מתי האפליקציה מעלה משקל: כשכל הסטים מגיעים לקצה העליון של הטווח, המשקל עולה.
             </p>
           </div>
         )}
@@ -994,7 +991,7 @@ function PrescriptionStrip({
         {loadForm && (
           <div className="space-y-3">
             <div>
-              <label className="label">משקל המוט (kg)</label>
+              <label className="label">משקל המוט (ק״ג)</label>
               <NumberInput
                 value={loadForm.barWeight}
                 onChange={(v) => setLoadForm({ ...loadForm, barWeight: v === '' ? 0 : Number(v) })}
@@ -1008,7 +1005,7 @@ function PrescriptionStrip({
               </p>
             </div>
             <div>
-              <label className="label">קפיצת משקל (kg)</label>
+              <label className="label">קפיצת משקל (ק״ג)</label>
               <NumberInput
                 value={loadForm.incrementKg}
                 onChange={(v) => setLoadForm({ ...loadForm, incrementKg: v })}

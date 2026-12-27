@@ -83,7 +83,7 @@ function ToggleRow({
         <span
           aria-hidden
           className="relative h-7 w-12 shrink-0 field rounded-full transition-colors duration-150
-                     peer-checked:bg-accent peer-checked:border-accent peer-checked:shadow-accent-lift
+                     peer-checked:bg-accent peer-checked:border-accent
                      peer-focus-visible:ring-2 peer-focus-visible:ring-accent-ring
                      peer-checked:[&>span]:start-[1.375rem] peer-checked:[&>span]:bg-ink-950"
         >
@@ -219,8 +219,7 @@ export function SettingsPage() {
   return (
     <div className="pt-3">
       <header className="mb-4 px-1">
-        <p className="eyebrow">הגדרות</p>
-        <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 select-none" onClick={onTitleTap}>העדפות והנתונים</h1>
+        <h1 className="text-xl font-extrabold tracking-tight select-none" onClick={onTitleTap}>הגדרות</h1>
       </header>
 
       <Section title="אימון">
@@ -376,7 +375,7 @@ export function SettingsPage() {
                     value={p.weight}
                     onChange={(v) => onChangePlate(idx, v === '' ? 0 : Number(v), p.qty)}
                     ariaLabel="משקל פלטה (kg)"
-                    suffix="kg"
+                    suffix="ק״ג"
                     step={0.25}
                     decimals={2}
                     min={0.25}
@@ -412,8 +411,7 @@ export function SettingsPage() {
             </button>
           </li>
         </ul>
-        <p className="relative mt-2 ps-3 text-2xs text-fg-dim leading-relaxed">
-          <span className="absolute inset-y-0 start-0 w-[3px] rounded-full bg-warn/70" aria-hidden />
+        <p className="mt-2 px-1 text-2xs text-fg-dim leading-relaxed">
           המשקלים שאתה רושם הם תמיד <strong className="text-fg">נטו</strong> — פלטות/סטאק בלבד,
           ללא משקל המוט. שדה משקל המוט בכל תרגיל משמש{' '}
           <strong className="text-fg">אך ורק</strong> לחישוב הפלטות.
@@ -439,7 +437,7 @@ export function SettingsPage() {
             <div className="field p-3 text-2xs leading-relaxed text-fg-muted">
               <p className="font-semibold text-fg">עוברים מהאפליקציה הישנה (מסך הבית)?</p>
               <ol className="list-decimal space-y-1 pr-4 mt-1">
-                <li>פותחים את Iron Track הישנה ← הגדרות ← ייצוא לקובץ.</li>
+                <li>באפליקציה הישנה, בהגדרות, לוחצים "ייצוא לקובץ".</li>
                 <li>שומרים את הקובץ ב"קבצים".</li>
                 <li>כאן לוחצים "ייבוא מקובץ…" ובוחרים אותו.</li>
               </ol>
@@ -543,7 +541,7 @@ export function SettingsPage() {
             />
           </div>
           <p className="text-2xs text-fg-dim">
-            ההפעלה והבדיקה עצמן מתבצעות מעמוד התוספים → כפתור "הפעל פוש לרקע".
+            ההפעלה והבדיקה עצמן מתבצעות מעמוד התוספים, בכפתור "הפעל פוש לרקע".
           </p>
         </div>
       </Section>
@@ -552,8 +550,7 @@ export function SettingsPage() {
       {/* Kept away from everything else, and reading as dangerous without a
           block of red shouting at the user on every visit. */}
       <Section title="אזור מסוכן">
-        <div className="card relative overflow-hidden p-3 ps-4 bg-bad/[0.05]">
-          <span className="absolute inset-y-0 start-0 w-[3px] bg-bad" aria-hidden />
+        <div className="card relative overflow-hidden p-3 bg-bad/[0.05]">
           <p className="text-sm font-semibold">איפוס האפליקציה</p>
           <p className="text-2xs text-fg-dim mt-1 mb-3">
             מוחק תכניות, אימונים, היסטוריה ותוספים מהמכשיר הזה. לא ניתן לבטל — ייצאו גיבוי קודם.
@@ -584,8 +581,7 @@ export function SettingsPage() {
       >
         {importPreview && (
           <div className="space-y-3">
-            <p className="relative ps-3 text-xs text-fg-muted">
-              <span className="absolute inset-y-0 start-0 w-[3px] rounded-full bg-warn" aria-hidden />
+            <p className="text-xs text-fg-muted">
               הייבוא יחליף את כל הנתונים הקיימים. מומלץ לייצא קודם גיבוי נוכחי.
             </p>
             <ul className="card-flat divide-y divide-line overflow-hidden">

@@ -93,7 +93,7 @@ export function SetRow({
             step={2.5}
             decimals={2}
             min={0}
-            inputClassName="!px-1.5"
+            inputClassName="!px-1.5 text-xl"
           />
           {sides ? (
             // Same slot as the single box, split down the middle: right | left.
@@ -108,7 +108,7 @@ export function SetRow({
                     step={1}
                     decimals={0}
                     min={0}
-                    inputClassName="!px-0.5"
+                    inputClassName="!px-0.5 text-xl"
                   />
                   <p className="absolute inset-x-0 top-full pt-1 text-center text-2xs leading-none text-fg-dim" aria-hidden>
                     {label}
@@ -125,7 +125,7 @@ export function SetRow({
               step={1}
               decimals={0}
               min={0}
-              inputClassName="!px-1.5"
+              inputClassName="!px-1.5 text-xl"
             />
           )}
         </div>
@@ -146,7 +146,7 @@ export function SetRow({
             set.completed
               ? 'bg-good text-ink-950 hover:bg-good shadow-soft'
               : typed
-                ? 'bg-accent text-ink-950 hover:bg-accent-hover shadow-accent-lift'
+                ? 'bg-accent text-ink-950 hover:bg-accent-hover'
                 : canComplete
                   ? 'border border-accent/60 text-accent-text hover:bg-accent-soft'
                   : 'field text-fg-ghost',

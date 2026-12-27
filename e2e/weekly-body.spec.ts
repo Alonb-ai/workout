@@ -38,7 +38,8 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
 
   await page.goto('/#/progress');
   await page.getByRole('link', { name: 'סיכום שבועי' }).click();
-  await expect(page.getByText('השבוע הנוכחי · עד עכשיו')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'סיכום שבועי' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeDisabled(); // the current week
 
   const summary = page.getByLabel('סיכום השבוע');
   await expect(summary.locator('.field').filter({ hasText: 'אימונים' })).toContainText('1');
@@ -49,7 +50,7 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
 
   // Last week: one session, no PR (a first outing never is one).
   await page.getByRole('button', { name: 'שבוע קודם' }).click();
-  await expect(page.getByText('ראשון עד שבת')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeEnabled();
   await expect(page.getByText(/^שיאים/)).toHaveCount(0);
   await expect(summary.locator('.field').filter({ hasText: 'אימונים' })).toContainText('1');
   await page.getByRole('button', { name: 'חזרה לשבוע הנוכחי' }).click();
@@ -58,7 +59,8 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
   // Reachable from the dashboard too.
   await page.goto('/#/');
   await page.getByRole('link', { name: /סיכום שבועי/ }).click();
-  await expect(page.getByText('השבוע הנוכחי · עד עכשיו')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'סיכום שבועי' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeDisabled(); // the current week
 
   expect(errors).toEqual([]);
 });

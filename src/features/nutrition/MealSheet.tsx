@@ -309,12 +309,11 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             className="btn-ghost min-h-11 text-sm text-accent-text disabled:text-fg-ghost"
             title={canEstimate(estimateInput) ? undefined : 'כתבו מה אכלתם או הוסיפו תמונה'}
           >
-            {busyEstimate ? 'מחשב…' : '✨ חשב ערכים'}
+            {busyEstimate ? 'מחשב…' : 'חשב ערכים'}
           </button>
         </div>
         {estimateError && (
           <p role="alert" className="relative mb-2 overflow-hidden rounded-xl bg-bad/[0.06] px-3 py-2 text-xs text-fg">
-            <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-bad" />
             {estimateError}
           </p>
         )}
@@ -345,7 +344,6 @@ function MealSheetBody({ row, date, onDone }: { row: MealRow; date: string; onDo
             data-testid="estimate-note"
             className="relative mt-2 overflow-hidden rounded-xl bg-warn/[0.06] px-3 py-2 text-2xs text-fg-dim"
           >
-            <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-warn" />
             <p className="font-semibold text-fg">
               ≈ הערכה של {SOURCE_LABEL[log.estimate.source]} · {CONFIDENCE_LABEL[log.estimate.confidence]}
             </p>

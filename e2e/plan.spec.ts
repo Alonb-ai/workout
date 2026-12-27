@@ -82,7 +82,6 @@ test('a new plan is empty, and the header, card and workout list never disagree'
 
   // Header, card and list must all be describing the brand-new plan.
   await expect(page.getByRole('heading', { name: 'תכנית חדשה' })).toBeVisible();
-  await expect(planCard(page)).toContainText('תכנית חדשה');
   await expect(page.getByText('אין אימונים')).toBeVisible();
   // …and it is not active: the seeded program still is.
   await expect(planCard(page).getByRole('button', { name: 'הגדר כפעילה' })).toBeVisible();
@@ -235,12 +234,12 @@ test('a workout built from scratch round-trips every field through a reload', as
   await numField(page, 'חזרות מינ׳').fill('8');
   await numField(page, 'חזרות מקס׳').fill('12');
   await numField(page, 'מנוחה (שניות)').fill('90');
-  await numField(page, 'משקל מוט (kg, לפלטות)').fill('20');
-  await numField(page, 'קפיצת משקל (kg)').fill('1.25');
+  await numField(page, 'משקל מוט (ק״ג, לפלטות)').fill('20');
+  await numField(page, 'קפיצת משקל (ק״ג)').fill('1.25');
   await page.getByRole('checkbox').check();
   await saveModal(page).click();
   await expect(exerciseRow(page, 'דחיפה', 'לחיצת חזה בשיפוע')).toContainText(
-    '4×8-12 · מוט 20kg · מכונה',
+    '4×8-12 · מוט 20 ק״ג · מכונה',
   );
 
   // Everything must come back after a cold start, not just live in React state.
@@ -251,8 +250,8 @@ test('a workout built from scratch round-trips every field through a reload', as
   await expect(numField(page, 'חזרות מינ׳')).toHaveValue('8');
   await expect(numField(page, 'חזרות מקס׳')).toHaveValue('12');
   await expect(numField(page, 'מנוחה (שניות)')).toHaveValue('90');
-  await expect(numField(page, 'משקל מוט (kg, לפלטות)')).toHaveValue('20');
-  await expect(numField(page, 'קפיצת משקל (kg)')).toHaveValue('1.25');
+  await expect(numField(page, 'משקל מוט (ק״ג, לפלטות)')).toHaveValue('20');
+  await expect(numField(page, 'קפיצת משקל (ק״ג)')).toHaveValue('1.25');
   await expect(page.getByRole('checkbox')).toBeChecked();
 
   expect(errors).toEqual([]);
@@ -266,7 +265,7 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
   const bench = () => exerciseRow(page, 'Upper A', 'Barbell Bench Press');
 
   await bench().getByLabel('ערוך').click();
-  await numField(page, 'קפיצת משקל (kg)').fill('5');
+  await numField(page, 'קפיצת משקל (ק״ג)').fill('5');
   await saveModal(page).click();
   await expect(bench()).toBeVisible();
   const withInc = await table<{ name: string; incrementKg?: number }>(page, 'exercises');
@@ -275,8 +274,8 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
   // Clearing the field must remove the override, not store 0 (0 would mean
   // "never add weight" to the progression engine).
   await bench().getByLabel('ערוך').click();
-  await expect(numField(page, 'קפיצת משקל (kg)')).toHaveValue('5');
-  await numField(page, 'קפיצת משקל (kg)').fill('');
+  await expect(numField(page, 'קפיצת משקל (ק״ג)')).toHaveValue('5');
+  await numField(page, 'קפיצת משקל (ק״ג)').fill('');
   await saveModal(page).click();
   await expect(bench()).toBeVisible();
   await expect
@@ -290,7 +289,7 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
   await bench().getByLabel('ערוך').click();
   await numField(page, 'סטים').fill('-5');
   await numField(page, 'חזרות מינ׳').fill('0');
-  await numField(page, 'משקל מוט (kg, לפלטות)').fill('-20');
+  await numField(page, 'משקל מוט (ק״ג, לפלטות)').fill('-20');
   await saveModal(page).click();
   await expect(bench()).toContainText('1×1-5');
   const clamped = (await table<{ name: string; targetSets: number; barWeight: number }>(

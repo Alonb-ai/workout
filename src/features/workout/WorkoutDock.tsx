@@ -58,8 +58,8 @@ export function WorkoutDock({
           {hasMusic && <SpotifyBar />}
           <div className="flex-1 min-h-0 flex items-center gap-3 ps-4 pe-1.5 relative">
             <div className="flex-1 min-w-0">
-              <p className="num-display text-lg leading-none">
-                {completed} / {planned} <span className="text-xs font-semibold text-fg-muted">סטים</span>
+              <p className="num-display text-xl leading-none">
+                <bdi dir="ltr">{`${completed} / ${planned}`}</bdi> <span className="text-xs font-semibold text-fg-muted">סטים</span>
               </p>
               <WorkoutClock drafts={drafts} getStartedAt={getStartedAt} />
             </div>
@@ -72,7 +72,7 @@ export function WorkoutDock({
             {/* Progress groove along the bottom edge — carved, like every rail. */}
             <div className="absolute inset-x-0 bottom-0 h-1 bg-ink-950 shadow-field">
               <div
-                className="h-full rounded-e-full bg-gradient-to-l from-accent to-accent-hover transition-[width] duration-500 ease-out"
+                className="h-full rounded-e-full bg-accent transition-[width] duration-500 ease-out"
                 style={{ width: `${pct * 100}%` }}
               />
             </div>

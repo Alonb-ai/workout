@@ -160,7 +160,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
             />
           </div>
           <div>
-            <label className="label">משקל גוף (kg) *</label>
+            <label className="label">משקל גוף (ק״ג) *</label>
             <NumberInput
               ariaLabel="משקל גוף (kg)"
               value={bodyWeight}
@@ -169,8 +169,8 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
               step={0.1}
               withSteppers
               placeholder="—"
-              suffix="kg"
-              inputClassName="!text-2xl font-semibold tracking-tight !py-3"
+              suffix="ק״ג"
+              inputClassName="!text-xl font-semibold tracking-tight !py-3"
             />
           </div>
         </div>
@@ -191,7 +191,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
               />
             </div>
             <div>
-              <label className="label">מסת שריר (kg)</label>
+              <label className="label">מסת שריר (ק״ג)</label>
               <NumberInput
                 ariaLabel="מסת שריר (kg)"
                 value={muscleMass}
@@ -199,7 +199,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
                 decimals={1}
                 step={0.1}
                 placeholder="—"
-                suffix="kg"
+                suffix="ק״ג"
               />
             </div>
           </div>
@@ -221,7 +221,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
                   decimals={1}
                   step={0.5}
                   placeholder={c.hint}
-                  suffix="cm"
+                  suffix="ס״מ"
                 />
               </div>
             ))}

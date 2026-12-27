@@ -40,7 +40,7 @@ const FAT_COLOR = '#6ec1ff';
 
 /** Tooltip series labels. The old inline ternary had a dead 'שריר' branch. */
 const SERIES_LABEL: Record<string, string> = {
-  bodyWeight: 'משקל (kg)',
+  bodyWeight: 'משקל (ק״ג)',
   fatPct: '% שומן',
 };
 
@@ -92,13 +92,13 @@ export function BodyPage() {
   const daysAgo = latest ? differenceInDays(new Date(), parseISO(latest.date)) : 0;
 
   const profile = settings.bodyProfile;
-  const sex = profile?.sex ?? 'male';
+  const sex = profile?.sex;
   const ffmi =
-    latest && latest.fatPct !== undefined && profile?.heightCm
+    latest && latest.fatPct !== undefined && profile?.heightCm && sex
       ? computeFFMI(latest.bodyWeight, latest.fatPct, profile.heightCm, sex)
       : null;
   const fatCategory =
-    latest && latest.fatPct !== undefined ? categorizeBodyFat(latest.fatPct, sex) : null;
+    latest && latest.fatPct !== undefined && sex ? categorizeBodyFat(latest.fatPct, sex) : null;
   const profileComplete = isProfileComplete(profile);
   const hasFat = list.some((m) => m.fatPct !== undefined);
   const hasCirc = list.some((m) => CIRCUMFERENCES.some((c) => m[c.key] !== undefined));
@@ -109,14 +109,13 @@ export function BodyPage() {
   if (latest?.fatPct !== undefined)
     subStats.push({ label: 'אחוז שומן', value: String(latest.fatPct), unit: '%' });
   if (latest?.muscleMass !== undefined)
-    subStats.push({ label: 'מסת שריר', value: String(latest.muscleMass), unit: 'kg' });
+    subStats.push({ label: 'מסת שריר', value: String(latest.muscleMass), unit: 'ק״ג' });
 
   return (
     <div className="pt-3">
       <header className="flex items-center justify-between mb-4 px-1">
         <div>
-          <p className="eyebrow">גוף</p>
-          <h1 className="text-2xl font-extrabold tracking-tight">מדידות גוף</h1>
+          <h1 className="text-xl font-extrabold tracking-tight">מדידות גוף</h1>
         </div>
         <button className="btn-primary !min-h-10 !px-3.5 text-xs" onClick={onAdd}>
           <IconPlus size={15} /> מדידה
@@ -146,16 +145,16 @@ export function BodyPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="card-hero p-4"
+                className="card p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="eyebrow">מדידה אחרונה</p>
                     <p className="flex items-baseline gap-1.5 mt-1.5">
-                      <span className="num-display text-[2.75rem] leading-none">
+                      <span className="num-display text-xl leading-none">
                         {latest.bodyWeight.toFixed(1)}
                       </span>
-                      <span className="text-sm text-fg-muted">kg</span>
+                      <span className="text-sm text-fg-muted">ק״ג</span>
                     </p>
                     <p className="text-2xs text-fg-dim mt-2">
                       {formatHebDate(latest.date)}
@@ -171,18 +170,11 @@ export function BodyPage() {
                         </p>
                       ) : (
                         <p className="flex items-baseline justify-center gap-1 leading-none">
-                          <span
-                            className={
-                              weightDelta > 0 ? 'text-accent-text text-xs' : 'text-info text-xs'
-                            }
-                            aria-hidden
-                          >
-                            {weightDelta > 0 ? '▲' : '▼'}
-                          </span>
-                          <span className="num-display text-base">
+                          <bdi dir="ltr" className="num-display text-sm">
+                            {weightDelta > 0 ? '+' : '−'}
                             {Math.abs(weightDelta).toFixed(1)}
-                          </span>
-                          <span className="text-2xs text-fg-muted">kg</span>
+                          </bdi>
+                          <span className="text-2xs text-fg-muted">ק״ג</span>
                         </p>
                       )}
                       <p className="text-2xs text-fg-dim mt-1.5 leading-none">
@@ -202,7 +194,7 @@ export function BodyPage() {
                       <div key={s.label} className="px-3 py-2.5">
                         <p className="eyebrow">{s.label}</p>
                         <p className="flex items-baseline gap-1 mt-1">
-                          <span className="num-display text-lg leading-none">{s.value}</span>
+                          <span className="num-display text-xl leading-none">{s.value}</span>
                           <span className="text-2xs text-fg-muted">{s.unit}</span>
                         </p>
                       </div>
@@ -217,11 +209,11 @@ export function BodyPage() {
               measurement to compare against. */}
           {latest && (
             <Section
-              title="פרופיל ובנצ'מרקים"
+              title="הרכב גוף"
               description={
                 profileComplete
-                  ? `יחס למתאמן ${sex === 'male' ? 'זכר' : 'נקבה'}${profile?.heightCm ? ` · ${profile.heightCm}cm` : ''}`
-                  : 'הזן גובה ומין כדי לראות FFMI וסטנדרטים'
+                  ? `יחס למתאמן ${sex === 'male' ? 'זכר' : 'נקבה'}${profile?.heightCm ? ` · ${profile.heightCm} ס״מ` : ''}`
+                  : undefined
               }
               action={
                 <button
@@ -238,7 +230,7 @@ export function BodyPage() {
                     <div className="card-flat p-3">
                       <p className="eyebrow truncate">קטגוריית שומן</p>
                       <p className="flex items-baseline gap-1 mt-2">
-                        <span className="num-display text-2xl leading-none">{latest.fatPct}</span>
+                        <span className="num-display text-xl leading-none">{latest.fatPct}</span>
                         <span className="text-2xs text-fg-muted">%</span>
                       </p>
                       <p className="text-2xs text-fg-dim mt-1 truncate">
@@ -249,7 +241,7 @@ export function BodyPage() {
                   {ffmi && (
                     <div className="card-flat p-3">
                       <p className="eyebrow truncate">FFMI</p>
-                      <p className="num-display text-2xl leading-none mt-2">{ffmi.normalized}</p>
+                      <p className="num-display text-xl leading-none mt-2">{ffmi.normalized}</p>
                       <p className="text-2xs text-fg-dim mt-1 truncate">
                         {FFMI_CATEGORY_LABEL[ffmi.category]}
                       </p>
@@ -289,12 +281,6 @@ export function BodyPage() {
                 <div className="h-48">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={list} margin={{ top: 4, right: 0, left: -10, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="bodyWeightFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={WEIGHT_COLOR} stopOpacity={0.3} />
-                          <stop offset="100%" stopColor={WEIGHT_COLOR} stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
                       <CartesianGrid strokeDasharray="2 4" vertical={false} />
                       <XAxis
                         dataKey="date"
@@ -332,7 +318,7 @@ export function BodyPage() {
                           fontSize: 12,
                           boxShadow: '0 16px 40px -20px #000000e6',
                         }}
-                        labelStyle={{ color: '#6a727d', fontSize: 11, marginBottom: 2 }}
+                        labelStyle={{ color: '#6a727d', fontSize: 12, marginBottom: 2 }}
                         labelFormatter={(d: string) => format(parseISO(d), 'dd/MM/yyyy')}
                         formatter={(value: number, name: string) => [
                           value,
@@ -345,7 +331,8 @@ export function BodyPage() {
                         dataKey="bodyWeight"
                         stroke={WEIGHT_COLOR}
                         strokeWidth={2}
-                        fill="url(#bodyWeightFill)"
+                        fill={WEIGHT_COLOR}
+                      fillOpacity={0.1}
                         dot={{ r: 2.5, fill: WEIGHT_COLOR, strokeWidth: 0 }}
                         activeDot={{ r: 4 }}
                         // The sweep-in costs 1.5s of blank chart on every visit,
@@ -401,8 +388,8 @@ export function BodyPage() {
                   <li key={m.id} className="ps-3 pe-1 py-1.5 flex items-center gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2">
-                        <span className="num-display text-base shrink-0">
-                          {m.bodyWeight.toFixed(1)} kg
+                        <span className="num-display text-sm shrink-0">
+                          {m.bodyWeight.toFixed(1)} ק״ג
                         </span>
                         {d !== null && d !== 0 && (
                           <span
@@ -410,8 +397,10 @@ export function BodyPage() {
                               d > 0 ? 'text-accent-text' : 'text-info'
                             }`}
                           >
-                            <span aria-hidden>{d > 0 ? '▲' : '▼'}</span>{' '}
-                            <span className="num">{Math.abs(d).toFixed(1)}</span>
+                            <bdi dir="ltr" className="num">
+                              {d > 0 ? '+' : '−'}
+                              {Math.abs(d).toFixed(1)}
+                            </bdi>
                           </span>
                         )}
                         <span className="text-2xs text-fg-dim ms-auto truncate">
@@ -428,7 +417,7 @@ export function BodyPage() {
                           {m.fatPct !== undefined && m.muscleMass !== undefined && ' · '}
                           {m.muscleMass !== undefined && (
                             <>
-                              <span className="num">{m.muscleMass} kg</span> שריר
+                              <span className="num">{m.muscleMass} ק״ג</span> שריר
                             </>
                           )}
                         </p>

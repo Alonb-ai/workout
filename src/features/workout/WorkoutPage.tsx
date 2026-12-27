@@ -517,8 +517,7 @@ export function WorkoutPage() {
           picked once per session, so it lives one tap away in a sheet. */}
       <header className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">תיעוד אימון</p>
-          <h1 className="text-xl font-extrabold truncate mt-0.5">
+          <h1 className="text-xl font-extrabold truncate">
             {selectedWorkout?.name.split('—')[0]?.trim() ?? 'אימון'}
           </h1>
         </div>
@@ -566,7 +565,7 @@ export function WorkoutPage() {
                     setPickerOpen(false);
                   }}
                 >
-                  <span className="num-display text-lg text-accent-text w-10 shrink-0 text-center">
+                  <span className="num-display text-xl text-accent-text w-10 shrink-0 text-center">
                     {w.code}
                   </span>
                   <span className="flex-1 min-w-0 text-sm font-semibold truncate">{w.name}</span>
@@ -605,7 +604,6 @@ export function WorkoutPage() {
       {lastSavedAt !== null && (
         <div className="card-flat px-3 py-1.5 mb-3 flex items-center justify-between gap-2 border-accent/30 bg-accent-soft/40">
           <div className="min-w-0 flex items-center gap-2 text-xs">
-            <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
             <span className="text-fg-muted truncate">
               {restoredFromDraft ? 'המשך טיוטה' : 'טיוטה נשמרה'} ·{' '}
               <span className="num">{format(new Date(lastSavedAt), 'HH:mm')}</span>
@@ -705,15 +703,11 @@ export function WorkoutPage() {
                 return (
                   <div
                     key={`superset-${run[0]!.exerciseId}`}
-                    className="relative ps-3 space-y-2"
+                    className="space-y-2 rounded-3xl border border-line bg-ink-900 p-2"
                     aria-label="סופרסט"
                     role="group"
                   >
-                    <span
-                      className="absolute top-1 bottom-1 start-0 w-[3px] rounded-full bg-accent/70"
-                      aria-hidden
-                    />
-                    <p className="eyebrow text-accent-text">
+                    <p className="eyebrow px-1 text-accent-text">
                       סופרסט · {run.length} תרגילים ברצף, מנוחה בסוף הסבב
                     </p>
                     {run.map((d, i) => renderCard(d, i))}
@@ -870,7 +864,7 @@ export function WorkoutPage() {
           savingRef.current = false;
           navigate('/progress?tab=journal');
         }}
-        title="האימון נשמר 🎉"
+        title="האימון נשמר"
         footer={
           <button
             className="btn-primary"
@@ -891,7 +885,7 @@ export function WorkoutPage() {
               initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-              className="mx-auto w-28 h-28 rounded-full border-4 border-accent flex items-center justify-center mb-3 shadow-glow"
+              className="mx-auto w-28 h-28 rounded-full border-4 border-accent flex items-center justify-center mb-3"
             >
               <div className="text-center">
                 <p className="text-2xs text-fg-muted">ציון</p>
@@ -901,7 +895,7 @@ export function WorkoutPage() {
             <p className="text-sm text-fg-muted">{saveResult.message}</p>
             {saveResult.prCount > 0 && (
               <div className="mt-3 inline-flex items-center gap-1.5 chip border-warn/40 text-warn bg-warn-soft">
-                <IconTrophy size={12} /> {saveResult.prCount} שיאים חדשים
+                <IconTrophy size={12} /> {saveResult.prCount === 1 ? 'שיא חדש' : `${saveResult.prCount} שיאים חדשים`}
               </div>
             )}
           </div>
@@ -934,8 +928,8 @@ function SummaryBody({
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2">
         <Mini label="סטים" value={`${completed}/${planned}`} />
-        <Mini label="תרגילים" value={String(drafts.length)} />
-        <Mini label="נפח" value={`${totalVol.toLocaleString('he-IL')}kg`} />
+        <Mini label="תרגילים" value={`${drafts.filter((d) => doneWorkSets(d) > 0).length}/${drafts.length}`} />
+        <Mini label="נפח" value={`${totalVol.toLocaleString('he-IL')} ק״ג`} />
       </div>
       <div className="card-flat p-2 max-h-56 overflow-y-auto">
         <ul className="text-xs space-y-1.5">
@@ -970,7 +964,7 @@ function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="card-flat p-2 text-center">
       <p className="text-2xs text-fg-muted">{label}</p>
-      <p className="num text-base font-bold">{value}</p>
+      <p className="num text-sm font-bold">{value}</p>
     </div>
   );
 }

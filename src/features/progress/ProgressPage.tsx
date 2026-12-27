@@ -31,7 +31,7 @@ import { AiAnalysisCard } from './AiAnalysisCard';
 import { he } from 'date-fns/locale';
 
 /** Palette-matched chart chrome. Axes are hairlines, ticks are quiet. */
-const AXIS_TICK = { fontSize: 10, fill: '#6a727d' } as const;
+const AXIS_TICK = { fontSize: 12, fill: '#6a727d' } as const;
 
 interface TipEntry {
   name?: string | number;
@@ -240,8 +240,7 @@ export function ProgressPage() {
     <div className="pt-3">
       <header className="mb-4 px-1 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">התקדמות</p>
-          <h1 className="text-2xl font-extrabold tracking-tight">היומן שלך</h1>
+          <h1 className="text-xl font-extrabold tracking-tight">התקדמות</h1>
         </div>
         <Link to="/progress/week" className="btn-ghost !min-h-10 !px-3 text-xs shrink-0">
           <IconCalendar size={15} /> סיכום שבועי
@@ -309,7 +308,7 @@ export function ProgressPage() {
                 <div className="flex items-baseline gap-2 mt-1">
                   <span
                     dir="ltr"
-                    className={`num-display text-4xl leading-none ${
+                    className={`num-display text-xl leading-none ${
                       periodChange === null
                         ? 'text-fg-dim'
                         : periodChange > 0
@@ -335,12 +334,6 @@ export function ProgressPage() {
               <div className="mt-2" style={{ width: '100%', height: 168 }}>
                 <ResponsiveContainer>
                   <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                    <defs>
-                      <linearGradient id="indexFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#ff7a1a" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#ff7a1a" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
                     {/* Horizontal rules only — vertical gridlines just add noise. */}
                     <CartesianGrid vertical={false} stroke="#1e232a" />
                     <XAxis
@@ -364,7 +357,8 @@ export function ProgressPage() {
                       dataKey="index"
                       stroke="#ff7a1a"
                       strokeWidth={2}
-                      fill="url(#indexFill)"
+                      fill="#ff7a1a"
+                      fillOpacity={0.1}
                       dot={false}
                       activeDot={{ r: 3.5, fill: '#ff7a1a', stroke: '#06080b', strokeWidth: 2 }}
                       name="מדד (100 = תחילת התקופה)"
@@ -464,7 +458,7 @@ export function ProgressPage() {
                             </p>
                             <p className="text-2xs text-fg-dim mt-0.5">
                               <span className="num">
-                                {(s.totalVolume ?? 0).toLocaleString('he-IL')}kg נפח
+                                {(s.totalVolume ?? 0).toLocaleString('he-IL')} ק״ג נפח
                               </span>
                               {changeBySession.has(s.id) && (
                                 <SessionChange pct={changeBySession.get(s.id)!.changePct} />

@@ -82,8 +82,8 @@ test('mark meals, fill one in, and it all survives a reload', async ({ page }) =
   // Dashboard glance.
   await page.goto('/#/');
   const card = page.getByRole('link', { name: 'ארוחות היום — פתח' });
-  await expect(card).toContainText('✓ בוקר');
-  await expect(card).toContainText('✗ ערב');
+  await expect(card).toContainText('אכלתי בוקר');
+  await expect(card).toContainText('דילגתי ערב');
 
   expect(errors).toEqual([]);
 });

@@ -100,7 +100,7 @@ export function AppShell() {
                         <motion.span
                           layoutId="tab-indicator"
                           aria-hidden
-                          className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-accent shadow-accent-lift"
+                          className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-accent"
                           transition={
                             reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }
                           }

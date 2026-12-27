@@ -143,7 +143,7 @@ test('a backup round-trips a session, a body measurement and a supplement', asyn
 
   // …and back, all three of them.
   await page.goto('/#/body');
-  await expect(page.getByText('82.4 kg').first()).toBeVisible();
+  await expect(page.getByText('82.4 ק״ג').first()).toBeVisible();
   await page.goto('/#/supplements');
   await expect(page.getByText('קריאטין').first()).toBeVisible();
   await expect(page.getByLabel('נלקח · לחץ לאיפוס')).toBeVisible();
@@ -173,7 +173,7 @@ test('a JSON file that is not an Iron Track backup is refused, and wipes nothing
 
   // Nothing was touched by either attempt.
   await page.goto('/#/body');
-  await expect(page.getByText('80.0 kg').first()).toBeVisible();
+  await expect(page.getByText('80.0 ק״ג').first()).toBeVisible();
   await page.goto('/#/supplements');
   await expect(page.getByText('מגנזיום').first()).toBeVisible();
   await page.goto('/#/workout');
@@ -259,14 +259,14 @@ test('two measurements on one date agree between the body page and the dashboard
 
   // Editing the older row must not steal "latest" from the newer one.
   await page.goto('/#/body');
-  await page.getByRole('listitem').filter({ hasText: '80.0 kg' }).getByLabel('ערוך').click();
+  await page.getByRole('listitem').filter({ hasText: '80.0 ק״ג' }).getByLabel('ערוך').click();
   await page.getByLabel('משקל גוף (kg)').fill('79.2');
   await page.getByRole('button', { name: 'שמור', exact: true }).click();
   await expect(page.getByText('מדידה עודכנה')).toBeVisible();
 
   await page.reload();
   await expect(page.locator('section').filter({ hasText: 'מדידה אחרונה' }).first()).toContainText('85.5');
-  await expect(page.getByRole('listitem').filter({ hasText: '79.2 kg' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: '79.2 ק״ג' })).toBeVisible();
   await page.goto('/#/');
   await expect(page.locator('section').filter({ hasText: 'גוף' }).last()).toContainText('85.5');
   expect(errors).toEqual([]);
@@ -295,8 +295,8 @@ test('absurd body numbers are refused, not silently rewritten', async ({ page })
 
   // Nothing was written by any of the refused attempts.
   await page.goto('/#/body');
-  await expect(page.getByText('20.0 kg')).toHaveCount(0);
-  await expect(page.getByText('500.0 kg')).toHaveCount(0);
+  await expect(page.getByText('20.0 ק״ג')).toHaveCount(0);
+  await expect(page.getByText('500.0 ק״ג')).toHaveCount(0);
 });
 
 test('the plate calculator loads only plates the inventory says he owns, in pairs', async ({ page }) => {
@@ -319,7 +319,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   await expect(page.getByText('פלטות בכל צד (מהגדולה לקטנה)')).toBeVisible();
   // 20 + 10 + 1.25 per side = 62.5 net, on top of a 20 kg bar = 82.50 total.
   await expect(calc).toContainText('82.50');
-  await expect(calc).toContainText('✓ מדויק');
+  await expect(calc).toContainText('מדויק');
   await expect(calc).toContainText('1.25');
   await page.keyboard.press('Escape');
 
@@ -336,7 +336,7 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   const calc2 = page.getByRole('dialog');
   await expect(calc2).toContainText('80.00'); // 20 + 10 per side + 20 kg bar
   await expect(calc2).toContainText('-2.50');
-  await expect(calc2).not.toContainText('✓ מדויק');
+  await expect(calc2).not.toContainText('מדויק');
   expect(errors).toEqual([]);
 });
 

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
+import { IconCheck, IconX } from '@/components/Icon';
 import { Section } from '@/components/Section';
 import { useSettings } from '@/hooks/useSettings';
 import { useToday } from '@/hooks/useToday';
@@ -30,7 +31,7 @@ export function TodayMealsCard() {
       title="ארוחות היום"
       action={
         <Link to="/nutrition" className="text-xs font-semibold text-accent-text">
-          הכל ←
+          הכל
         </Link>
       }
     >
@@ -50,7 +51,9 @@ export function TodayMealsCard() {
                       : 'border-line text-fg-muted',
                 )}
               >
-                {st === 'eaten' ? '✓ ' : st === 'skipped' ? '✗ ' : ''}
+                {st === 'eaten' && <IconCheck size={12} />}
+                {st !== null && st !== undefined && <span className="sr-only">{st === 'eaten' ? 'אכלתי' : 'דילגתי'} </span>}
+                {st === 'skipped' && <IconX size={12} />}
                 {r.name}
               </li>
             );

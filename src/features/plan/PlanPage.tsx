@@ -240,8 +240,7 @@ export function PlanPage() {
     <div className="pt-3">
       <header className="mb-3 flex items-start justify-between gap-2 px-1">
         <div className="min-w-0">
-          <p className="eyebrow">תכנית אימונים</p>
-          <h1 className="text-2xl font-extrabold truncate">{plan?.name ?? 'תכנית'}</h1>
+          <h1 className="text-xl font-extrabold truncate">{plan?.name ?? 'תכנית'}</h1>
         </div>
         <button onClick={addPlan} className="btn-ghost !min-h-9 !px-2.5 text-xs shrink-0">
           <IconPlus size={14} /> תכנית
@@ -286,12 +285,8 @@ export function PlanPage() {
             <div className="card mb-4 p-2 ps-3">
               <div className="flex items-center gap-1">
                 <div className="min-w-0 flex-1 pe-1">
-                  {/* The h1 and the switcher pill both name this plan already —
-                      here the name is only a confirmation, and the description
-                      is the part that carries information. */}
-                  <p className="eyebrow truncate">{plan.name}</p>
                   {plan.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-fg-muted">{plan.description}</p>
+                    <p className="line-clamp-2 text-xs text-fg-muted">{plan.description}</p>
                   )}
                 </div>
                 <button
@@ -480,7 +475,7 @@ function SortableWorkoutCard({ workout }: { workout: Workout }) {
               {/* Symmetric margin, not `me-`: the code and a Latin workout name
                   merge into one bidi run, so a logical-end margin lands on the
                   far side of the pair and the two render jammed together. */}
-              <span className="num-display text-base font-semibold text-accent-text mx-2">
+              <span className="num-display text-sm font-semibold text-accent-text mx-2">
                 {workout.code}
               </span>
               {workout.name}
@@ -885,7 +880,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
         {ex.barWeight > 0 && (
           <>
             {' · מוט '}
-            <span dir="ltr" className="num">{`${ex.barWeight}kg`}</span>
+            <span className="num">{`${ex.barWeight} ק״ג`}</span>
           </>
         )}
         {ex.isMachine && ' · מכונה'}
@@ -896,7 +891,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
         {ex.incrementKg !== undefined && (
           <>
             {' · קפיצה '}
-            <span dir="ltr" className="num text-accent-text/80">{`${ex.incrementKg}kg`}</span>
+            <span className="num text-accent-text/80">{`${ex.incrementKg} ק״ג`}</span>
           </>
         )}
       </p>
@@ -1000,7 +995,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
               />
             </div>
             <div>
-              <label className="label">משקל מוט (kg, לפלטות)</label>
+              <label className="label">משקל מוט (ק״ג, לפלטות)</label>
               <NumberInput
                 value={draft.barWeight}
                 onChange={(v) => setDraft({ ...draft, barWeight: v === '' ? 0 : Number(v) })}
@@ -1011,7 +1006,7 @@ function ExerciseRow({ ex }: { ex: Exercise }) {
               />
             </div>
             <div>
-              <label className="label">קפיצת משקל (kg)</label>
+              <label className="label">קפיצת משקל (ק״ג)</label>
               <NumberInput
                 value={draft.incrementKg ?? ''}
                 onChange={(v) =>

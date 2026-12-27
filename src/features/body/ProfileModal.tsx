@@ -88,7 +88,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="profile-height">
-              גובה (cm)
+              גובה (ס״מ)
             </label>
             <NumberInput
               id="profile-height"
@@ -99,7 +99,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
               decimals={0}
               step={1}
               placeholder="—"
-              suffix="cm"
+              suffix="ס״מ"
             />
           </div>
           <div>

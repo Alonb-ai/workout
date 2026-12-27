@@ -289,7 +289,7 @@ function ExistingRow({ row, onPick }: { row: PickRow; onPick: () => void }) {
           </p>
         </div>
         <span className="num text-2xs text-fg-muted shrink-0">
-          {row.exercise.targetSets}×{row.exercise.targetRepsMin}-{row.exercise.targetRepsMax}
+          <bdi dir="ltr">{row.exercise.targetSets}×{row.exercise.targetRepsMin}-{row.exercise.targetRepsMax}</bdi>
         </span>
         <IconPlus size={18} className="text-accent-text shrink-0" />
       </button>
