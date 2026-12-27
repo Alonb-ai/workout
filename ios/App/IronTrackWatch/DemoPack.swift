@@ -17,7 +17,7 @@ enum Demo {
         #endif
     }
 
-    /// Rest length in the demo; UI tests pass `-IronTrackDemoRest 3` to keep runs short.
+    /// Rest length in the demo; UI tests pass `-IronTrackDemoRest 10` to keep runs short.
     static var restOverride: Int? {
         let args = ProcessInfo.processInfo.arguments
         guard isOn, let i = args.firstIndex(of: "-IronTrackDemoRest"), i + 1 < args.count else { return nil }
