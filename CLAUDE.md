@@ -363,6 +363,12 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 
 ## Design system
 
+**Every UI change goes through the `clean-ui` skill** (`.claude/skills/clean-ui`, Alon's 20
+rules, 2026-12-27): read it before touching a screen or its text. Where it disagrees with
+the older patterns below (`.eyebrow` above headings, the 3px side rule, accent shadows, the
+hero gradient), the skill wins for new work. Existing screens that still use them change
+only through proposals Alon approved.
+
 Tokens live in `tailwind.config.js`, primitives in `src/index.css` under `@layer
 components`. Reference implementations: the `PrescriptionStrip` in
 `features/workout/ExerciseCard.tsx` and the hero card + `Stat` tile in
@@ -414,7 +420,7 @@ spring in and dismiss by dragging the header down. The logger header is one row
 `pickWorkout`). Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
 saving a workout and "חזרה ליומן" open `?tab=journal`; E2E uses `progressTab`),
 and the journal pages 12 at a time. UI/UX skills for this work
-live in `.claude/skills` (web-design-guidelines, apple-design, ui-ux-pro-max, hig-*).
+live in `.claude/skills` (clean-ui first; web-design-guidelines, apple-design, ui-ux-pro-max, hig-* for depth).
 
 **Accessible names are an API.** 51 Playwright tests find controls by their
 Hebrew `aria-label` and visible button text. Restyling is free; renaming a
@@ -427,7 +433,9 @@ control is a breaking change.
    IndexedDB actually survives a reload.
 3. `npm run dev` and exercise the actual flow being changed. Console must be clean (no warnings).
 4. Re-check the self-test checklist items in the README that the change touches (data persistence, plate calc edge cases, RTL, PWA install, etc.).
-5. Never deliver red.
+5. UI changed? Fresh-eyes review (`clean-ui` rule 20): a new session or subagent that did not
+   build the screen lists what can go from screenshots. Delete it, then re-run 1 and 2.
+6. Never deliver red.
 
 ### Never clamp a user's number into validity
 
@@ -516,6 +524,6 @@ copy into Xcode project.
 1. Drop it under `src/features/<name>/`.
 2. Add the route in `src/App.tsx` (lazy-load only if it ships >100kb of code).
 3. If it needs new persistence, add fields to the relevant entity in `src/types/index.ts`, then **bump the Dexie version** in `src/db/db.ts` with an upgrade function.
-4. UI: use the existing primitives (`card`, `btn-primary`, `btn-ghost`, `NumberInput`, `Modal`, `Section`, `EmptyState`).
+4. UI: follow the `clean-ui` skill and use the existing primitives (`card`, `btn-primary`, `btn-ghost`, `NumberInput`, `Modal`, `Section`, `EmptyState`).
 5. Wire any new top-level navigation through the bottom tab bar in `components/AppShell.tsx`.
 6. Update this CLAUDE.md if the architecture shifted.
