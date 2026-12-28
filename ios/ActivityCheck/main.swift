@@ -99,6 +99,18 @@ func runChecks() {
     check(m.state(now: t)?.rateKey == "bench#2", "the last set of an exercise asks for a rating")
     _ = m.accept(rev: m.rev, plan: plan([step(0, of: "row")], done: 3), rest: m.rest, sound: true, inbox: [])
     check(m.state(now: t)?.rateKey == "bench#2" && m.state(now: t)?.canUndo == true, "still, once the draft has caught up")
+    let undoable = m
+    _ = m.accept(rev: m.rev, plan: plan([step(2), step(0, of: "row")], done: 2), rest: m.rest, sound: true, inbox: [])
+    check(m.state(now: t)?.rateKey == nil && m.undo(eventId: "u3", now: t) == nil, "a sync read before the set was written hides the rating")
+    _ = m.accept(rev: m.rev, plan: plan([step(0, of: "row")], done: 3), rest: m.rest, sound: true, inbox: [])
+    check(m.state(now: t)?.rateKey == "bench#2", "and the next one brings it back")
+    var inApp = plan([step(0, of: "row")], done: 3)
+    inApp.rated = true
+    _ = m.accept(rev: m.rev, plan: inApp, rest: m.rest, sound: true, inbox: [])
+    check(m.state(now: t)?.rateKey == nil && m.state(now: t)?.canUndo == true, "rated in the app: not asked here")
+    m = undoable
+    check(m.rate(key: "bench#2", rpe: 0, eventId: "r0")?.rpe == 0 && m.state(now: t)?.rateKey == nil, "a skip is told to the app")
+    m = undoable
     let rated = m.rate(key: "bench#2", rpe: 8, eventId: "r1")
     check(rated?.rpe == 8 && rated?.at == t && rated?.done == true && rated?.id == "r1", "a rating resends the set")
     check(m.state(now: t)?.rateKey == nil, "and is asked once")
@@ -224,7 +236,7 @@ struct Gallery: View {
                 case "banner":
                     Banner(look: rest); Banner(look: rate); Banner(look: go); Banner(look: kilos); Banner(look: end)
                 case "island":
-                    Compact(look: rest); Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos)
+                    Compact(look: rest); Compact(look: go); Island(look: rest); Island(look: rate); Island(look: go); Island(look: kilos); Island(look: end)
                 case "late":
                     // A rest that ends while this is on screen, never redrawn.
                     let late = sample(rest: -88...2) { $0.canUndo = true }

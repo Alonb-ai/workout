@@ -68,30 +68,17 @@ struct ActivityLook {
         }
     }
 
-    var headline: String {
-        if celebrates { return "שיא חדש!" }
-        switch phase {
-        case .rest: return "מנוחה"
-        case .go: return restOver ? "המנוחה נגמרה" : "הסט הבא"
-        case .finished: return "סיימת את כל הסטים"
-        }
-    }
-
     var title: String {
-        if case .finished = phase { return "נשאר רק לשמור את האימון" }
+        if case .finished = phase { return "נשאר לשמור את האימון" }
         if let next { return next.exerciseName }
         return state.restLabel.isEmpty ? "הזמן לסט הבא" : state.restLabel
     }
 
-    var subtitle: String? {
-        if case .finished = phase { return "הקש לפתיחה ולשמירה" }
+    /// "סט 3/4", or the news of a record.
+    var setText: String? {
+        if celebrates { return "שיא חדש" }
         guard let next else { return nil }
-        let set = next.isDrop ? "דרופ אחרי סט \(next.setNumber)" : "סט \(next.setNumber) מתוך \(next.setCount)"
-        // While resting there is time to get the next station ready; at the
-        // bar what counts is the number to beat.
-        if let then = next.then, isResting || next.lastText == nil { return "\(set) · אחריו \(then)" }
-        if let last = next.lastText { return "\(set) · קודם \(last)" }
-        return set
+        return next.isDrop ? "דרופ" : "סט \(next.setNumber)/\(next.setCount)"
     }
 
     /// Opens the workout itself; without one, wherever the app was.
@@ -104,12 +91,6 @@ extension WorkoutActivityState.Next {
     }
 
     var weightText: String { Self.text(weight) }
-
-    /// "60×8", isolated so a Hebrew line doesn't turn it around.
-    var lastText: String? {
-        guard let lastReps, let lastWeight else { return nil }
-        return lastWeight > 0 ? "\u{2066}\(Self.text(lastWeight))×\(lastReps)\u{2069}" : "\(lastReps) חזרות"
-    }
 
     /// "62.5×9", or just the reps for bodyweight. Drawn left to right.
     var shortTarget: String {
@@ -301,54 +282,79 @@ struct CompactLeading: View {
     }
 }
 
-/// Exercise and set on one side; the big number (rest or target) on the other.
-private struct NextSetRow: View {
-    let look: ActivityLook
+/// What the last tick asks about, in place of everything else.
+private struct RatingQuestion: View {
+    let key: String
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(look.title)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                if let subtitle = look.subtitle {
-                    Text(subtitle).font(.system(size: 13, weight: .medium))
-                        .foregroundColor(ActivityColor.dim)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
+        HStack {
+            Text("כמה קשה היה הסט?").font(.system(size: 17, weight: .bold)).foregroundColor(.white)
             Spacer(minLength: 4)
-            if case .finished = look.phase {
-                EmptyView()
-            } else if let next = look.next {
-                TargetText(next: next)
+            if #available(iOS 17.0, *) {
+                Button(intent: RateSetIntent(key: key, rpe: 0)) { Face(text: "דלג", quiet: true) }
+                    .frame(width: 60)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("בלי דירוג")
             }
         }
+        .frame(height: 32)
     }
 }
 
-/// "62.5 ק״ג × 9" set as figures.
+/// "62.5×9". At the bar a tap moves −/+ from the reps to the weight and back;
+/// the orange number is the one they change.
 private struct TargetText: View {
-    let next: WorkoutActivityState.Next
+    let look: ActivityLook
+    let background: Color
+    var size: CGFloat = 26
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            if next.weight > 0 {
-                Text(verbatim: next.weightText).font(.system(size: 22, weight: .bold, design: .rounded))
-                Text("ק״ג").font(.system(size: 12, weight: .semibold)).foregroundColor(ActivityColor.dim)
+        if let next = look.next, #available(iOS 17.0, *) {
+            Button(intent: SwitchFieldIntent()) {
+                RestSwitch(look: look, background: background) { figures(next, live: !$0.isResting) }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(next.shortTarget). מעבר בין משקל לחזרות")
+        } else if let next = look.next {
+            figures(next, live: false)
+        }
+    }
+
+    private func figures(_ next: WorkoutActivityState.Next, live: Bool) -> some View {
+        func color(_ field: WorkoutActivityState.Field) -> Color {
+            live && next.reps != nil && next.field == field ? ActivityColor.accentText : .white
+        }
+        return HStack(spacing: 1) {
+            if next.weight > 0 || next.field == .weight {
+                Text(verbatim: next.weightText).foregroundColor(color(.weight))
             }
             if let reps = next.reps {
-                Text(verbatim: "×").font(.system(size: 16, weight: .semibold)).foregroundColor(ActivityColor.dim)
-                Text(verbatim: "\(reps)").font(.system(size: 22, weight: .bold, design: .rounded))
+                Text(verbatim: "×").foregroundColor(ActivityColor.dim)
+                Text(verbatim: "\(reps)").foregroundColor(color(.reps))
             }
         }
+        .font(.system(size: size, weight: .bold, design: .rounded))
         .monospacedDigit()
-        .foregroundColor(.white)
         .fixedSize()
         .ltr()
+    }
+}
+
+/// The set number, or a record.
+private struct SetLabel: View {
+    let look: ActivityLook
+
+    var body: some View {
+        if let text = look.setText {
+            HStack(spacing: 4) {
+                if look.celebrates { Image(systemName: "trophy.fill") }
+                Text(text)
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(look.celebrates ? ActivityColor.gold : ActivityColor.dim)
+            .lineLimit(1)
+        }
     }
 }
 
@@ -378,24 +384,24 @@ private struct Face: View {
     var text: String?
     var icon: String?
     var filled = false
-    /// Says a value as much as it is a button: no face, smaller icon.
+    /// Lesser actions: no face, dimmed.
     var quiet = false
 
     var body: some View {
         HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.system(size: quiet ? 10 : 14, weight: .bold)) }
+            if let icon { Image(systemName: icon).font(.system(size: 15, weight: .bold)) }
             if let text { Text(text).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8) }
         }
-        .foregroundColor(filled ? .black : .white)
+        .foregroundColor(filled ? .black : quiet ? ActivityColor.dim : .white)
         .frame(maxWidth: .infinity)
         .frame(height: 36)
-        .background(Capsule().fill(filled ? ActivityColor.accent : Color.white.opacity(quiet ? 0.05 : 0.14)))
+        .background(Capsule().fill(filled ? ActivityColor.accent : Color.white.opacity(quiet ? 0 : 0.14)))
         .contentShape(Capsule())
     }
 }
 
-/// While resting: change or skip the rest, take the set back, or rate it if it
-/// was the last of its exercise. Then: fix the numbers and tick the next set.
+/// While resting: change or skip the rest, or take the set back. Then: fix the
+/// numbers and tick the next set. A set that asks for a rating comes first.
 @available(iOS 17.0, *)
 private struct Controls: View {
     let look: ActivityLook
@@ -416,50 +422,46 @@ private struct Controls: View {
         .buttonStyle(.plain)
     }
 
-    /// 6 and up is where a work set lands; anything easier can be typed in the app.
+    /// 5 = "easy", the lowest the coach tells apart; the app has the full scale.
     @ViewBuilder private func rating(_ key: String) -> some View {
-        Text("כמה קשה?").font(.system(size: 13, weight: .semibold)).foregroundColor(.white).fixedSize()
-        ForEach(6...10, id: \.self) { rpe in
+        ForEach(5...10, id: \.self) { rpe in
             Button(intent: RateSetIntent(key: key, rpe: rpe)) { Face(text: "\(rpe)") }
                 .accessibilityLabel("RPE \(rpe)")
         }
-        Button(intent: RateSetIntent(key: key, rpe: 0)) { Face(icon: "xmark") }
-            .frame(width: 36)
-            .accessibilityLabel("בלי דירוג")
     }
 
     /// Once the rest is over the same three buttons correct and tick the next
     /// set: `ActivityModel.meaning` reads a press by the clock, as `Late` does.
     @ViewBuilder private var resting: some View {
         Button(intent: AddRestIntent(seconds: -15)) {
-            late { Face(text: "\u{2066}−15\u{2069}") } after: { Face(text: $0.field == .weight ? "משקל" : "חזרה", icon: "minus") }
+            late { Face(text: "\u{2066}−15\u{2069}") } after: { Face(icon: "minus") }
         }
         .accessibilityLabel("הפחת 15 שניות")
         Button(intent: AddRestIntent(seconds: 15)) {
-            late { Face(text: "\u{2066}+15\u{2069}") } after: { Face(text: $0.field == .weight ? "משקל" : "חזרה", icon: "plus") }
+            late { Face(text: "\u{2066}+15\u{2069}") } after: { Face(icon: "plus") }
         }
         .accessibilityLabel("הוסף 15 שניות")
         Button(intent: SkipRestIntent()) {
-            late { Face(text: "דלג", icon: "forward.fill") } after: { _ in Face(text: "סיימתי", icon: "checkmark", filled: true) }
+            late { Face(text: "דלג") } after: { Face(text: "סיימתי", icon: "checkmark", filled: true) }
         }
         .accessibilityLabel("דלג על המנוחה. אחרי שנגמרה: סמן סט")
-        if look.state.canUndo { undo(text: nil).frame(width: 48) }
+        if look.state.canUndo { undo(text: nil).frame(width: 44) }
     }
 
     /// A button's face for the rest, and for after it if there is a set to tick.
     @ViewBuilder private func late(
-        @ViewBuilder _ resting: () -> Face, @ViewBuilder after: @escaping (WorkoutActivityState.Next) -> Face
+        @ViewBuilder _ resting: () -> Face, @ViewBuilder after: @escaping () -> Face
     ) -> some View {
         let face = resting()
-        if let next = look.next, next.reps != nil {
-            RestSwitch(look: look, background: background) { $0.isResting ? face : after(next) }
+        if look.next?.reps != nil {
+            RestSwitch(look: look, background: background) { $0.isResting ? face : after() }
         } else {
             face
         }
     }
 
     private func undo(text: String?) -> some View {
-        Button(intent: UndoSetIntent()) { Face(text: text, icon: "arrow.uturn.backward") }
+        Button(intent: UndoSetIntent()) { Face(text: text, icon: "arrow.uturn.backward", quiet: text == nil) }
             .accessibilityLabel("בטל את הסט האחרון")
     }
 
@@ -467,20 +469,16 @@ private struct Controls: View {
         if let next = look.next, let reps = next.reps {
             let byWeight = next.field == .weight
             Button(intent: AdjustSetIntent(key: next.key, up: false)) { Face(icon: "minus") }
-                .frame(width: 44)
+                .frame(width: 64)
                 .accessibilityLabel(byWeight ? "פחות משקל" : "חזרה אחת פחות")
-            Button(intent: SwitchFieldIntent()) {
-                Face(text: byWeight ? "\(next.weightText) ק״ג" : "\(reps) חז׳", icon: "arrow.left.arrow.right", quiet: true)
-            }
-            .accessibilityLabel(byWeight ? "משנה משקל. מעבר לחזרות" : "משנה חזרות. מעבר למשקל")
             Button(intent: AdjustSetIntent(key: next.key, up: true)) { Face(icon: "plus") }
-                .frame(width: 44)
+                .frame(width: 64)
                 .accessibilityLabel(byWeight ? "יותר משקל" : "חזרה אחת יותר")
             Button(intent: LogSetIntent(key: next.key)) { Face(text: "סיימתי", icon: "checkmark", filled: true) }
                 .accessibilityLabel("סמן סט: \(reps) חזרות")
         } else if look.next != nil {
-            Text("אין עדיין יעד לתרגיל. הקש לרישום באפליקציה")
-                .font(.system(size: 13, weight: .medium))
+            Text("אין עדיין יעד. הקש לרישום באפליקציה")
+                .font(.system(size: 15, weight: .medium))
                 .foregroundColor(ActivityColor.accentText)
         }
     }
@@ -495,40 +493,6 @@ private struct ControlsIfAvailable: View {
     }
 }
 
-/// "7/18 סטים · 4 תרגילים · 21:04"
-private struct ProgressLine: View {
-    let state: WorkoutActivityState
-    /// The lock screen has room for exercises left and the clock.
-    var clock = true
-    /// Dropped when a record's headline needs the room.
-    var exercises = true
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if state.planned > 0 {
-                HStack(spacing: 3) {
-                    Text(verbatim: "\(state.done)/\(state.planned)").monospacedDigit().ltr()
-                    Text("סטים")
-                }
-                .fixedSize()
-                if clock, exercises, state.exercisesLeft > 0 {
-                    Text(state.exercisesLeft == 1 ? "תרגיל אחרון" : "עוד \(state.exercisesLeft) תרגילים").fixedSize()
-                }
-            }
-            if clock, let start = state.startedAt {
-                // Counts up; past the 8 hours iOS gives an activity it stops mattering.
-                Text(timerInterval: start...start.addingTimeInterval(8 * 3600), countsDown: false)
-                    .monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 56, alignment: .trailing)
-                    .ltr()
-            }
-        }
-        .font(.system(size: 13, weight: .medium))
-        .foregroundColor(ActivityColor.dim)
-    }
-}
-
 // MARK: Dynamic Island, expanded
 
 struct ExpandedLeading: View {
@@ -536,7 +500,15 @@ struct ExpandedLeading: View {
 
     var body: some View {
         Group {
-            if look.state.showsBoth { exercise } else { headline }
+            if look.state.rateKey != nil {
+                Color.clear.frame(width: 1)
+            } else if case .finished = look.phase {
+                ActivityGlyph(look: look).font(.system(size: 26))
+            } else if look.state.showsBoth, look.next != nil {
+                exercise
+            } else {
+                SetLabel(look: look)
+            }
         }
         .frame(maxHeight: .infinity)
         .padding(.horizontal, 4)
@@ -546,34 +518,11 @@ struct ExpandedLeading: View {
     /// With the player below there is no row for the set, so it goes up here.
     private var exercise: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(look.next == nil ? look.headline : look.title)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundColor(.white)
-            if let next = look.next {
-                HStack(spacing: 5) {
-                    Text(verbatim: next.shortTarget).foregroundColor(look.tint).ltr()
-                    Text(next.isDrop ? "דרופ" : "סט \(next.setNumber)/\(next.setCount)").foregroundColor(ActivityColor.dim)
-                }
-                .font(.system(size: 13, weight: .semibold))
-                .monospacedDigit()
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-    }
-
-    private var headline: some View {
-        RestSwitch(look: look, background: .black, alignment: .leading) { look in
+            Text(look.title).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
             HStack(spacing: 6) {
-                ActivityGlyph(look: look)
-                Text(look.headline)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(look.tint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                TargetText(look: look, background: .black, size: 15)
+                SetLabel(look: look)
             }
-            // Room for the longer headline that takes over.
-            .frame(minWidth: look.isResting ? 116 : nil, alignment: .leading)
         }
     }
 }
@@ -583,30 +532,35 @@ struct ExpandedTrailing: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if case .rest(let range) = look.phase {
-                Countdown(range: range)
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .foregroundColor(.white)
-                    .frame(width: 70)
+            if case .finished = look.phase {
+                EmptyView()
             } else {
-                VStack(alignment: .trailing, spacing: 0) {
-                    ProgressLine(state: look.state, clock: false)
-                    if let start = look.state.startedAt {
-                        Text(timerInterval: start...start.addingTimeInterval(8 * 3600), countsDown: false)
-                            .font(.system(size: 12, weight: .medium))
-                            .monospacedDigit()
-                            .multilineTextAlignment(.trailing)
-                            .foregroundColor(ActivityColor.dim)
-                            .frame(width: 56)
-                            .ltr()
-                    }
-                }
+                RestClock(look: look, background: .black)
             }
             if look.state.music != nil, !look.state.showsBoth, #available(iOS 17.0, *) { ViewSwitch(look: look) }
         }
         .frame(maxHeight: .infinity)
         .padding(.horizontal, 2)
         .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// The countdown, and a green dumbbell the moment it is over.
+private struct RestClock: View {
+    let look: ActivityLook
+    let background: Color
+
+    var body: some View {
+        RestSwitch(look: look, background: background, alignment: .trailing) { look in
+            if case .rest(let range) = look.phase {
+                Countdown(range: range)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundColor(ActivityColor.accentText)
+                    .frame(width: 70)
+            } else {
+                ActivityGlyph(look: look).font(.system(size: 20))
+            }
+        }
     }
 }
 
@@ -633,13 +587,25 @@ struct ExpandedBottom: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if look.state.showsMusic, #available(iOS 17.0, *) {
+            if let key = look.state.rateKey {
+                RatingQuestion(key: key)
+                ControlsIfAvailable(look: look, background: .black)
+            } else if look.state.showsMusic, #available(iOS 17.0, *) {
                 Player(look: look)
             } else if look.state.showsBoth, #available(iOS 17.0, *) {
                 ControlsIfAvailable(look: look, background: .black)
                 Player(look: look, compact: true)
             } else {
-                NextSetRow(look: look)
+                HStack(spacing: 12) {
+                    Text(look.title)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    TargetText(look: look, background: .black)
+                }
+                .frame(height: 32)
                 ControlsIfAvailable(look: look, background: .black)
             }
         }
@@ -685,8 +651,8 @@ private struct Player: View {
             if let title = look.songTitle, let music = look.state.music {
                 Link(destination: URL(string: "irontrack://spotify")!) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: title).font(.system(size: compact ? 14 : 16, weight: .bold)).foregroundColor(.white)
-                        Text(verbatim: music.artist).font(.system(size: compact ? 12 : 13, weight: .medium)).foregroundColor(ActivityColor.dim)
+                        Text(verbatim: title).font(.system(size: compact ? 15 : 17, weight: .bold)).foregroundColor(.white)
+                        Text(verbatim: music.artist).font(.system(size: compact ? 12 : 15, weight: .medium)).foregroundColor(ActivityColor.dim)
                     }
                     .lineLimit(1)
                 }
@@ -722,7 +688,7 @@ private struct Player: View {
     }
 
     private func button(_ command: MusicCommand, icon: String, label: String) -> some View {
-        Button(intent: MusicIntent(command: command.rawValue)) { Face(icon: icon) }.accessibilityLabel(label)
+        Button(intent: MusicIntent(command: command.rawValue)) { Face(icon: icon, quiet: compact) }.accessibilityLabel(label)
     }
 }
 
@@ -733,27 +699,27 @@ struct ActivityLockScreen: View {
     let look: ActivityLook
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                RestSwitch(look: look, background: ActivityColor.background, alignment: .leading) { look in
-                    HStack(spacing: 6) {
-                        Text(look.headline)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundColor(look.tint)
-                            .fixedSize()
-                        if case .rest(let range) = look.phase {
-                            Countdown(range: range, alignment: .leading)
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
-                                .frame(width: 62, height: 18, alignment: .leading)
+        VStack(alignment: .leading, spacing: 10) {
+            if let key = look.state.rateKey {
+                RatingQuestion(key: key)
+            } else {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(look.title)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        HStack(spacing: 8) {
+                            TargetText(look: look, background: ActivityColor.background, size: 17)
+                            SetLabel(look: look)
                         }
                     }
+                    Spacer(minLength: 4)
+                    RestClock(look: look, background: ActivityColor.background)
                 }
-                Spacer(minLength: 4)
-                ProgressLine(state: look.state, exercises: !look.celebrates)
+                if case .rest(let range) = look.phase { RestBar(range: range) }
             }
-            NextSetRow(look: look)
-            if case .rest(let range) = look.phase { RestBar(range: range) }
             ControlsIfAvailable(look: look, background: ActivityColor.background)
         }
         .padding(.horizontal, 16)

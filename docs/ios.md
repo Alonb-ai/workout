@@ -18,13 +18,14 @@ gated on `isNativeApp()`, so the web/PWA build is unchanged.
 ### The workout on the lock screen and in the Dynamic Island (Live Activity)
 
 From the first ticked set until the workout is saved or discarded, a Live
-Activity shows the next set (exercise, set number, weight × reps, the same set
-last time, the exercise after it), the rest countdown, sets done, exercises left
-and the workout clock, and marks a set that broke a record. Buttons (iOS 17+):
+Activity shows the next set (exercise, set number, weight × reps) and the rest
+countdown, and marks a set that broke a record. Nothing else: the owner found
+more than that crowded (2026-12-28). Buttons (iOS 17+):
 
 - resting: −15, +15, skip, undo the set ticked last from here;
-- after the last set of an exercise: RPE 6–10;
-- ready to lift: −/+ on reps or weight (tap the value to switch), and ✓, which
+- after the last set of an exercise: only the RPE question, 5–10 or skip. Left
+  unanswered, the app asks it when the workout is next on screen (`rpeAsk.ts`);
+- ready to lift: −/+ on reps or weight (tap the target to switch; the orange number is the one that changes), and ✓, which
   logs the set and starts its rest without opening the app.
 
 When every set is done it says to save. Tapping it opens that workout

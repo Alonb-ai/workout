@@ -21,6 +21,7 @@ import { doneWorkSets, supersetRuns } from './setFlow';
 import { AddExerciseModal } from './AddExerciseModal';
 import { SwapExerciseModal } from './SwapExerciseModal';
 import { ReorderExercisesModal } from './ReorderExercisesModal';
+import { RemoteRpeAsk } from './RemoteRpeAsk';
 import { stepDraft } from './reorder';
 import { archiveExercises } from '@/db/exerciseLibrary';
 import type { DraftExercise } from './types';
@@ -819,6 +820,19 @@ export function WorkoutPage() {
         />
       )}
 
+      <RemoteRpeAsk
+        workoutId={loading || saveResult ? null : selectedWorkoutId}
+        drafts={drafts}
+        onPick={({ exerciseId, setIndex }, rpe) =>
+          setDrafts((cur) =>
+            cur.map((d) =>
+              d.exerciseId === exerciseId
+                ? { ...d, sets: d.sets.map((s, i) => (i === setIndex ? { ...s, rpe } : s)) }
+                : d,
+            ),
+          )
+        }
+      />
       <ReorderExercisesModal
         open={reorderOpen}
         onClose={() => setReorderOpen(false)}

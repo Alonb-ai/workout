@@ -103,6 +103,8 @@ describe('applyWatchEvents', () => {
     const tick = ev({ setIndex: 1 });
     const rated = applyWatchEvents([exercise('a')], [tick, { ...tick, id: 'rate', rpe: 8 }]).drafts;
     expect(rated[0]!.sets[1]).toMatchObject({ completed: true, completedAt: tick.at, rpe: 8 });
+    const skipped = applyWatchEvents([exercise('a')], [tick, { ...tick, id: 'skip', rpe: 0 }]).drafts;
+    expect(skipped[0]!.sets[1]!.rpe).toBeUndefined();
     const undone = applyWatchEvents(rated, [ev({ setIndex: 1, done: false, reps: 0, weight: 0 })]).drafts;
     expect(undone[0]!.sets[1]).toMatchObject({ completed: false, weight: 60, reps: 10, rpe: 8 });
   });
