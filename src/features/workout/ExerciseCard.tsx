@@ -811,9 +811,10 @@ function PrescriptionStrip({
                   isMachine: loadForm.isMachine,
                   incrementKg,
                 };
+                // Before the await: after it, `draft` could overwrite a set typed meanwhile.
+                onChange({ ...draft, ...next, sets: resizeSets(draft.sets, next.targetSets) });
                 // Persist to the source exercise so future sessions use it.
                 await db.exercises.update(draft.exerciseId, { ...next, updatedAt: Date.now() });
-                onChange({ ...draft, ...next, sets: resizeSets(draft.sets, next.targetSets) });
                 setTargetForm(null);
               }}
             >
