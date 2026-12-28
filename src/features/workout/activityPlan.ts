@@ -2,6 +2,7 @@ import { afterSet, nextSet, supersetRuns } from './setFlow';
 import { beats, raise, type Best, type ExercisePast } from './activityHistory';
 import { resolveIncrement } from '@/utils/progression';
 import type { PlatePair } from '@/types';
+import { hasRpe } from './rpeAsk';
 import type { DraftExercise, WorkoutDraft } from './types';
 
 /**
@@ -46,6 +47,8 @@ export interface ActivityPlan {
   planned: number;
   /** The last ticked set broke a record. */
   record: boolean;
+  /** The last ticked set has its RPE, so the activity need not ask. */
+  rated: boolean;
   steps: ActivityStep[];
 }
 
@@ -162,6 +165,7 @@ export function buildActivityPlan(draft: PlanDraft, ctx: PlanContext): ActivityP
     done: work.filter((s) => s.completed).length,
     planned: work.length,
     record: recordsToday(lastDone, ctx.past.get(t.lastId)).record,
+    rated: lastDone.sets.some((s) => s.completedAt === t.last && hasRpe(s)),
     steps: remainingSteps(draft.drafts, t.lastId, ctx),
   };
 }

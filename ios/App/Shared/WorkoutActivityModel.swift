@@ -114,6 +114,8 @@ struct ActivityPlan: Codable, Equatable {
     var done: Int
     var planned: Int
     var record: Bool
+    /// The last ticked set has its RPE. Optional: absent in a plan saved before it existed.
+    var rated: Bool?
     var steps: [ActivityStep]
 }
 
@@ -215,7 +217,13 @@ struct ActivityModel: Codable, Equatable {
         }
         self.plan = plan
         self.rest = rest
-        if plan == nil || plan?.steps.first?.key != lastTick?.nextKey { lastTick = nil }
+        // The web layer may have read the draft just before the ticked set was
+        // written to it. Such a plan still starts with that set: the tick is only
+        // hidden (`shownTick`) until the next sync, or its rating would be lost.
+        if let tick = lastTick, plan == nil || ![tick.nextKey, tick.step.key].contains(plan?.steps.first?.key) {
+            lastTick = nil
+        }
+        if plan?.rated == true, pending.isEmpty, shownTick != nil { lastTick?.needsRating = false }
         if let c = correction, let next = plan?.steps.first,
            next.key == c.key, next.reps == c.baseReps, next.weight == c.baseWeight {
             return true
@@ -227,6 +235,11 @@ struct ActivityModel: Codable, Equatable {
     private func numbers(of step: ActivityStep) -> (weight: Double, reps: Int?) {
         if let c = correction, c.key == step.key { return (c.weight, c.reps) }
         return (step.weight, step.reps)
+    }
+
+    /// The last tick, while the workout stands where it left it.
+    private var shownTick: LastTick? {
+        lastTick.flatMap { $0.nextKey == plan?.steps.first?.key ? $0 : nil }
     }
 
     /// Ticks the next set and starts its rest. `key` is the set the button was
@@ -261,7 +274,7 @@ struct ActivityModel: Codable, Equatable {
     /// Takes back the last tick made here: the set is next again, with the
     /// numbers it was logged with.
     mutating func undo(eventId: String, now: Double) -> LoggedSetEvent? {
-        guard var plan, let tick = lastTick else { return nil }
+        guard var plan, let tick = shownTick else { return nil }
         var step = tick.step
         step.weight = tick.event.weight
         step.reps = tick.event.reps
@@ -287,14 +300,11 @@ struct ActivityModel: Codable, Equatable {
         return event
     }
 
-    /// The same set again, now with its rating. nil `rpe` = the user skipped.
-    mutating func rate(key: String, rpe: Double?, eventId: String) -> LoggedSetEvent? {
+    /// The same set again, now with its rating. 0 = skipped, so that the app
+    /// doesn't ask again.
+    mutating func rate(key: String, rpe: Double, eventId: String) -> LoggedSetEvent? {
         guard var tick = lastTick, tick.needsRating, tick.step.key == key else { return nil }
         tick.needsRating = false
-        guard let rpe else {
-            lastTick = tick
-            return nil
-        }
         tick.event.rpe = rpe
         lastTick = tick
         var event = tick.event
@@ -372,8 +382,8 @@ struct ActivityModel: Codable, Equatable {
             restEndsAt: live.map { date($0.endsAt) },
             restLabel: live?.label ?? "",
             next: next,
-            rateKey: lastTick.flatMap { $0.needsRating ? $0.step.key : nil },
-            canUndo: lastTick != nil,
+            rateKey: shownTick.flatMap { $0.needsRating ? $0.step.key : nil },
+            canUndo: shownTick != nil,
             music: music,
             showsMusic: showsMusic && music != nil,
             showsBoth: view == .both && music != nil

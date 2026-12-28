@@ -112,8 +112,8 @@ actor SpotifyRemote {
 
     // MARK: The player
 
-    /// Runs the command and returns what is playing after it.
-    func run(_ command: MusicCommand) async -> Music {
+    /// Runs the command and returns what is playing after it. `was` = the song shown until now.
+    func run(_ command: MusicCommand, was: Music? = nil) async -> Music {
         do {
             switch command {
             case .refresh:
@@ -127,7 +127,7 @@ actor SpotifyRemote {
                 return now
             case .next, .previous:
                 try await call("POST", command == .next ? "/next" : "/previous")
-                return try await settled()
+                return try await settled(after: was)
             }
         } catch Failure.say(let problem) {
             return Music(title: "", artist: "", playing: false, endsAt: nil, problem: problem)
@@ -136,10 +136,16 @@ actor SpotifyRemote {
         }
     }
 
-    /// Spotify answers a command before the player reports its effect.
-    private func settled() async throws -> Music {
+    /// Spotify answers a command before the player reports its effect. While the
+    /// song is still the old one, looks twice more; "previous" may restart it.
+    private func settled(after was: Music? = nil) async throws -> Music {
         try await Task.sleep(nanoseconds: 700_000_000)
-        return try await player()
+        var now = try await player()
+        for seconds: UInt64 in [1, 2] where now.title == was?.title && now.artist == was?.artist {
+            try await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+            now = (try? await player()) ?? now
+        }
+        return now
     }
 
     private func player() async throws -> Music {

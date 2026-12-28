@@ -363,8 +363,10 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
   longest member rest; until then a toast names the next exercise.
 - **RPE is asked, not waited for** (`RpeModal`): ticking the set that finishes an exercise
   opens a small centred 1–10 popup (`Modal placement="center"`, owner's choice over a sheet); one tap stores it as that set's `rpe`, and skipping is always allowed
-  (owner, 2026-12-23). Never per set, never when the set already has an RPE. Sets logged on
-  the watch don't trigger it. E2E: `logSet` / `finishAndSave` skip it via `skipRpe`.
+  (owner, 2026-12-23). Never per set, never when the set already has an RPE. Sets ticked on
+  the Dynamic Island / lock screen / watch: the island asks by itself, and if it wasn't
+  answered or skipped there the app asks when the workout is on screen (`rpeAsk.ts`,
+  `RemoteRpeAsk`; an event with `rpe: 0` = skipped). E2E: `logSet` / `finishAndSave` skip it via `skipRpe`.
 
 ## Design system
 
@@ -428,8 +430,9 @@ button is ⋯: history, notes, warm-up, drop set, right/left split, order, swap,
 "עריכת סטים", which opens split / plate calc / RPE / delete on every row until "סיום
 עריכה" (2026-12-27, 98 → 54 controls). "פלטות" stays on the card for barbell lifts. An RPE
 shows as text under its set. A card whose every set
-was ticked *in this sitting* folds to a summary line and scrolls the next card
-up; unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
+is ticked folds to a summary line and scrolls the next card up, and is still folded
+when the logger is reopened; tapping a finished exercise's name toggles it, and
+unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
 @capacitor/haptics in the app, `navigator.vibrate` on the web). Sheets (`Modal`)
 spring in and dismiss by dragging the header down. The logger header is one row
 (name and "החלף אימון" → a sheet with the date and workout buttons named by code; E2E
@@ -500,8 +503,8 @@ copy into Xcode project.
   planned by the pure `planReminders()`), not the in-app tick or web push.
 - Export uses the share sheet (`native/files.ts`); `<a download>` is a no-op in
   WKWebView.
-- Workout Live Activity (lock screen + Dynamic Island): next set (with last time,
-  records from `activityHistory.ts`), rest countdown, −15/+15/skip, undo, RPE, −/+
+- Workout Live Activity (lock screen + Dynamic Island): next set (records from
+  `activityHistory.ts`), rest countdown, and no other text (owner, 2026-12-28: it was crowded), −15/+15/skip, undo, RPE, −/+
   reps or weight, ✓, and a Spotify player (`SpotifyRemote.swift`; `settings.islandView`, combined by default). `native/restTimer.ts` sends the open draft
   (`features/workout/activityPlan.ts`) and `useTimerStore` to
   `WorkoutActivityStore.swift`; drawn by `RestTimerWidgetExtension`. Its buttons run
