@@ -309,7 +309,9 @@ private struct TargetText: View {
     var size: CGFloat = 26
 
     var body: some View {
-        if let next = look.next, #available(iOS 17.0, *) {
+        if let next = look.next, next.reps == nil, next.weight == 0 {
+            EmptyView()
+        } else if let next = look.next, #available(iOS 17.0, *) {
             Button(intent: SwitchFieldIntent()) {
                 RestSwitch(look: look, background: background) { figures(next, live: !$0.isResting) }
                     .contentShape(Rectangle())
@@ -436,10 +438,12 @@ private struct Controls: View {
         Button(intent: AddRestIntent(seconds: -15)) {
             late { Face(text: "\u{2066}−15\u{2069}") } after: { Face(icon: "minus") }
         }
+        .frame(width: 64)
         .accessibilityLabel("הפחת 15 שניות")
         Button(intent: AddRestIntent(seconds: 15)) {
             late { Face(text: "\u{2066}+15\u{2069}") } after: { Face(icon: "plus") }
         }
+        .frame(width: 64)
         .accessibilityLabel("הוסף 15 שניות")
         Button(intent: SkipRestIntent()) {
             late { Face(text: "דלג") } after: { Face(text: "סיימתי", icon: "checkmark", filled: true) }
@@ -545,7 +549,7 @@ struct ExpandedTrailing: View {
     }
 }
 
-/// The countdown, and a green dumbbell the moment it is over.
+/// The countdown, gone the moment it is over.
 private struct RestClock: View {
     let look: ActivityLook
     let background: Color
@@ -557,8 +561,10 @@ private struct RestClock: View {
                     .font(.system(size: 26, weight: .bold, design: .rounded))
                     .foregroundColor(ActivityColor.accentText)
                     .frame(width: 70)
-            } else {
+            } else if case .finished = look.phase {
                 ActivityGlyph(look: look).font(.system(size: 20))
+            } else {
+                Color.clear.frame(width: 1, height: 1)
             }
         }
     }
@@ -641,7 +647,7 @@ private struct Player: View {
             }
         } else {
             song
-            transport
+            if look.songTitle != nil { transport }
         }
     }
 
@@ -718,8 +724,8 @@ struct ActivityLockScreen: View {
                     Spacer(minLength: 4)
                     RestClock(look: look, background: ActivityColor.background)
                 }
-                if case .rest(let range) = look.phase { RestBar(range: range) }
             }
+            if case .rest(let range) = look.phase { RestBar(range: range) }
             ControlsIfAvailable(look: look, background: ActivityColor.background)
         }
         .padding(.horizontal, 16)
