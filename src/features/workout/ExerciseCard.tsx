@@ -25,6 +25,7 @@ import {
   IconStairs,
   IconEdit,
   IconSplit,
+  IconChevronUp,
 } from '@/components/Icon';
 import { toast } from '@/store/toast';
 import { formatHebDate } from '@/utils/dates';
@@ -199,11 +200,12 @@ function PrescriptionStrip({
       // Per-set tools (split, plates, RPE, delete) are used a few times a session,
       // so rows stay bare until the menu turns this on.
       const [editing, setEditing] = useState(false);
-      // Focus mode: a lift finished in this sitting folds to one summary line so
-      // the next one is what fills the screen. Only on the tap that finishes it —
-      // a restored draft opens as it was left. Any edit path (summary tap, an
-      // unticked set) opens it again.
-      const [folded, setFolded] = useState(false);
+      // Focus mode: a finished lift folds to one summary line so the next one is
+      // what fills the screen. It folds on the tick that finishes it, comes back
+      // folded when the logger is opened again, and its name toggles it. Any edit
+      // path (summary tap, an unticked set) opens it.
+      const allDone = draft.sets.length > 0 && draft.sets.every((x) => x.completed);
+      const [folded, setFolded] = useState(allDone);
       // Index of the set whose tick finished the exercise, while its RPE is asked.
       const [rpeFor, setRpeFor] = useState<number | null>(null);
       const cardRef = useRef<HTMLDivElement>(null);
@@ -378,7 +380,7 @@ function PrescriptionStrip({
         return draft.prescription?.weight ?? draft.sets[0]?.ghostWeight ?? 0;
       })();
 
-      const isFolded = folded && draft.sets.length > 0 && draft.sets.every((x) => x.completed);
+      const isFolded = folded && allDone;
       // "67.5×5,5,4" per weight, in set order — the same shorthand as "קודם" on
       // the prescription strip, so a folded card reads like last time's line.
       const foldRpe = [...draft.sets].reverse().find((x) => x.rpe !== undefined && x.rpe !== '')?.rpe;
@@ -410,9 +412,27 @@ function PrescriptionStrip({
           ref={cardRef}
         >
           <div className="px-3 py-2.5 flex items-center gap-2 border-b border-line/60">
-            <div className="flex-1 min-w-0">
+            {/* `relative`: a finished lift's name button stretches over this whole block. */}
+            <div className="flex-1 min-w-0 relative">
               <div className="flex items-center gap-1.5">
-                <h3 className="font-bold leading-tight line-clamp-2 break-words">{draft.exerciseName}</h3>
+                <h3 className="font-bold leading-tight line-clamp-2 break-words">
+                  {allDone ? (
+                    <button
+                      type="button"
+                      className="text-right after:absolute after:-inset-y-2.5 after:inset-x-0"
+                      aria-expanded={!isFolded}
+                      onClick={() => {
+                        setEditing(false);
+                        setFolded(!isFolded);
+                      }}
+                    >
+                      {draft.exerciseName}
+                    </button>
+                  ) : (
+                    draft.exerciseName
+                  )}
+                </h3>
+                {allDone && !isFolded && <IconChevronUp size={16} className="shrink-0 text-fg-muted" />}
                 {isStalled && (
                   <span className="chip border-warn/40 text-warn bg-warn-soft" title="תקוע 3 אימונים">
                     <IconWarn size={11} /> תקוע

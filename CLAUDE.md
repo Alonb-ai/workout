@@ -428,8 +428,9 @@ button is ⋯: history, notes, warm-up, drop set, right/left split, order, swap,
 "עריכת סטים", which opens split / plate calc / RPE / delete on every row until "סיום
 עריכה" (2026-12-27, 98 → 54 controls). "פלטות" stays on the card for barbell lifts. An RPE
 shows as text under its set. A card whose every set
-was ticked *in this sitting* folds to a summary line and scrolls the next card
-up; unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
+is ticked folds to a summary line and scrolls the next card up, and is still folded
+when the logger is reopened; tapping a finished exercise's name toggles it, and
+unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
 @capacitor/haptics in the app, `navigator.vibrate` on the web). Sheets (`Modal`)
 spring in and dismiss by dragging the header down. The logger header is one row
 (name and "החלף אימון" → a sheet with the date and workout buttons named by code; E2E
