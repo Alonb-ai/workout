@@ -27,7 +27,13 @@ export function SpotifyBar() {
         className="flex-1 min-w-0 min-h-11 flex items-center gap-2.5"
         aria-label={now ? `פתח ב-Spotify: ${now.title} · ${now.subtitle}` : 'פתח את Spotify'}
       >
-        {now?.artUrl && <img src={now.artUrl} alt="" className="h-10 w-10 shrink-0 rounded object-contain" />}
+        {now?.artUrl && (
+          // Keyed by picture: an <img> whose src changes keeps painting the old
+          // artwork until the new one loads, next to the new song's title.
+          <span className="h-10 w-10 shrink-0 rounded bg-ink-800">
+            <img key={now.artUrl} src={now.artUrl} alt="" className="h-full w-full rounded object-contain" />
+          </span>
+        )}
         {now ? (
           <span className="min-w-0 flex-1">
             <bdi className="block truncate text-sm font-medium leading-tight">{now.title}</bdi>

@@ -326,6 +326,8 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 - The Dynamic Island's player has its own Keychain copy of the login. A refresh token
   may work only once, so `refresh()` first takes over a login native refreshed
   (`newerSpotifyLogin`); clearing `spotifyAuth` deletes native's on the next sync.
+- After a skip the API may report the old track for a few seconds, so the bar re-reads until the
+  track changes (`SKIP_RECHECK_MS`); its `<img>` is keyed by URL or WebKit keeps the old artwork.
 - iOS suspends Spotify when it has been paused a while; the API then answers 404 (no
   active device) and the bar says to open Spotify.
 

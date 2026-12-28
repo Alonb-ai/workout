@@ -37,10 +37,17 @@ async function plantLogin(page: Page) {
 }
 
 /** A tiny player: two tracks, play/pause/next. `status` overrides every answer. */
-async function fakeSpotify(page: Page, override: { status?: number } = {}) {
+async function fakeSpotify(
+  page: Page,
+  /** `lagMs`: how long the player keeps reporting the old track after a skip.
+   *  `slowArt`: the second track's artwork never arrives. */
+  override: { status?: number; lagMs?: number; slowArt?: boolean } = {},
+) {
   const state = { playing: true, index: 0, commands: [] as string[] };
   const titles = ['Eye of the Tiger', 'שיר עם שם ארוך במיוחד שלא נכנס בשורה אחת'];
-  await page.route('https://i.scdn.co/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: ART }));
+  await page.route('https://i.scdn.co/**', (r) =>
+    override.slowArt && r.request().url().endsWith('/1') ? undefined : r.fulfill({ contentType: 'image/svg+xml', body: ART }),
+  );
   await page.route('https://api.spotify.com/**', async (route) => {
     const req = route.request();
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
@@ -51,7 +58,7 @@ async function fakeSpotify(page: Page, override: { status?: number } = {}) {
       state.commands.push(command);
       if (command === 'pause') state.playing = false;
       if (command === 'play') state.playing = true;
-      if (command === 'next') state.index = 1;
+      if (command === 'next') setTimeout(() => (state.index = 1), override.lagMs ?? 0);
       return route.fulfill({ status: 204, headers });
     }
     return route.fulfill({
@@ -63,8 +70,8 @@ async function fakeSpotify(page: Page, override: { status?: number } = {}) {
           name: titles[state.index],
           duration_ms: 240_000,
           artists: [{ name: 'Survivor' }],
-          album: { images: [{ url: 'https://i.scdn.co/image/x', width: 300 }] },
-          external_urls: { spotify: 'https://open.spotify.com/track/1' },
+          album: { images: [{ url: `https://i.scdn.co/image/${state.index}`, width: 300 }] },
+          external_urls: { spotify: `https://open.spotify.com/track/${state.index + 1}` },
         },
         actions: { disallows: {} },
       },
@@ -107,4 +114,31 @@ test('without an active player it says what to do, and no login means no bar', a
   await plantLogin(page);
   await openWorkout(page);
   await expect(bar(page).getByText(/פתחו את Spotify/)).toBeVisible();
+});
+
+test('after a skip the bar follows Spotify even when it reports the change late', async ({ page }) => {
+  await fakeSpotify(page, { lagMs: 1500 });
+  await plantLogin(page);
+  await openWorkout(page);
+  await expect(bar(page).getByText('Eye of the Tiger')).toBeVisible();
+
+  await bar(page).getByRole('button', { name: 'השיר הבא' }).click();
+  await expect(bar(page).getByText(/שיר עם שם ארוך/)).toBeVisible({ timeout: 6000 });
+  await expect(bar(page).locator('img')).toHaveAttribute('src', /image\/1$/);
+});
+
+test("the last track's artwork never stays next to the new title", async ({ page }) => {
+  await fakeSpotify(page, { slowArt: true });
+  await plantLogin(page);
+  await openWorkout(page);
+  const art = bar(page).locator('img');
+  const painted = () => art.evaluate((i: HTMLImageElement) => i.currentSrc.replace(/.*\//, '') + ':' + (i.naturalWidth > 0));
+  await expect.poll(painted).toBe('0:true');
+  const before = await art.elementHandle();
+
+  await bar(page).getByRole('button', { name: 'השיר הבא' }).click();
+  await expect(bar(page).getByText(/שיר עם שם ארוך/)).toBeVisible();
+  // A browser keeps painting an <img>'s old picture until the new one loads,
+  // so the element itself has to be a new one.
+  expect(await before?.evaluate((i) => i.isConnected)).toBe(false);
 });

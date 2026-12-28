@@ -5,9 +5,14 @@ import { getNowPlaying, nextPollMs, sendCommand, type NowPlaying, type PlayerCom
 
 /** Spotify needs a moment before its state reflects a command. */
 const SETTLE_MS = 800;
+/** After a skip it can keep reporting the old track for longer: look again
+ *  after these, until the track changes, instead of at the next slow poll. */
+const SKIP_RECHECK_MS = [1_000, 2_000, 4_000];
 const ERROR_RETRY_MS = 60_000;
 /** setTimeout overflows (and fires at once) past ~24.8 days. */
 const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
+
+const trackOf = (n: NowPlaying) => `${n.link} ${n.title}`;
 
 /**
  * What is playing, kept fresh while mounted and on screen. `undefined` = not
@@ -15,12 +20,16 @@ const MAX_WAIT_MS = 24 * 60 * 60 * 1000;
  */
 export function useSpotifyPlayer() {
   const [now, setNow] = useState<NowPlaying | null | undefined>(undefined);
+  const nowRef = useRef(now);
+  nowRef.current = now;
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | null>(null);
   const alive = useRef(true);
   /** Bumped by every read and command; an answer from an older one is dropped. */
   const seq = useRef(0);
+  /** The track that was skipped, and how often it has been reported since. */
+  const skipped = useRef<{ track: string; reads: number } | null>(null);
   /** Spotify said 429: no automatic reads before this time. */
   const quietUntil = useRef(0);
 
@@ -40,6 +49,12 @@ export function useSpotifyPlayer() {
       setNow(next);
       setProblem(null);
       wait = nextPollMs(next);
+      const skip = skipped.current;
+      if (skip && next && trackOf(next) === skip.track && skip.reads < SKIP_RECHECK_MS.length) {
+        wait = Math.min(wait, SKIP_RECHECK_MS[skip.reads++]);
+      } else {
+        skipped.current = null;
+      }
     } catch (err) {
       if (!alive.current || mine !== seq.current) return;
       const e = err instanceof SpotifyError ? err : null;
@@ -69,6 +84,8 @@ export function useSpotifyPlayer() {
       setBusy(true);
       try {
         await sendCommand(c);
+        const shown = nowRef.current;
+        skipped.current = (c === 'next' || c === 'previous') && shown ? { track: trackOf(shown), reads: 0 } : null;
         if (c === 'play' || c === 'pause') setNow((n) => (n ? { ...n, isPlaying: c === 'play' } : n));
       } catch (err) {
         if (err instanceof SpotifyError && err.kind === 'rate-limited') {
