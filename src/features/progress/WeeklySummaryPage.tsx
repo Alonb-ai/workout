@@ -38,7 +38,8 @@ export function weekLabel(weekStart: string): string {
 /** "+3" / "−2" against last week. Rendered LTR so the sign stays in front. */
 function Delta({ cur, prev, unit = '' }: { cur: number; prev: number; unit?: string }) {
   const d = cur - prev;
-  if (prev === 0 && cur === 0) return null;
+  // Nothing to compare with: a green "+18" against an empty week says nothing.
+  if (prev === 0) return null;
   const tone = d > 0 ? 'text-good' : d < 0 ? 'text-fg-muted' : 'text-fg-dim';
   return (
     <span className={`num text-2xs ${tone}`}>
@@ -59,7 +60,7 @@ function Tile({ label, value, cur, prev }: { label: string; value: string; cur: 
   return (
     <div className="field px-2.5 py-2.5 min-w-0">
       <p className="eyebrow truncate">{label}</p>
-      <p className="num-display text-2xl leading-none mt-1.5">{value}</p>
+      <p className="num-display text-xl leading-none mt-1.5">{value}</p>
       <p className="mt-1 leading-none truncate">
         <Delta cur={cur} prev={prev} />
       </p>
@@ -106,9 +107,8 @@ export function WeeklySummaryPage() {
     <div className="pt-3">
       <header className="mb-3 px-1 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow">סיכום שבועי</p>
-          <h1 className="text-2xl font-extrabold tracking-tight truncate">{label}</h1>
-          <p className="text-2xs text-fg-dim mt-0.5">{isCurrent ? 'השבוע הנוכחי · עד עכשיו' : 'ראשון עד שבת'}</p>
+          <h1 className="text-xl font-extrabold tracking-tight truncate">סיכום שבועי</h1>
+          <p className="text-2xs text-fg-muted mt-0.5">{label}</p>
         </div>
         <Link to="/progress" className="btn-ghost !min-h-10 !px-3 text-xs shrink-0">
           התקדמות
@@ -146,7 +146,7 @@ export function WeeklySummaryPage() {
       </div>
 
       {!summary ? (
-        <div className="card p-6 text-center text-fg-muted">טוען…</div>
+        <div className="min-h-[60vh]" aria-busy="true" />
       ) : (
         <>
           <section className="card p-3.5 mb-5" aria-label="סיכום השבוע">
@@ -167,7 +167,7 @@ export function WeeklySummaryPage() {
                     <span className="text-fg-muted">כוח מול הביצוע הקודם ({summary.compared} תרגילים)</span>
                     <bdi
                       dir="ltr"
-                      className={`num-display text-base ${
+                      className={`num-display text-sm ${
                         summary.strengthChangePct > 0.5
                           ? 'text-good'
                           : summary.strengthChangePct < -0.5
@@ -182,10 +182,10 @@ export function WeeklySummaryPage() {
                 )}
                 {summary.bodyWeightChange !== null && (
                   <li className="flex items-baseline justify-between gap-2">
-                    <span className="text-fg-muted">משקל גוף</span>
-                    <bdi dir="ltr" className="num-display text-base">
+                    <span className="text-fg-muted">משקל גוף (ק״ג)</span>
+                    <bdi dir="ltr" className="num-display text-sm">
                       {summary.bodyWeightChange > 0 ? '+' : ''}
-                      {summary.bodyWeightChange} kg
+                      {summary.bodyWeightChange}
                     </bdi>
                   </li>
                 )}
@@ -208,8 +208,7 @@ export function WeeklySummaryPage() {
             <Section title={`שיאים · ${summary.prs.length}`}>
               <ul className="card divide-y divide-line-muted overflow-hidden">
                 {summary.prs.map((p) => (
-                  <li key={p.exerciseId} className="relative ps-4 pe-3 py-2.5 flex items-center gap-3 bg-good/[0.06]">
-                    <span className="absolute inset-y-0 start-0 w-[3px] bg-good" aria-hidden />
+                  <li key={p.exerciseId} className="relative px-3 py-2.5 flex items-center gap-3 bg-good/[0.06]">
                     <span className="text-warn shrink-0">
                       <IconTrophy size={18} />
                     </span>
@@ -263,8 +262,7 @@ export function WeeklySummaryPage() {
             <Section title={`תקועים · ${summary.stuck.length}`} description="3 אימונים ומעלה בלי שיפור במשקל, בחזרות או בנפח">
               <ul className="card divide-y divide-line-muted overflow-hidden">
                 {summary.stuck.map((x) => (
-                  <li key={x.exerciseId} className="relative ps-4 pe-3 py-2.5 bg-warn/[0.06]">
-                    <span className="absolute inset-y-0 start-0 w-[3px] bg-warn" aria-hidden />
+                  <li key={x.exerciseId} className="relative px-3 py-2.5 bg-warn/[0.06]">
                     <div className="flex items-start gap-3">
                       <span className="text-warn shrink-0 mt-0.5">
                         <IconWarn size={16} />

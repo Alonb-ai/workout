@@ -65,7 +65,7 @@ export function validateEstimate(raw: RawEstimate, source: EstimatorId, at: numb
   for (const f of NUTRITION_FIELDS) {
     const v = typeof raw[f] === 'number' ? raw[f] : Number.NaN;
     if (!Number.isFinite(v) || v < 0 || v > NUTRITION_RANGE[f].max) {
-      throw new EstimateError('ההערכה שהתקבלה לא הגיונית — נסו לתאר את הארוחה יותר בפירוט', 'invalid');
+      throw new EstimateError('ההערכה שהתקבלה לא הגיונית — נסה לתאר את הארוחה יותר בפירוט', 'invalid');
     }
     values[f] = f === 'kcal' ? Math.round(v) : Math.round(v * 10) / 10;
   }
@@ -102,7 +102,7 @@ export async function estimateMeal(
   estimators: Estimator[],
   now: () => number = Date.now,
 ): Promise<Estimate> {
-  if (!canEstimate(input)) throw new EstimateError('כתבו מה אכלתם או הוסיפו תמונה', 'empty');
+  if (!canEstimate(input)) throw new EstimateError('כתוב מה אכלת או הוסף תמונה', 'empty');
   let lastError: unknown = null;
   let anyAvailable = false;
   for (const e of estimators) {
@@ -127,7 +127,7 @@ export async function estimateMeal(
     );
   }
   if (lastError instanceof EstimateError) throw lastError;
-  throw new EstimateError('ההערכה נכשלה — בדקו חיבור לאינטרנט ונסו שוב', 'failed');
+  throw new EstimateError('ההערכה נכשלה — בדוק חיבור לאינטרנט ונסה שוב', 'failed');
 }
 
 /**

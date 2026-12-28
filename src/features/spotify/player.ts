@@ -66,9 +66,9 @@ export function playerError(r: HttpResponse): SpotifyError {
   const err = (r.data as { error?: { message?: string; reason?: string } } | null)?.error;
   switch (r.status) {
     case 404:
-      return new SpotifyError('no-device', 'אין נגן פעיל — פתחו את Spotify והתחילו לנגן');
+      return new SpotifyError('no-device', 'אין נגן פעיל — פתח את Spotify והתחל לנגן');
     case 429:
-      return new SpotifyError('rate-limited', 'יותר מדי בקשות ל-Spotify — נסו שוב מאוחר יותר', r.retryAfterSec ?? 30);
+      return new SpotifyError('rate-limited', 'יותר מדי בקשות ל-Spotify — נסה שוב מאוחר יותר', r.retryAfterSec ?? 30);
     case 403:
       if (err?.reason === 'PREMIUM_REQUIRED' || /premium/i.test(err?.message ?? '')) {
         return new SpotifyError('premium', 'שליטה בנגן דורשת מנוי Spotify Premium');
@@ -78,14 +78,14 @@ export function playerError(r: HttpResponse): SpotifyError {
       }
       return new SpotifyError('failed', 'Spotify לא מאפשר את הפעולה הזאת כרגע');
     default:
-      return new SpotifyError('failed', 'Spotify לא זמין כרגע — נסו שוב עוד רגע', r.retryAfterSec);
+      return new SpotifyError('failed', 'Spotify לא זמין כרגע — נסה שוב עוד רגע', r.retryAfterSec);
   }
 }
 
 async function call(method: 'GET' | 'POST' | 'PUT', url: string, send: Http): Promise<HttpResponse> {
   const once = (token: string) =>
     send({ method, url, headers: { Authorization: `Bearer ${token}` } }).catch(() => {
-      throw new SpotifyError('offline', 'אין חיבור ל-Spotify — בדקו את האינטרנט');
+      throw new SpotifyError('offline', 'אין חיבור ל-Spotify — בדוק את האינטרנט');
     });
   const token = await accessToken(send);
   let r = await once(token);

@@ -9,10 +9,6 @@ import {
   IconBarbell,
   IconCheck,
   IconPlus,
-  IconTrash,
-  IconTrophy,
-  IconWarn,
-  IconSort,
   IconChevronDown,
 } from '@/components/Icon';
 import { cn } from '@/utils/cn';
@@ -21,7 +17,6 @@ import { doneWorkSets, supersetRuns } from './setFlow';
 import { AddExerciseModal } from './AddExerciseModal';
 import { SwapExerciseModal } from './SwapExerciseModal';
 import { ReorderExercisesModal } from './ReorderExercisesModal';
-import { stepDraft } from './reorder';
 import { archiveExercises } from '@/db/exerciseLibrary';
 import type { DraftExercise } from './types';
 import {
@@ -31,7 +26,7 @@ import {
   type SaveResult,
 } from './buildSession';
 import { ensureFreestyleWorkout, getWorkoutDraft } from '@/db/queries';
-import { todayISO } from '@/utils/dates';
+import { formatHebDate, todayISO } from '@/utils/dates';
 import { format } from 'date-fns';
 import { toast } from '@/store/toast';
 import { confirmDialog } from '@/components/Confirm';
@@ -40,7 +35,7 @@ import { useTimerStore } from '@/store/timer';
 import { WorkoutDock } from './WorkoutDock';
 import { loadExtras, registerWatchTarget } from '@/features/watch/deliver';
 import { applyWatchEvents, missingExerciseIds } from '@/features/watch/applyEvents';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 
 /** Has the user typed/marked anything meaningful that's worth persisting? */
 function isDraftDirty(
@@ -125,7 +120,6 @@ export function WorkoutPage() {
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [confirmIncompleteOpen, setConfirmIncompleteOpen] = useState(false);
   const [addExerciseOpen, setAddExerciseOpen] = useState(false);
   const [swapTarget, setSwapTarget] = useState<DraftExercise | null>(null);
   // Plan exercises taken out of this session only (removed / swapped away).
@@ -173,11 +167,6 @@ export function WorkoutPage() {
     await Promise.all(
       ids.map((id) => db.exercises.update(id, { supersetGroup: group, updatedAt: Date.now() })),
     );
-  };
-
-  const moveOne = (exerciseId: string, dir: -1 | 1) => {
-    setDrafts((cur) => stepDraft(cur, exerciseId, dir));
-    setReordered(true);
   };
 
   const unlinkSuperset = async (d: DraftExercise) => {
@@ -392,21 +381,13 @@ export function WorkoutPage() {
   // Per exercise, not on the totals: extra sets on one lift used to mask an
   // exercise that was never logged at all, so the "missing sets" warning never
   // appeared for exactly the case it exists to catch.
-  const incomplete = useMemo(
-    () => drafts.some((d) => doneWorkSets(d) < d.targetSets),
-    [drafts],
-  );
 
   const onAttemptSave = () => {
     if (completedCount === 0) {
-      toast.warn('לא סומנו סטים — סמנו לפחות סט אחד לפני שמירה.');
+      toast.warn('לא סומנו סטים — סמן לפחות סט אחד לפני שמירה.');
       return;
     }
-    if (incomplete) {
-      setConfirmIncompleteOpen(true);
-    } else {
-      setSummaryOpen(true);
-    }
+    setSummaryOpen(true);
   };
 
   const onSave = async () => {
@@ -415,11 +396,9 @@ export function WorkoutPage() {
     if (!workout) {
       // Don't leave the summary modal sitting there with nothing happening.
       setSummaryOpen(false);
-      setConfirmIncompleteOpen(false);
       toast.error('האימון הזה נמחק מהתכנית — לא ניתן לשמור אותו.');
       return;
     }
-    setConfirmIncompleteOpen(false);
     setSummaryOpen(false);
     setLoading(true);
     savingRef.current = true;
@@ -454,7 +433,7 @@ export function WorkoutPage() {
       // close handlers, which never run on this path — leaving savingRef true
       // silently killed the autosave for the rest of the session.
       savingRef.current = false;
-      toast.error('שמירת האימון נכשלה. נסו שוב.');
+      toast.error('שמירת האימון נכשלה. נסה שוב.');
     } finally {
       setLoading(false);
     }
@@ -490,7 +469,7 @@ export function WorkoutPage() {
   // `undefined` means the live query hasn't resolved yet — showing "no workouts
   // in plan" during that window told the user his program was gone.
   if (activePlan === undefined || workouts === undefined) {
-    return <div className="card p-6 text-center text-fg-muted mt-6">טוען…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   if (!activePlan || workouts.length === 0) {
@@ -513,27 +492,18 @@ export function WorkoutPage() {
   return (
     <div className="pt-3">
       {/* One compact row: what you are training, when, and a way to switch.
-          The A/B/C/D strip used to take a full row above the first set; it is
-          picked once per session, so it lives one tap away in a sheet. */}
+          Workout and date are picked once per session at most, so both live one
+          tap away in a sheet. */}
       <header className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">תיעוד אימון</p>
-          <h1 className="text-xl font-extrabold truncate mt-0.5">
+          <h1 className="text-xl font-extrabold truncate">
             {selectedWorkout?.name.split('—')[0]?.trim() ?? 'אימון'}
           </h1>
+          {/* Today is the norm; any other date has to be in plain sight. */}
+          {sessionDate !== todayISO() && (
+            <p className="text-xs text-warn">{formatHebDate(sessionDate)}</p>
+          )}
         </div>
-        {/* The native picker stays — it is better than anything we would build,
-            and it is the OS the user knows. Its indicator is tinted in index.css. */}
-        <label className="field shrink-0 flex items-center px-2 h-11 focus-within:border-accent/70">
-          <input
-            type="date"
-            className="bg-transparent num text-xs font-semibold text-fg outline-none w-[6.9rem]"
-            value={sessionDate}
-            onChange={(e) => setSessionDate(e.target.value)}
-            aria-label="תאריך האימון"
-            max={format(new Date(), 'yyyy-MM-dd')}
-          />
-        </label>
         <button
           type="button"
           className="btn-ghost shrink-0 !min-h-11 !px-3 text-sm font-bold"
@@ -548,6 +518,16 @@ export function WorkoutPage() {
       </header>
 
       <Modal open={pickerOpen} onClose={() => setPickerOpen(false)} title="בחר אימון">
+        <label className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-sm">תאריך האימון</span>
+          <input
+            type="date"
+            className="input num !w-44"
+            value={sessionDate}
+            onChange={(e) => setSessionDate(e.target.value)}
+            max={format(new Date(), 'yyyy-MM-dd')}
+          />
+        </label>
         <ul className="space-y-2">
           {workouts
             .filter((w) => !w.isFreestyle)
@@ -566,7 +546,7 @@ export function WorkoutPage() {
                     setPickerOpen(false);
                   }}
                 >
-                  <span className="num-display text-lg text-accent-text w-10 shrink-0 text-center">
+                  <span className="num-display text-xl text-accent-text w-10 shrink-0 text-center">
                     {w.code}
                   </span>
                   <span className="flex-1 min-w-0 text-sm font-semibold truncate">{w.name}</span>
@@ -594,39 +574,16 @@ export function WorkoutPage() {
               <IconPlus size={18} className="text-accent-text w-10 shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-semibold">אימון חופשי</span>
-                <span className="block text-2xs text-fg-dim">מתחיל ריק, מוסיפים תרגילים תוך כדי</span>
               </span>
             </button>
           </li>
         </ul>
       </Modal>
 
-      {/* Autosave / draft banner */}
-      {lastSavedAt !== null && (
-        <div className="card-flat px-3 py-1.5 mb-3 flex items-center justify-between gap-2 border-accent/30 bg-accent-soft/40">
-          <div className="min-w-0 flex items-center gap-2 text-xs">
-            <span className="w-2 h-2 rounded-full bg-accent shrink-0" />
-            <span className="text-fg-muted truncate">
-              {restoredFromDraft ? 'המשך טיוטה' : 'טיוטה נשמרה'} ·{' '}
-              <span className="num">{format(new Date(lastSavedAt), 'HH:mm')}</span>
-            </span>
-          </div>
-          <button
-            type="button"
-            className="btn-ghost !min-h-8 !px-2 text-2xs text-bad/90 hover:text-bad"
-            onClick={onDiscardDraft}
-            disabled={loading}
-            aria-label="התחל מחדש"
-          >
-            <IconTrash size={12} /> התחל מחדש
-          </button>
-        </div>
-      )}
-
       {/* Progress + Finish & Save live in the dock above the tab bar — in
           thumb reach, and in view however far down the list the user is. */}
       <WorkoutDock
-        completed={completedCount}
+        completed={drafts.reduce((n, d) => n + doneWorkSets(d), 0)}
         planned={plannedCount}
         drafts={drafts}
         getStartedAt={() => startedAtRef.current}
@@ -637,7 +594,7 @@ export function WorkoutPage() {
           workout tabs — so the previous workout's drafts don't flash in until
           the new ones come in. */}
       {loading ? (
-        <div className="card p-6 text-center text-fg-muted">טוען אימון…</div>
+        <div className="min-h-[60vh]" aria-busy="true" />
       ) : (
         <Section>
           <div className="space-y-3">
@@ -646,17 +603,6 @@ export function WorkoutPage() {
                 אימון חופשי מתחיל ריק. הוסף תרגילים תוך כדי — כל תרגיל שכבר קיים בתכנית
                 שומר על ההיסטוריה וההתקדמות שלו.
               </p>
-            )}
-            {drafts.length > 1 && (
-              <div className="flex justify-end -mb-1">
-                <button
-                  type="button"
-                  className="btn-ghost !min-h-11 text-xs"
-                  onClick={() => setReorderOpen(true)}
-                >
-                  <IconSort size={15} /> סדר תרגילים
-                </button>
-              </div>
             )}
             <AnimatePresence>
               {supersetRuns(drafts).map((run) => {
@@ -685,10 +631,6 @@ export function WorkoutPage() {
                         setRemovedIds((cur) => (cur.includes(d.exerciseId) ? cur : [...cur, d.exerciseId]));
                       }}
                       onSwap={() => setSwapTarget(d)}
-                      {...(idx > 0 ? { onMoveUp: () => moveOne(d.exerciseId, -1) } : {})}
-                      {...(idx < drafts.length - 1
-                        ? { onMoveDown: () => moveOne(d.exerciseId, 1) }
-                        : {})}
                       {...(drafts.length > 1 ? { onReorder: () => setReorderOpen(true) } : {})}
                       onRetire={async () => {
                         await archiveExercises([d.exerciseId]);
@@ -705,15 +647,11 @@ export function WorkoutPage() {
                 return (
                   <div
                     key={`superset-${run[0]!.exerciseId}`}
-                    className="relative ps-3 space-y-2"
+                    className="space-y-2 rounded-3xl border border-line bg-ink-900 p-2"
                     aria-label="סופרסט"
                     role="group"
                   >
-                    <span
-                      className="absolute top-1 bottom-1 start-0 w-[3px] rounded-full bg-accent/70"
-                      aria-hidden
-                    />
-                    <p className="eyebrow text-accent-text">
+                    <p className="eyebrow px-1 text-accent-text">
                       סופרסט · {run.length} תרגילים ברצף, מנוחה בסוף הסבב
                     </p>
                     {run.map((d, i) => renderCard(d, i))}
@@ -740,13 +678,29 @@ export function WorkoutPage() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
+        {lastSavedAt !== null && (
+          <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs text-fg-muted">
+            <span>
+              {restoredFromDraft ? 'המשך טיוטה' : 'טיוטה נשמרה'} ·{' '}
+              <span className="num">{format(new Date(lastSavedAt), 'HH:mm')}</span>
+            </span>
+            <button
+              type="button"
+              className="btn-subtle !min-h-11 !px-2 text-xs text-fg-muted hover:text-bad"
+              onClick={onDiscardDraft}
+              disabled={loading}
+            >
+              התחל מחדש
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Pre-save: summary modal */}
       <Modal
         open={summaryOpen}
         onClose={() => setSummaryOpen(false)}
-        title="סיכום לפני שמירה"
+        title="סיום אימון"
         footer={
           <>
             <button className="btn-ghost" onClick={() => setSummaryOpen(false)}>
@@ -759,49 +713,6 @@ export function WorkoutPage() {
         }
       >
         <SummaryBody drafts={drafts} completed={drafts.reduce((n, d) => n + doneWorkSets(d), 0)} planned={plannedCount} />
-      </Modal>
-
-      {/* Pre-save: incomplete warning */}
-      <Modal
-        open={confirmIncompleteOpen}
-        onClose={() => setConfirmIncompleteOpen(false)}
-        title="חסרים סטים"
-        footer={
-          <>
-            <button
-              className="btn-ghost"
-              onClick={() => setConfirmIncompleteOpen(false)}
-            >
-              חזור לעריכה
-            </button>
-            <button className="btn-primary" onClick={() => {
-              setConfirmIncompleteOpen(false);
-              setSummaryOpen(true);
-            }}>
-              שמור בכל זאת
-            </button>
-          </>
-        }
-      >
-        <div className="space-y-2">
-          <div className="flex items-start gap-2 text-warn">
-            <IconWarn />
-            <p className="text-sm">
-              שמת לב? סומנו <strong>{completedCount}</strong> מתוך{' '}
-              <strong>{plannedCount}</strong> הסטים המתוכננים. ניתן לשמור גם ככה — הנתונים לא יאבדו.
-            </p>
-          </div>
-          <ul className="text-xs text-fg-muted space-y-1 mt-2">
-            {drafts
-              .filter((d) => doneWorkSets(d) < d.targetSets)
-              .map((d) => (
-                <li key={d.exerciseId} className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-warn" />
-                  {d.exerciseName}: {doneWorkSets(d)}/{d.targetSets}
-                </li>
-              ))}
-          </ul>
-        </div>
       </Modal>
 
       {/* Add exercise to active session */}
@@ -870,7 +781,7 @@ export function WorkoutPage() {
           savingRef.current = false;
           navigate('/progress?tab=journal');
         }}
-        title="האימון נשמר 🎉"
+        title="האימון נשמר"
         footer={
           <button
             className="btn-primary"
@@ -887,22 +798,13 @@ export function WorkoutPage() {
       >
         {saveResult && (
           <div className="text-center py-2">
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-              className="mx-auto w-28 h-28 rounded-full border-4 border-accent flex items-center justify-center mb-3 shadow-glow"
-            >
-              <div className="text-center">
-                <p className="text-2xs text-fg-muted">ציון</p>
-                <p className="num text-4xl font-extrabold">{saveResult.score}</p>
-              </div>
-            </motion.div>
+            <p className="num text-4xl font-extrabold">{saveResult.score}</p>
+            <p className="mb-3 text-xs text-fg-muted">ציון</p>
             <p className="text-sm text-fg-muted">{saveResult.message}</p>
             {saveResult.prCount > 0 && (
-              <div className="mt-3 inline-flex items-center gap-1.5 chip border-warn/40 text-warn bg-warn-soft">
-                <IconTrophy size={12} /> {saveResult.prCount} שיאים חדשים
-              </div>
+              <p className="mt-1 text-sm font-semibold">
+                {saveResult.prCount === 1 ? 'שיא חדש' : `${saveResult.prCount} שיאים חדשים`}
+              </p>
             )}
           </div>
         )}
@@ -930,38 +832,28 @@ function SummaryBody({
       ),
     0,
   );
+  const missing = drafts.filter((d) => doneWorkSets(d) < d.targetSets);
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2">
         <Mini label="סטים" value={`${completed}/${planned}`} />
-        <Mini label="תרגילים" value={String(drafts.length)} />
-        <Mini label="נפח" value={`${totalVol.toLocaleString('he-IL')}kg`} />
+        <Mini label="תרגילים" value={`${drafts.filter((d) => doneWorkSets(d) > 0).length}/${drafts.length}`} />
+        <Mini label="נפח" value={`${totalVol.toLocaleString('he-IL')} ק״ג`} />
       </div>
-      <div className="card-flat p-2 max-h-56 overflow-y-auto">
-        <ul className="text-xs space-y-1.5">
-          {drafts.map((d) => {
-            const done = doneWorkSets(d);
-            return (
-              <li
-                key={d.exerciseId}
-                className="flex items-center justify-between gap-2"
-              >
-                <span className="truncate">{d.exerciseName}</span>
-                <span
-                  className={`num text-2xs ${
-                    done === d.targetSets ? 'text-good' : 'text-fg-muted'
-                  }`}
-                >
-                  {done}/{d.targetSets}
-                </span>
+      {/* Only what is missing: a finished exercise needs no line here. */}
+      {missing.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-sm">לא סומנו כל הסטים. אפשר לשמור גם ככה.</p>
+          <ul className="space-y-1 text-xs text-fg-muted">
+            {missing.map((d) => (
+              <li key={d.exerciseId} className="flex justify-between gap-2">
+                <span>{d.exerciseName}</span>
+                <bdi dir="ltr" className="num">{doneWorkSets(d)}/{d.targetSets}</bdi>
               </li>
-            );
-          })}
-        </ul>
-      </div>
-      <p className="text-2xs text-fg-muted text-center">
-        כל המשקלים נשמרים נטו (פלטות בלבד, ללא משקל המוט).
-      </p>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -970,7 +862,7 @@ function Mini({ label, value }: { label: string; value: string }) {
   return (
     <div className="card-flat p-2 text-center">
       <p className="text-2xs text-fg-muted">{label}</p>
-      <p className="num text-base font-bold">{value}</p>
+      <p className="num text-sm font-bold">{value}</p>
     </div>
   );
 }

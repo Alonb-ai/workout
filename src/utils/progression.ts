@@ -340,7 +340,7 @@ export function targetRepsForSet(p: Prescription, index: number): number {
 /** "10,10,9" or just "8" when every set shares the target. */
 export function formatSetReps(p: Prescription): string {
   const list = p.setReps && p.setReps.length > 0 ? p.setReps : [p.reps];
-  return list.every((r) => r === list[0]) ? String(list[0]) : list.join(',');
+  return list.every((r) => r === list[0]) ? String(list[0]) : list.join(', ');
 }
 
 /**
@@ -394,7 +394,7 @@ export function formatLastSets(lastSets: PastSet[]): string {
   const rpe = done[done.length - 1]!.rpe;
   const recap = [...byWeight.entries()]
     .sort((a, b) => b[0] - a[0])
-    .map(([w, reps]) => `${fmt(w)}×${reps.join(',')}`)
+    .map(([w, reps]) => `${fmt(w)}×${reps.join(', ')}`)
     .join(' · ');
   return rpe === undefined ? recap : `${recap} · RPE ${fmt(rpe)}`;
 }

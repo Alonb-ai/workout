@@ -217,7 +217,7 @@ export async function disablePush(): Promise<void> {
 export async function sendTestPush(): Promise<{ ok: boolean; message: string }> {
   const settings = await ensureSettings();
   if (!settings.pushSubscribed || !settings.pushBackendUrl || !settings.pushClientId) {
-    return { ok: false, message: 'הפעילו קודם פוש לרקע.' };
+    return { ok: false, message: 'הפעל קודם פוש לרקע.' };
   }
   try {
     const res = await fetch(normalizeUrl(settings.pushBackendUrl, '/test'), {

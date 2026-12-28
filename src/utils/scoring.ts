@@ -157,17 +157,15 @@ export function computeWorkoutScore(args: {
     volumeComponent * 0.5 + prComponent * 0.25 + completionComponent * 0.25,
   );
 
-  const deltaLabel = deltaPct >= 0 ? `+${deltaPct.toFixed(0)}%` : `${deltaPct.toFixed(0)}%`;
-  const prText =
-    prCount === 0
-      ? ''
-      : prCount === 1
-        ? '· שיא חדש 1 💪'
-        : `· ${prCount} שיאים חדשים 💪`;
+  // Words, not a sign: a leading minus lands on the wrong side in RTL text.
+  // Records are shown next to this by the caller.
+  const delta = Math.round(deltaPct);
   const message =
     avgPrev === 0
-      ? `אימון ראשון מסוגו — נפח ${currentVolume.toLocaleString('he-IL')}kg ${prText}`.trim()
-      : `נפח ${deltaLabel} מהממוצע ${prText}`.trim();
+      ? `אימון ראשון מסוגו, נפח ${currentVolume.toLocaleString('he-IL')} ק״ג`
+      : delta === 0
+        ? 'נפח כמו הממוצע'
+        : `נפח ${Math.abs(delta)}% ${delta > 0 ? 'מעל הממוצע' : 'מתחת לממוצע'}`;
 
   return {
     score: Math.max(0, Math.min(100, score)),

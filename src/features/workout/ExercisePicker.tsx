@@ -176,7 +176,7 @@ export function ExercisePicker({
   const refMuscles = reference ? inferMuscles(reference) : [];
 
   if (rows === null) {
-    return <p className="py-8 text-center text-sm text-fg-muted">טוען…</p>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   return (
@@ -248,8 +248,8 @@ export function ExercisePicker({
         {rest.length === 0 && suggested.length === 0 && catalog.length === 0 && (
           <p className="text-center text-sm text-fg-muted py-8">
             {available.length === 0
-              ? 'כל התרגילים כבר באימון. נסו "תרגיל חדש".'
-              : 'לא נמצא. נסו "תרגיל חדש".'}
+              ? 'כל התרגילים כבר באימון. נסה "תרגיל חדש".'
+              : 'לא נמצא. נסה "תרגיל חדש".'}
           </p>
         )}
       </div>
@@ -263,8 +263,8 @@ function PickList({ children }: { children: React.ReactNode }) {
 
 function ExistingRow({ row, onPick }: { row: PickRow; onPick: () => void }) {
   const where = row.archived
-    ? `ספרייה${row.workoutName ? ` · היה ב${shortWorkout(row.workoutName)}` : ''}`
-    : `${row.group?.name ?? ''}${!row.isInCurrentWorkout && row.workoutName ? ` · מאימון: ${shortWorkout(row.workoutName)}` : ''}`;
+    ? 'בספרייה'
+    : `${row.group?.name ?? ''}${!row.isInCurrentWorkout && row.workoutName ? ` · ${shortWorkout(row.workoutName)}` : ''}`;
   return (
     <li>
       <button
@@ -284,12 +284,12 @@ function ExistingRow({ row, onPick }: { row: PickRow; onPick: () => void }) {
           <p className="text-2xs text-fg-dim truncate">
             {where}
             {row.sessions > 0 && row.lastDate
-              ? ` · ${row.sessions} אימונים, אחרון ${formatHebDateShort(row.lastDate)}`
+              ? ` · ${row.sessions === 1 ? 'אימון אחד' : `${row.sessions} אימונים`}, אחרון ${formatHebDateShort(row.lastDate)}`
               : ''}
           </p>
         </div>
         <span className="num text-2xs text-fg-muted shrink-0">
-          {row.exercise.targetSets}×{row.exercise.targetRepsMin}-{row.exercise.targetRepsMax}
+          <bdi dir="ltr">{row.exercise.targetSets}×{row.exercise.targetRepsMin}-{row.exercise.targetRepsMax}</bdi>
         </span>
         <IconPlus size={18} className="text-accent-text shrink-0" />
       </button>

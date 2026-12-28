@@ -36,14 +36,12 @@ export function AiAnalysisCard({
 
   return (
     <section className="card relative overflow-hidden p-3.5 mb-5">
-      <span className="absolute inset-y-0 start-0 w-[3px] bg-accent" aria-hidden />
       <div className="flex items-start gap-2.5">
         <span className="text-accent-text mt-0.5 shrink-0">
           <IconTarget />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-accent-text">ניתוח AI</p>
-          <p className="text-sm mt-1">
+          <p className="text-sm">
             שלח ל-Claude סיכום של {sessionCount} אימונים {periodLabel}, וקבל ניתוח: איפה אתה מתקדם, איפה
             תקוע, ומה לעשות באימון הבא.
           </p>

@@ -5,10 +5,9 @@ import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
 import { DayNavigator } from '@/components/DayNavigator';
-import { IconCheck, IconEdit, IconList, IconTarget, IconX } from '@/components/Icon';
+import { IconCheck, IconList, IconTarget, IconX } from '@/components/Icon';
 import { confirmDialog } from '@/components/Confirm';
 import { useSettings } from '@/hooks/useSettings';
-import { formatHebDateFull, formatHebDate } from '@/utils/dates';
 import { useToday } from '@/hooks/useToday';
 import { cn } from '@/utils/cn';
 import { DailyTabs } from './DailyTabs';
@@ -36,10 +35,10 @@ const QUIET = `${TAP} text-fg-ghost hover:bg-bad/10 hover:text-bad`;
 
 type MealState = 'eaten' | 'skipped' | 'pending';
 
-const STATE_STYLE: Record<MealState, { rule: string; tint: string }> = {
-  eaten: { rule: 'bg-good', tint: 'bg-good/[0.06]' },
-  skipped: { rule: 'bg-bad/60', tint: 'bg-bad/[0.05]' },
-  pending: { rule: '', tint: '' },
+const STATE_STYLE: Record<MealState, { tint: string }> = {
+  eaten: { tint: 'bg-good/[0.06]' },
+  skipped: { tint: 'bg-bad/[0.05]' },
+  pending: { tint: '' },
 };
 
 export function NutritionPage() {
@@ -53,7 +52,6 @@ export function NutritionPage() {
     prevToday.current = today;
     setViewDate((v) => (v === was ? today : v));
   }, [today]);
-  const isToday = viewDate === today;
 
   const slots = useLiveQuery(() => db.mealSlots.toArray(), []);
   const logs = useLiveQuery(() => db.mealLogs.where('date').equals(viewDate).toArray(), [viewDate]);
@@ -92,8 +90,7 @@ export function NutritionPage() {
       <DailyTabs />
       <header className="mb-3 flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <p className="eyebrow">ארוחות</p>
-          <h1 className="mt-0.5 truncate text-xl font-extrabold">{formatHebDateFull(today)}</h1>
+          <h1 className="truncate text-xl font-extrabold">ארוחות</h1>
         </div>
         <button
           onClick={() => setSlotsOpen(true)}
@@ -109,14 +106,11 @@ export function NutritionPage() {
         <TotalsCard totals={totals} targets={targets} onEditTargets={() => setTargetsOpen(true)} />
       )}
 
-      <Section
-        title={isToday ? 'היום' : formatHebDate(viewDate)}
-        description={isToday ? 'סמנו כל ארוחה, ולחצו עליה כדי לרשום מה אכלתם' : 'סימון רטרואקטיבי של ארוחות'}
-      >
+      <Section>
         {loading ? null : rows.length === 0 ? (
           <EmptyState
             title="אין ארוחות ברשימה"
-            description="הוסיפו את הארוחות שאתם רוצים לעקוב אחריהן."
+            description="הוסף את הארוחות שאתה רוצה לעקוב אחריהן."
             icon={<IconList />}
             action={
               <button className="btn-primary" onClick={() => setSlotsOpen(true)}>
@@ -187,7 +181,6 @@ function MealRowItem({
 
   return (
     <li className={cn('relative flex items-center gap-2 px-2.5 py-2 transition-colors duration-150', style.tint)}>
-      {style.rule && <span className={cn('absolute inset-y-0 start-0 w-[3px]', style.rule)} aria-hidden="true" />}
 
       <button
         type="button"
@@ -223,10 +216,9 @@ function MealRowItem({
                 {p.unit} ·{' '}
               </span>
             ))}
-            {log?.description?.trim() || (state === 'skipped' ? 'דילגת' : 'לחצו לפרטים')}
+            {log?.description?.trim() || (state === 'skipped' ? 'דילגת' : '')}
           </p>
         </div>
-        <IconEdit size={14} className="shrink-0 text-fg-ghost" />
       </button>
 
       {state === 'eaten' ? (
@@ -235,20 +227,20 @@ function MealRowItem({
         </button>
       ) : state === 'skipped' ? (
         <>
-          <button type="button" className={EAT_IDLE} aria-label="סמן כנאכלה" onClick={onEat}>
-            <IconCheck size={18} />
-          </button>
           <button type="button" className={QUIET} aria-label="אפס סימון" onClick={onClear}>
             <IconX size={18} />
+          </button>
+          <button type="button" className={EAT_IDLE} aria-label="סמן כנאכלה" onClick={onEat}>
+            <IconCheck size={18} />
           </button>
         </>
       ) : (
         <>
-          <button type="button" className={EAT_IDLE} aria-label={`אכלתי: ${row.name}`} onClick={onEat}>
-            <IconCheck size={18} />
-          </button>
           <button type="button" className={QUIET} aria-label={`דילגתי: ${row.name}`} onClick={onSkip}>
             <IconX size={18} />
+          </button>
+          <button type="button" className={EAT_IDLE} aria-label={`אכלתי: ${row.name}`} onClick={onEat}>
+            <IconCheck size={18} />
           </button>
         </>
       )}
@@ -288,17 +280,28 @@ function TotalsCard({
           estimated={totals.estimated.proteinG}
         />
       </div>
-      <p className="mt-2.5 text-2xs text-fg-dim">
-        פחמימות{' '}
-        <bdi dir="ltr" className="num text-fg-muted">
-          {approxText(totals.carbsG, totals.estimated.carbsG)}
-        </bdi>{' '}
-        ג׳ · שומן{' '}
-        <bdi dir="ltr" className="num text-fg-muted">
-          {approxText(totals.fatG, totals.estimated.fatG)}
-        </bdi>{' '}
-        ג׳
-      </p>
+      {/* Only what was actually entered: "0 ג׳" would state an unknown as a fact. */}
+      {(totals.carbsG > 0 || totals.fatG > 0) && (
+        <p className="mt-2.5 text-2xs text-fg-dim">
+          {(
+            [
+              ['פחמימות', totals.carbsG, totals.estimated.carbsG],
+              ['שומן', totals.fatG, totals.estimated.fatG],
+            ] as const
+          )
+            .filter(([, grams]) => grams > 0)
+            .map(([name, grams, estimated], i) => (
+              <span key={name}>
+                {i > 0 && ' · '}
+                {name}{' '}
+                <bdi dir="ltr" className="num text-fg-muted">
+                  {approxText(grams, estimated)}
+                </bdi>{' '}
+                ג׳
+              </span>
+            ))}
+        </p>
+      )}
       {anyEstimated(totals) && (
         <p className="mt-1 text-2xs text-warn" data-testid="totals-estimated">
           ≈ כולל הערכות AI — מספרים משוערים, לא מדידה
@@ -338,7 +341,7 @@ function Meter({
     <div>
       <p className="text-2xs text-fg-muted">{label}</p>
       <p className="mt-0.5 flex items-baseline gap-1">
-        <bdi dir="ltr" className="num-display text-2xl leading-none">
+        <bdi dir="ltr" className="num-display text-xl leading-none">
           {estimated && <span className="text-warn">≈</span>}
           {value}
         </bdi>

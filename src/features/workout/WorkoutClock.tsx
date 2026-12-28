@@ -1,4 +1,5 @@
 import { useTick } from '@/hooks/useTick';
+import { useTimerStore } from '@/store/timer';
 import type { DraftExercise } from './types';
 
 /** "42:13" under an hour, "1:02:13" above. */
@@ -28,6 +29,8 @@ export function WorkoutClock({
   getStartedAt: () => number;
 }) {
   const now = useTick(1000);
+  // The rest bar already counts from the last set; don't say it twice.
+  const resting = useTimerStore((s) => s.endsAt !== null);
 
   let first = Infinity;
   let last = 0;
@@ -48,7 +51,7 @@ export function WorkoutClock({
   return (
     <p className="text-2xs text-fg-muted mt-0.5">
       <span className="num">{formatElapsed((now - start) / 1000)}</span> באימון
-      {last > 0 && (
+      {last > 0 && !resting && (
         <>
           {' · '}סט אחרון לפני <span className="num">{formatElapsed((now - last) / 1000)}</span>
         </>

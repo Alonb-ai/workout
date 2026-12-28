@@ -7,6 +7,7 @@ import {
   tickButton,
   failOnConsoleErrors,
   progressTab,
+  fromExerciseMenu,
 } from './helpers';
 
 /**
@@ -24,7 +25,7 @@ test('a pinned note survives an unsaved session, and a session note shows up nex
   const errors = failOnConsoleErrors(page);
   await openWorkout(page);
 
-  await card(page, BENCH).getByLabel('הערות לתרגיל').click();
+  await fromExerciseMenu(page, 'הערות');
   await page.getByLabel('הערה קבועה לתרגיל').fill('ספסל בחור 3, אחיזה רחבה');
   await page.getByLabel('הערה לאימון הזה').fill('להישאר על 60 עד 5×5');
   await page.getByRole('button', { name: 'סיום' }).click();
@@ -51,19 +52,19 @@ test('a pinned note survives an unsaved session, and a session note shows up nex
 
 test('warm-up ramp is computed from the working weight, including the bar', async ({ page }) => {
   await openWorkout(page);
-  await card(page, BENCH).getByLabel(`חימום · ${BENCH}`).click();
+  await fromExerciseMenu(page, 'חימום');
   await page.getByLabel('משקל עבודה לחימום').fill('60');
   const list = page.getByRole('list', { name: 'סטים לחימום' });
   // 60 net + 20 bar → bar ×10, 10 ×8, 27.5 ×5, 42.5 ×3.
   await expect(list.getByRole('listitem')).toHaveCount(4);
-  await expect(list).toContainText('42.5kg');
+  await expect(list).toContainText('42.5 ק״ג');
   await page.getByRole('button', { name: 'סיום' }).click();
 });
 
 test('a drop set holds the rest timer until it is done, and is not a planned set', async ({ page }) => {
   await openWorkout(page);
   await weightBoxFill(page, '60', '5');
-  await card(page, BENCH).getByLabel(`הוסף דרופ סט · ${BENCH}`).click();
+  await fromExerciseMenu(page, 'דרופ סט');
 
   // Set 1 done, its drop is still open: no rest yet.
   await tickButton(page, 1).click();
@@ -74,7 +75,7 @@ test('a drop set holds the rest timer until it is done, and is not a planned set
   await page.getByLabel(new RegExp(`^(סמן|סמן לפי היעד) · ${BENCH} · דרופ`)).click();
   await expect(skipRest(page)).toBeVisible();
   // Counter counts planned sets only.
-  await expect(card(page, BENCH).getByText('1/5')).toBeVisible();
+  await expect(page.getByText('1 / 21 סטים')).toBeVisible();
 });
 
 test('a set splits into right and left, logs as one set, and stays split next time', async ({ page }) => {
@@ -82,7 +83,7 @@ test('a set splits into right and left, logs as one set, and stays split next ti
   const sideBox = (side: string, set: number) =>
     page.getByLabel(`חזרות ${side} · ${BENCH} · סט ${set}`, { exact: true });
   await openWorkout(page);
-  await card(page, BENCH).getByLabel(`פיצול לשני צדדים · ${BENCH}`).click();
+  await fromExerciseMenu(page, 'ימין ושמאל');
 
   await page.getByLabel(`משקל · ${BENCH} · סט 1`).fill('20');
   await sideBox('ימין', 1).fill('5');
@@ -95,7 +96,7 @@ test('a set splits into right and left, logs as one set, and stays split next ti
   await expect(sideBox('שמאל', 1)).toHaveValue('4');
 
   await tickButton(page, 1).click();
-  await expect(card(page, BENCH).getByText('1/5')).toBeVisible();
+  await expect(page.getByText('1 / 21 סטים')).toBeVisible();
   await finishAndSave(page);
 
   await openWorkout(page);
@@ -106,7 +107,7 @@ test('a set splits into right and left, logs as one set, and stays split next ti
   await expect(sideBox('שמאל', 1)).toHaveValue('5');
 
   // Off again: sets still to do go back to one box, the ticked one is left alone.
-  await card(page, BENCH).getByLabel(`פיצול לשני צדדים · ${BENCH}`).click();
+  await fromExerciseMenu(page, 'ימין ושמאל');
   await expect(page.getByLabel(`חזרות · ${BENCH} · סט 2`, { exact: true })).toBeVisible();
   await expect(sideBox('ימין', 1)).toBeVisible();
   expect(errors).toEqual([]);
@@ -114,7 +115,7 @@ test('a set splits into right and left, logs as one set, and stays split next ti
 
 test('a split set can be corrected per side in the journal', async ({ page }) => {
   await openWorkout(page);
-  await card(page, BENCH).getByLabel(`עוד · ${BENCH} · סט 1`).click();
+  await fromExerciseMenu(page, 'עריכת סטים');
   await page.getByLabel(`פיצול לצדדים · ${BENCH} · סט 1`).click();
   await page.getByLabel(`משקל · ${BENCH} · סט 1`).fill('20');
   await page.getByLabel(`חזרות ימין · ${BENCH} · סט 1`).fill('5');
@@ -127,9 +128,9 @@ test('a split set can be corrected per side in the journal', async ({ page }) =>
   await expect(page.getByText('ימין 5 · שמאל 4')).toBeVisible();
   await page.getByLabel('ערוך סט').first().click();
   await page.getByLabel('חזרות שמאל').fill('5');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור סט', exact: true }).click();
   await expect(page.getByText('ימין 5 · שמאל 5')).toBeVisible();
-  await expect(page.getByText('20kg × 5')).toBeVisible();
+  await expect(page.getByText('20 ק״ג × 5')).toBeVisible();
 });
 
 async function weightBoxFill(page: Page, w: string, r: string) {

@@ -9,7 +9,7 @@ import {
   IconChart,
 } from './Icon';
 import { GlobalRestTimerBar } from '@/features/workout/RestTimerBar';
-import { useTimerStore } from '@/store/timer';
+import { useRestDocked, useTimerStore } from '@/store/timer';
 import { cn } from '@/utils/cn';
 
 const TABS: Array<{
@@ -38,7 +38,8 @@ export function AppShell() {
   }, [pathname]);
 
   // The rest timer bar floats above the tab bar; reserve its height too.
-  const timerUp = useTimerStore((s) => s.endsAt !== null);
+  const resting = useTimerStore((s) => s.endsAt !== null);
+  const timerUp = !useRestDocked((s) => s.docked) && resting;
   const reduceMotion = useReducedMotion();
 
   return (
@@ -61,7 +62,7 @@ export function AppShell() {
       <GlobalRestTimerBar />
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-ink-900/70 backdrop-blur-xl backdrop-saturate-150"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-ink-900/95 backdrop-blur-xl backdrop-saturate-150"
         style={{
           paddingBottom: 'var(--safe-bottom)',
           paddingInlineStart: 'var(--safe-left)',
@@ -100,7 +101,7 @@ export function AppShell() {
                         <motion.span
                           layoutId="tab-indicator"
                           aria-hidden
-                          className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-accent shadow-accent-lift"
+                          className="absolute inset-x-4 top-0 h-[2px] rounded-full bg-accent"
                           transition={
                             reduceMotion ? { duration: 0 } : { duration: 0.18, ease: 'easeOut' }
                           }

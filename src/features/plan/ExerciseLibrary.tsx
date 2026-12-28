@@ -9,8 +9,9 @@ import {
   linkHistory,
 } from '@/db/exerciseLibrary';
 import { Section } from '@/components/Section';
+import { InlineConfirm } from '@/components/InlineConfirm';
 import { Modal } from '@/components/Modal';
-import { IconChart, IconChevronDown, IconTrash } from '@/components/Icon';
+import { IconChevronDown } from '@/components/Icon';
 import { confirmDialog } from '@/components/Confirm';
 import { toast } from '@/store/toast';
 import { rankSimilar } from '@/utils/exerciseCatalog';
@@ -18,6 +19,9 @@ import { formatHebDateShort } from '@/utils/dates';
 import { cn } from '@/utils/cn';
 import type { Exercise } from '@/types';
 import { PlaceExerciseModal } from './PlaceExerciseModal';
+
+/** A short list is quicker to read than to search. */
+const SEARCH_FROM = 8;
 
 /**
  * Exercises that are not in the plan right now but keep their history:
@@ -28,6 +32,8 @@ import { PlaceExerciseModal } from './PlaceExerciseModal';
  */
 export function ExerciseLibrary({ planId }: { planId: string | null }) {
   const [open, setOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [placing, setPlacing] = useState<Exercise | null>(null);
   const [linking, setLinking] = useState<Exercise | null>(null);
 
@@ -41,12 +47,14 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
   }, []);
 
   const rows = data ?? [];
+  const q = query.trim().toLowerCase();
+  const shown = q ? rows.filter((r) => r.exercise.name.toLowerCase().includes(q)) : rows;
 
   return (
     <Section title="ספריית תרגילים">
       <div className="card overflow-hidden">
         <button
-          className="w-full min-h-12 px-3 flex items-center gap-2 text-right"
+          className="w-full min-h-12 px-3 py-2.5 flex items-center gap-2 text-right"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
         >
@@ -55,7 +63,7 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
               <span className="num">{rows.length}</span> תרגילים מחוץ לתכנית
             </p>
             <p className="text-2xs text-fg-dim">
-              תרגילים שהוצאו מהתכנית — עם כל ההיסטוריה. אפשר להחזיר או לקשר.
+              אפשר להחזיר אותם, עם כל ההיסטוריה.
             </p>
           </div>
           <IconChevronDown
@@ -71,35 +79,53 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
                 הספרייה ריקה. תרגיל שמוציאים מהתכנית מגיע לכאן במקום להימחק.
               </p>
             ) : (
+              <>
+              {rows.length > SEARCH_FROM && (
+                <input
+                  type="search"
+                  className="input mb-2"
+                  placeholder="חיפוש תרגיל"
+                  aria-label="חיפוש בספרייה"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
               <ul className="card-flat divide-y divide-line-muted">
-                {rows.map(({ exercise: ex, sessions, lastDate }) => (
-                  <li key={ex.id} className="px-2 py-2">
-                    <div className="flex items-center gap-1">
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate text-sm font-medium">{ex.name}</p>
-                        <p className="truncate text-2xs text-fg-dim">
-                          {ex.archivedFrom?.workoutName
-                            ? `היה ב${ex.archivedFrom.workoutName.split('—')[0]?.trim()}`
-                            : 'ללא אימון'}
-                          {ex.archivedFrom?.groupName ? ` · ${ex.archivedFrom.groupName}` : ''}
-                          {sessions > 0 && lastDate
-                            ? ` · ${sessions} אימונים, אחרון ${formatHebDateShort(lastDate)}`
-                            : ' · ללא היסטוריה'}
-                        </p>
-                      </div>
+                {shown.map(({ exercise: ex, sessions, lastDate }) => (
+                  <li key={ex.id}>
+                    <button
+                      type="button"
+                      className="block w-full min-h-12 px-3 py-2 text-right"
+                      aria-expanded={openId === ex.id}
+                      onClick={() => setOpenId((cur) => (cur === ex.id ? null : ex.id))}
+                    >
+                      <span className="block text-sm font-medium">{ex.name}</span>
+                      <span className="block text-2xs text-fg-dim">
+                        {sessions > 0 && lastDate
+                          ? `${sessions === 1 ? 'אימון אחד' : `${sessions} אימונים`}, אחרון ${formatHebDateShort(lastDate)}`
+                          : 'ללא היסטוריה'}
+                      </span>
+                    </button>
+                    {openId === ex.id && (
+                    <div className="flex flex-wrap gap-1.5 px-2 pb-2">
+                      <button
+                        className="btn-ghost !min-h-11 !px-3 text-xs"
+                        disabled={!planId}
+                        onClick={() => setPlacing(ex)}
+                      >
+                        החזר לתכנית
+                      </button>
                       {sessions > 0 && (
                         <Link
                           to={`/workout/exercise/${ex.id}/history`}
-                          className="btn-icon text-fg-dim hover:text-info"
-                          aria-label={`היסטוריה · ${ex.name}`}
+                          className="btn-ghost !min-h-11 !px-3 text-xs"
                         >
-                          <IconChart size={16} />
+                          היסטוריה
                         </Link>
                       )}
                       {sessions === 0 && (
                         <button
-                          className="btn-icon text-fg-ghost hover:text-bad"
-                          aria-label={`מחק לצמיתות · ${ex.name}`}
+                          className="btn-ghost !min-h-11 !px-3 text-xs hover:text-bad"
                           onClick={async () => {
                             const ok = await confirmDialog({
                               title: `למחוק את "${ex.name}" לצמיתות?`,
@@ -113,30 +139,23 @@ export function ExerciseLibrary({ planId }: { planId: string | null }) {
                             else toast.error('יש לתרגיל נתונים (גם בטיוטה פתוחה) — הוא נשאר בספרייה.');
                           }}
                         >
-                          <IconTrash size={15} />
+                          מחק לצמיתות
                         </button>
                       )}
-                    </div>
-                    <div className="mt-1.5 flex gap-1.5">
-                      <button
-                        className="btn-subtle flex-1 !min-h-10 text-2xs"
-                        disabled={!planId}
-                        onClick={() => setPlacing(ex)}
-                      >
-                        החזר לתכנית
-                      </button>
                       {sessions > 0 && (
                         <button
-                          className="btn-subtle flex-1 !min-h-10 text-2xs"
+                          className="btn-ghost !min-h-11 !px-3 text-xs"
                           onClick={() => setLinking(ex)}
                         >
                           קשר היסטוריה לתרגיל אחר
                         </button>
                       )}
                     </div>
+                    )}
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </div>
         )}
@@ -199,39 +218,46 @@ function LinkHistoryModal({
     return ranked;
   }, [source.id, planId]);
 
+  // Which candidate is being confirmed, in its own row.
+  const [asking, setAsking] = useState<string | null>(null);
+
   return (
     <Modal open onClose={onClose} title="קישור היסטוריה">
       <p className="mb-3 text-xs text-fg-muted leading-relaxed">
-        ההיסטוריה של <span className="font-semibold text-fg">{source.name}</span> תוצג ותיספר כחלק
-        מהתרגיל שתבחרו (התקדמות, שיאים, הצעת משקל). שום רישום לא משתנה, ואפשר לבטל את הקישור מדף
-        ההיסטוריה של התרגיל.
+        ההיסטוריה של <span className="font-semibold text-fg">{source.name}</span> תיספר כחלק מהתרגיל
+        שתבחר. אפשר לבטל בדף ההיסטוריה שלו.
       </p>
       <ul className="card-flat divide-y divide-line-muted max-h-[55vh] overflow-y-auto">
         {(candidates ?? []).map(({ exercise: e, score, groupName, archived }) => (
           <li key={e.id}>
+            {asking === e.id ? (
+              <div className="p-3">
+                <InlineConfirm
+                  question={`לקשר את ההיסטוריה ל"${e.name}"?`}
+                  confirmLabel="קשר"
+                  onCancel={() => setAsking(null)}
+                  onConfirm={async () => {
+                    await linkHistory(source.id, e.id);
+                    onClose();
+                    toast.success(`ההיסטוריה קושרה ל${e.name}`);
+                  }}
+                />
+              </div>
+            ) : (
             <button
               className="w-full min-h-12 px-3 py-1.5 text-right hover:bg-ink-800 flex items-center gap-2"
-              onClick={async () => {
-                const ok = await confirmDialog({
-                  title: `לקשר ל"${e.name}"?`,
-                  body: `${source.name} ייעלם מהספרייה וההיסטוריה שלו תופיע תחת ${e.name}.`,
-                  confirmLabel: 'קשר',
-                });
-                if (!ok) return;
-                await linkHistory(source.id, e.id);
-                onClose();
-                toast.success(`ההיסטוריה קושרה ל${e.name}`);
-              }}
+              onClick={() => setAsking(e.id)}
             >
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm">{e.name}</p>
+                <p className="text-sm">{e.name}</p>
                 <p className="truncate text-2xs text-fg-dim">
                   {groupName}
                   {archived ? ' · בספרייה' : ''}
                 </p>
               </div>
-              {score >= 60 && <span className="chip border-info/25 bg-info/[0.06] text-info">דומה</span>}
+              {score >= 60 && <span className="shrink-0 text-2xs text-info">דומה</span>}
             </button>
+            )}
           </li>
         ))}
       </ul>

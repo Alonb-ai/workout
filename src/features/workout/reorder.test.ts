@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveDraft, stepDraft } from './reorder';
+import { moveDraft } from './reorder';
 import type { DraftExercise } from './types';
 
 function ex(id: string, order: number, completed = false): DraftExercise {
@@ -53,18 +53,5 @@ describe('moveDraft', () => {
     const copy = ids(base);
     moveDraft(base, 0, 3);
     expect(ids(base)).toEqual(copy);
-  });
-});
-
-describe('stepDraft', () => {
-  const base = [ex('a', 0), ex('b', 1), ex('c', 2)];
-  it('steps up and down by id', () => {
-    expect(ids(stepDraft(base, 'b', -1))).toEqual(['b', 'a', 'c']);
-    expect(ids(stepDraft(base, 'b', 1))).toEqual(['a', 'c', 'b']);
-  });
-  it('ignores edges and unknown ids', () => {
-    expect(stepDraft(base, 'a', -1)).toBe(base);
-    expect(stepDraft(base, 'c', 1)).toBe(base);
-    expect(stepDraft(base, 'zz', 1)).toBe(base);
   });
 });

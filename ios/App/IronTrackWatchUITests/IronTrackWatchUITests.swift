@@ -6,14 +6,15 @@ import XCTest
 ///
 /// Demo plan, workout A: bench 3×6–8 with set 1 already done (60×8, next ghost
 /// 60×7), incline 3×8–10, lateral raise + cable pushdown as a superset,
-/// bodyweight dips. Rest is cut to 3 s.
+/// bodyweight dips. Rest is cut to 10 s: on a slow CI
+/// simulator a 3 s rest was over before the test first saw the screen.
 final class IronTrackWatchUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-IronTrackDemo", "-IronTrackDemoRest", "3"]
+        app.launchArguments = ["-IronTrackDemo", "-IronTrackDemoRest", "10"]
     }
 
     // MARK: - The main path: open a workout, adjust, tick, rest, untick
@@ -53,7 +54,7 @@ final class IronTrackWatchUITests: XCTestCase {
         app.buttons["סיימתי סט"].tap()
         XCTAssertTrue(app.staticTexts["מנוחה"].waitForExistence(timeout: 5), "ticking a set starts the rest timer")
         shot("05-rest")
-        XCTAssertTrue(app.staticTexts["המנוחה נגמרה"].waitForExistence(timeout: 10), "rest ends by itself")
+        XCTAssertTrue(app.staticTexts["המנוחה נגמרה"].waitForExistence(timeout: 25), "rest ends by itself")
         shot("06-rest-over")
         app.buttons["המשך"].tap()
 
@@ -124,7 +125,7 @@ final class IronTrackWatchUITests: XCTestCase {
     func testEmptyStateWithoutPhone() {
         app.launchArguments = []
         app.launch()
-        let hint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "פתחו את Iron Track באייפון")).firstMatch
+        let hint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "פתח את Iron Track באייפון")).firstMatch
         XCTAssertTrue(hint.waitForExistence(timeout: 20), "a fresh watch asks for the phone first")
         shot("00-empty-state")
     }

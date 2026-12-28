@@ -9,7 +9,11 @@ import {
   finishAndSave,
   weightBox,
   repsBox,
-  failOnConsoleErrors, pickWorkout, progressTab } from './helpers';
+  failOnConsoleErrors,
+  pickWorkout,
+  progressTab,
+  exerciseCard,
+} from './helpers';
 
 /**
  * "data" area: everything that has to still be there tomorrow — the backup
@@ -30,7 +34,7 @@ async function addSupplement(page: Page, name: string, times: string[]) {
     if (i > 0) await page.getByRole('button', { name: 'הוסף שעה' }).click();
     await page.getByLabel(`שעה ${i + 1}`).fill(times[i]!);
   }
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור תוסף', exact: true }).click();
   await expect(page.getByText('תוסף חדש')).toBeHidden();
 }
 
@@ -45,7 +49,7 @@ async function addMeasurement(
   await page.getByLabel('משקל גוף (kg)').fill(m.weight);
   if (m.fat) await page.getByLabel('אחוז שומן').fill(m.fat);
   if (m.muscle) await page.getByLabel('מסת שריר (kg)').fill(m.muscle);
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 }
 
@@ -78,7 +82,7 @@ async function importFile(page: Page, path: string) {
 async function wipeEverything(page: Page) {
   await page.goto('/#/settings');
   await page.getByRole('button', { name: /אפס את כל הנתונים/ }).click();
-  await page.getByRole('button', { name: 'איפוס', exact: true }).click();
+  await page.getByRole('button', { name: 'מחק את כל הנתונים' }).click();
   await expect(page.getByText('האפליקציה אופסה')).toBeVisible();
 }
 
@@ -88,10 +92,10 @@ const section = (page: Page, title: string) =>
 
 /**
  * The dose timeline on /supplements, whichever day is being viewed. Matched on
- * its description rather than its heading, which is the (variable) date.
+ * its list label rather than its heading, which is the (variable) date.
  */
 const timeline = (page: Page) =>
-  page.locator('section').filter({ hasText: /לוח הזמנים של המנות להיום|סימון רטרואקטיבי/ });
+  page.getByRole('list', { name: 'לוח הזמנים של המנות' });
 
 /** One row of the supplement timeline, identified by its scheduled time. */
 const doseRow = (page: Page, time: string) =>
@@ -143,7 +147,7 @@ test('a backup round-trips a session, a body measurement and a supplement', asyn
 
   // …and back, all three of them.
   await page.goto('/#/body');
-  await expect(page.getByText('82.4 kg').first()).toBeVisible();
+  await expect(page.getByText('82.4 ק״ג').first()).toBeVisible();
   await page.goto('/#/supplements');
   await expect(page.getByText('קריאטין').first()).toBeVisible();
   await expect(page.getByLabel('נלקח · לחץ לאיפוס')).toBeVisible();
@@ -173,7 +177,7 @@ test('a JSON file that is not an Iron Track backup is refused, and wipes nothing
 
   // Nothing was touched by either attempt.
   await page.goto('/#/body');
-  await expect(page.getByText('80.0 kg').first()).toBeVisible();
+  await expect(page.getByText('80.0 ק״ג').first()).toBeVisible();
   await page.goto('/#/supplements');
   await expect(page.getByText('מגנזיום').first()).toBeVisible();
   await page.goto('/#/workout');
@@ -184,7 +188,7 @@ test('a supplement with three daily doses tracks taken / skipped / pending, and 
   const errors = failOnConsoleErrors(page);
   await addSupplement(page, 'אומגה 3', ['08:00', '14:00', '21:00']);
 
-  await expect(section(page, 'היום').getByRole('listitem')).toHaveCount(3);
+  await expect(section(page, 'מנות').getByRole('listitem')).toHaveCount(3);
   await doseRow(page, '08:00').getByLabel('נלקח', { exact: true }).click();
   await doseRow(page, '14:00').getByLabel('דלג', { exact: true }).click();
 
@@ -198,7 +202,7 @@ test('a supplement with three daily doses tracks taken / skipped / pending, and 
   await expect(dash.getByRole('listitem')).toHaveCount(3);
   await expect(dash.getByRole('listitem').filter({ hasText: '08:00' })).toContainText('נלקח');
   await expect(dash.getByRole('listitem').filter({ hasText: '14:00' })).toContainText('דולג');
-  await expect(dash.getByRole('listitem').filter({ hasText: '21:00' })).toContainText('ממתין');
+  await expect(dash.getByRole('listitem').filter({ hasText: '21:00' })).not.toContainText(/נלקח|דולג/);
 
   // Marks survive a cold reload, not just a route change.
   await page.reload();
@@ -223,7 +227,7 @@ test('adherence scores only days the supplement already existed', async ({ page 
   // and -3 (today is excluded — its doses can still happen; -4 and older predate
   // the supplement). 1 of 3 → 33%. Counting days before creation would read 14%.
   await page.getByLabel('יום קודם').click();
-  await expect(page.getByRole('heading', { name: 'אתמול', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'אתמול' })).toBeVisible();
   await doseRow(page, '08:00').getByLabel('נלקח', { exact: true }).click();
   await expect(doseRow(page, '08:00').getByLabel('נלקח · לחץ לאיפוס')).toBeVisible();
   await expect(adh.getByText('33%').first()).toBeVisible();
@@ -259,14 +263,14 @@ test('two measurements on one date agree between the body page and the dashboard
 
   // Editing the older row must not steal "latest" from the newer one.
   await page.goto('/#/body');
-  await page.getByRole('listitem').filter({ hasText: '80.0 kg' }).getByLabel('ערוך').click();
+  await page.getByRole('listitem').filter({ hasText: '80.0 ק״ג' }).getByLabel('ערוך').click();
   await page.getByLabel('משקל גוף (kg)').fill('79.2');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה עודכנה')).toBeVisible();
 
   await page.reload();
   await expect(page.locator('section').filter({ hasText: 'מדידה אחרונה' }).first()).toContainText('85.5');
-  await expect(page.getByRole('listitem').filter({ hasText: '79.2 kg' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: '79.2 ק״ג' })).toBeVisible();
   await page.goto('/#/');
   await expect(page.locator('section').filter({ hasText: 'גוף' }).last()).toContainText('85.5');
   expect(errors).toEqual([]);
@@ -277,26 +281,26 @@ test('absurd body numbers are refused, not silently rewritten', async ({ page })
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
 
   // Empty weight is refused.
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('משקל גוף חייב להיות בין 20 ל-300 ק״ג').first()).toBeVisible();
 
   // A typed 0 used to be clamped up to the input's min and saved as a real
   // 20.0 kg measurement, with a success toast. It must be refused instead.
   await page.getByLabel('משקל גוף (kg)').fill('0');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('משקל גוף חייב להיות בין 20 ל-300 ק״ג').first()).toBeVisible();
   await expect(page.getByText('מדידה נשמרה')).toHaveCount(0);
 
   // Out-of-range extras are refused too, each with its own reason.
   await page.getByLabel('משקל גוף (kg)').fill('85');
   await page.getByLabel('אחוז שומן').fill('200');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('אחוז שומן חייב להיות בין 3 ל-60')).toBeVisible();
 
   // Nothing was written by any of the refused attempts.
   await page.goto('/#/body');
-  await expect(page.getByText('20.0 kg')).toHaveCount(0);
-  await expect(page.getByText('500.0 kg')).toHaveCount(0);
+  await expect(page.getByText('20.0 ק״ג')).toHaveCount(0);
+  await expect(page.getByText('500.0 ק״ג')).toHaveCount(0);
 });
 
 test('the plate calculator loads only plates the inventory says he owns, in pairs', async ({ page }) => {
@@ -306,20 +310,18 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
   // The seeded program ships every exercise with barWeight 0, so give the bench
   // a real 20 kg bar first — otherwise there is nothing to calculate.
   await page.getByLabel('פעולות').first().click();
-  await page.getByRole('button', { name: 'מוט וקפיצת משקל' }).click();
+  await page.getByRole('button', { name: 'יעד ומשקל' }).click();
   const loadDialog = page.getByRole('dialog');
-  // The "משקל המוט" label is not wired to its input, so go by position.
-  await loadDialog.locator('input[inputmode=decimal]').first().fill('20');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await loadDialog.getByText('משקל המוט (ק״ג)').locator('..').locator('input').fill('20');
+  await page.getByRole('button', { name: 'שמור יעד', exact: true }).click();
 
   await weightBox(page, 1).fill('62.5');
-  await page.getByLabel(`עוד · ${BENCH} · סט 1`).click();
-  await page.getByLabel(`חישוב פלטות · ${BENCH} · סט 1`).click();
+  await exerciseCard(page).getByRole('button', { name: 'פלטות' }).click();
   const calc = page.getByRole('dialog');
-  await expect(page.getByText('פלטות בכל צד (מהגדולה לקטנה)')).toBeVisible();
+  await expect(page.getByText('פלטות בכל צד')).toBeVisible();
   // 20 + 10 + 1.25 per side = 62.5 net, on top of a 20 kg bar = 82.50 total.
-  await expect(calc).toContainText('82.50');
-  await expect(calc).toContainText('✓ מדויק');
+  await expect(calc).toContainText('82.5');
+  await expect(calc).not.toContainText('הפרש');
   await expect(calc).toContainText('1.25');
   await page.keyboard.press('Escape');
 
@@ -331,12 +333,11 @@ test('the plate calculator loads only plates the inventory says he owns, in pair
 
   await openWorkout(page);
   await weightBox(page, 1).fill('62.5');
-  await page.getByLabel(`עוד · ${BENCH} · סט 1`).click();
-  await page.getByLabel(`חישוב פלטות · ${BENCH} · סט 1`).click();
+  await exerciseCard(page).getByRole('button', { name: 'פלטות' }).click();
   const calc2 = page.getByRole('dialog');
-  await expect(calc2).toContainText('80.00'); // 20 + 10 per side + 20 kg bar
-  await expect(calc2).toContainText('-2.50');
-  await expect(calc2).not.toContainText('✓ מדויק');
+  await expect(calc2).toContainText('80'); // 20 + 10 per side + 20 kg bar
+  await expect(calc2).toContainText('-2.5');
+  await expect(calc2).toContainText('הפרש');
   expect(errors).toEqual([]);
 });
 
@@ -349,11 +350,11 @@ test('a very long Hebrew supplement name and duplicate times do not break the ti
   // Two slots holding the same hour — the same-day duplicate case.
   await page.getByRole('button', { name: 'הוסף שעה' }).click();
   await page.getByLabel('שעה 2').fill('08:00');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור תוסף', exact: true }).click();
   await expect(page.getByText('תוסף חדש')).toBeHidden();
 
   // One dose, not two rows sharing one log.
-  await expect(section(page, 'היום').getByRole('listitem')).toHaveCount(1);
+  await expect(section(page, 'מנות').getByRole('listitem')).toHaveCount(1);
   await doseRow(page, '08:00').getByLabel('נלקח', { exact: true }).click();
   await expect(doseRow(page, '08:00').getByLabel('נלקח · לחץ לאיפוס')).toBeVisible();
 
@@ -412,5 +413,6 @@ test('importing a backup without a settings table does not duplicate the program
 
   await page.goto('/#/plan');
   await expect(page.getByRole('heading', { name: 'תכנית לדוגמה · Upper/Lower' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^תכנית לדוגמה · Upper\/Lower/ })).toHaveCount(1);
+  // One plan: no switcher between plans, so no second copy of the sample.
+  await expect(page.getByText('תכנית לדוגמה · Upper/Lower')).toHaveCount(1);
 });

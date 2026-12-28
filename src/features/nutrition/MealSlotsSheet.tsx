@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Modal } from '@/components/Modal';
 import { IconChevronDown, IconChevronUp, IconPlus, IconTrash } from '@/components/Icon';
-import { confirmDialog } from '@/components/Confirm';
+import { InlineConfirm } from '@/components/InlineConfirm';
 import { toast } from '@/store/toast';
 import { db } from '@/db/db';
 import type { MealSlot } from '@/types';
@@ -54,14 +54,6 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
   };
 
   const onRemove = async (s: MealSlot) => {
-    const ok = await confirmDialog({
-      title: `להסיר את "${s.name}"?`,
-      body: 'הארוחה תצא מהרשימה היומית. ימים שבהם כבר נרשמה נשארים כמו שהם.',
-      confirmLabel: 'הסר',
-      cancelLabel: 'ביטול',
-      destructive: true,
-    });
-    if (!ok) return;
     const res = await removeMealSlot(s.id);
     toast.info(res === 'archived' ? 'הוסרה מהרשימה · ההיסטוריה נשמרה' : 'הארוחה הוסרה');
   };
@@ -72,7 +64,7 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
     <Modal open={open} onClose={onClose} title="ניהול ארוחות">
       <div className="space-y-4">
         {list.length === 0 ? (
-          <p className="text-sm text-fg-muted">אין ארוחות ברשימה. הוסיפו את הראשונה למטה.</p>
+          <p className="text-sm text-fg-muted">אין ארוחות ברשימה. הוסף את הראשונה למטה.</p>
         ) : (
           <ul className="card divide-y divide-line-muted overflow-hidden">
             {list.map((s, i) => (
@@ -101,7 +93,7 @@ export function MealSlotsSheet({ open, onClose }: { open: boolean; onClose: () =
             />
             <input
               type="time"
-              className="input w-28 text-sm"
+              className="input w-36 text-sm"
               value={newTime}
               onChange={(e) => setNewTime(e.target.value)}
               aria-label="שעה לארוחה חדשה"
@@ -131,6 +123,7 @@ function SlotRow({
 }) {
   const [name, setName] = useState(slot.name);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const onName = (v: string) => {
     setName(v);
@@ -147,11 +140,25 @@ function SlotRow({
     void updateMealSlot(slot.id, { name: t, time: slot.time });
   };
 
+  if (asking) {
+    return (
+      <li className="p-3">
+        <InlineConfirm
+          question={`להסיר את "${slot.name}"? ימים שכבר נרשמו נשמרים.`}
+          confirmLabel="הסר"
+          destructive
+          onConfirm={onRemove}
+          onCancel={() => setAsking(false)}
+        />
+      </li>
+    );
+  }
+
   return (
     <li className="px-2.5 py-2">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <input
-          className="input min-w-0 flex-1 text-sm"
+          className="input w-full text-sm"
           value={name}
           maxLength={MAX_NAME}
           onChange={(e) => onName(e.target.value)}
@@ -159,7 +166,7 @@ function SlotRow({
         />
         <input
           type="time"
-          className="input w-24 text-sm"
+          className="input me-auto w-36 text-sm"
           value={slot.time ?? ''}
           onChange={(e) => void updateMealSlot(slot.id, { name: slot.name, time: e.target.value || undefined })}
           aria-label={`שעה: ${slot.name}`}
@@ -185,7 +192,7 @@ function SlotRow({
         <button
           type="button"
           className="btn-icon text-fg-ghost hover:text-bad"
-          onClick={onRemove}
+          onClick={() => setAsking(true)}
           aria-label={`הסר: ${slot.name}`}
         >
           <IconTrash size={16} />

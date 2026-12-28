@@ -67,18 +67,18 @@ export function friendlyError(err: unknown): EstimateError {
   if (err instanceof EstimateError) return err;
   const status = typeof err === 'object' && err !== null && 'status' in err ? (err as { status: unknown }).status : null;
   if (status === 401 || status === 403) {
-    return new EstimateError('מפתח Claude לא תקין — בדקו אותו בהגדרות', 'failed');
+    return new EstimateError('מפתח Claude לא תקין — בדוק אותו בהגדרות', 'failed');
   }
   if (status === 402) {
     return new EstimateError('אין יתרה בחשבון Claude — אפשר להטעין ב-console.anthropic.com', 'failed');
   }
   if (status === 429 || status === 529) {
-    return new EstimateError('Claude עמוס כרגע או שנגמרה המכסה בחשבון — נסו שוב בעוד רגע', 'failed');
+    return new EstimateError('Claude עמוס כרגע או שנגמרה המכסה בחשבון — נסה שוב בעוד רגע', 'failed');
   }
   if (typeof status !== 'number') {
-    return new EstimateError('אין חיבור ל-Claude — בדקו את האינטרנט ונסו שוב', 'failed');
+    return new EstimateError('אין חיבור ל-Claude — בדוק את האינטרנט ונסה שוב', 'failed');
   }
-  return new EstimateError('ההערכה דרך Claude נכשלה — נסו שוב', 'failed');
+  return new EstimateError('ההערכה דרך Claude נכשלה — נסה שוב', 'failed');
 }
 
 export function makeClaudeEstimator(
@@ -121,7 +121,7 @@ export function makeClaudeEstimator(
         try {
           parsed = JSON.parse(text);
         } catch {
-          throw new EstimateError('התשובה מ-Claude נקטעה — נסו שוב', 'invalid');
+          throw new EstimateError('התשובה מ-Claude נקטעה — נסה שוב', 'invalid');
         }
         if (typeof parsed !== 'object' || parsed === null) {
           throw new EstimateError('התשובה מ-Claude לא תקינה', 'invalid');

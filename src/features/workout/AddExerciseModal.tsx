@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ToggleRow } from '@/components/ToggleRow';
 import { Modal } from '@/components/Modal';
 import { NumberInput } from '@/components/NumberInput';
 import { IconCheck } from '@/components/Icon';
@@ -126,7 +127,7 @@ export function AddExerciseModal({
     }
     const group = workoutGroups.find((g) => g.id === newGroupId) ?? workoutGroups[0];
     if (!group) {
-      toast.error('אין קבוצות שריר באימון — צרו קודם באמצעות עורך התכנית');
+      toast.error('אין קבוצות שריר באימון — צור קודם באמצעות עורך התכנית');
       return;
     }
     const exercise = await createExercise(
@@ -271,28 +272,20 @@ export function AddExerciseModal({
             </div>
           </div>
 
-          <label className="flex items-center gap-3 text-sm card-flat px-3 min-h-[52px] cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-5 h-5 accent-orange-500"
-              checked={newIsMachine}
-              onChange={(e) => setNewIsMachine(e.target.checked)}
-            />
-            מכונה / סטאק
-          </label>
+          <ToggleRow
+            title="מכונה / סטאק"
+            checked={newIsMachine}
+            onChange={(v) => setNewIsMachine(v)}
+          />
 
-          <label className="flex items-center gap-3 text-sm card-flat px-3 min-h-[52px] cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-5 h-5 accent-orange-500"
-              checked={addToPlan}
-              onChange={(e) => setAddToPlan(e.target.checked)}
-            />
-            להוסיף גם לתכנית (יופיע בכל אימון הבא)
-          </label>
+          <ToggleRow
+            title="להוסיף גם לתכנית"
+            sub="יופיע בכל אימון הבא"
+            checked={addToPlan}
+            onChange={(v) => setAddToPlan(v)}
+          />
 
-          <p className="relative ps-3 text-2xs text-fg-dim leading-relaxed">
-            <span className="absolute inset-y-0 start-0 w-[3px] rounded-full bg-line" aria-hidden />
+          <p className="text-2xs text-fg-dim leading-relaxed">
             {addToPlan
               ? 'התרגיל ייכנס לתכנית של האימון הזה.'
               : 'התרגיל יתווסף לאימון הזה בלבד ויישמר בספריית התרגילים — ההיסטוריה שלו נשמרת ואפשר לבחור אותו שוב בכל אימון.'}

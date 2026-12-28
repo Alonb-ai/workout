@@ -1,14 +1,13 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { cn } from '@/utils/cn';
 import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import {
   IconArrowRight,
-  IconCalendar,
   IconCheck,
   IconEdit,
   IconTrash,
-  IconTrophy,
 } from '@/components/Icon';
 import { formatHebDateFull } from '@/utils/dates';
 import { useState } from 'react';
@@ -147,6 +146,27 @@ export function SessionDetailPage() {
   const [dateEditOpen, setDateEditOpen] = useState(false);
   const [dateDraft, setDateDraft] = useState('');
 
+  const deleteSet = async (setId: string) => {
+    setEditing(null);
+    const ok = await confirmDialog({
+      title: 'למחוק את הסט?',
+      destructive: true,
+      confirmLabel: 'מחק',
+    });
+    if (!ok) return;
+    const set = sets.find((x) => x.id === setId);
+    if (!set) return;
+    // Last set of the exercise → drop the exerciseLog too, or it stays behind
+    // as a 0kg / 0-volume point in the exercise's history and fakes PRs and
+    // stalls.
+    const wasLastSet = sets.filter((x) => x.exerciseLogId === set.exerciseLogId).length === 1;
+    await db.transaction('rw', [db.setLogs, db.exerciseLogs], async () => {
+      await db.setLogs.delete(set.id);
+      if (wasLastSet) await db.exerciseLogs.delete(set.exerciseLogId);
+    });
+    await recomputeFrom(set.sessionId);
+  };
+
   if (!session) {
     return (
       <div className="pt-6">
@@ -190,27 +210,23 @@ export function SessionDetailPage() {
       <header className="mb-5">
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow truncate">
-              <span className="num-display text-accent-text">{session.workoutCode}</span> ·{' '}
-              {session.workoutName}
-            </p>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5">
-              {formatHebDateFull(session.date)}
+            <h1 className="text-xl font-extrabold tracking-tight">
+              <span className="num text-accent-text">{session.workoutCode}</span> {session.workoutName}
             </h1>
+            <button
+              className="flex min-h-11 items-center gap-1.5 text-xs text-fg-muted"
+              aria-label="ערוך תאריך"
+              onClick={() => {
+                setDateDraft(session.date);
+                setDateEditOpen(true);
+              }}
+            >
+              {formatHebDateFull(session.date)} <IconEdit size={14} />
+            </button>
           </div>
-          <button
-            className="btn-icon !min-w-9 !min-h-9 shrink-0"
-            aria-label="ערוך תאריך"
-            onClick={() => {
-              setDateDraft(session.date);
-              setDateEditOpen(true);
-            }}
-          >
-            <IconCalendar size={18} />
-          </button>
           {/* Destructive, so quiet until reached for. */}
           <button
-            className="btn-subtle !min-h-9 !px-2 text-xs shrink-0 text-fg-ghost hover:text-bad"
+            className="btn-subtle !min-h-11 !px-2 text-xs shrink-0 text-fg-ghost hover:text-bad"
             onClick={onDelete}
           >
             <IconTrash size={14} /> מחק
@@ -221,18 +237,18 @@ export function SessionDetailPage() {
         <div className="flex gap-2 mt-3">
           <div className="card-flat flex-1 px-3 py-2">
             <p className="eyebrow">ציון</p>
-            <p className="num-display text-2xl mt-0.5 leading-none">{session.score ?? '—'}</p>
+            <p className="num-display text-xl mt-0.5 leading-none">{session.score ?? '—'}</p>
           </div>
           <div className="card-flat flex-1 px-3 py-2">
-            <p className="eyebrow">נפח</p>
-            <p className="num-display text-2xl mt-0.5 leading-none">
-              {(session.totalVolume ?? 0).toLocaleString('he-IL')}kg
+            <p className="eyebrow">נפח (ק״ג)</p>
+            <p className="num-display text-xl mt-0.5 leading-none">
+              {(session.totalVolume ?? 0).toLocaleString('he-IL')}
             </p>
           </div>
           {(session.prCount ?? 0) > 0 && (
             <div className="card-flat flex-1 px-3 py-2">
               <p className="eyebrow">שיאים</p>
-              <p className="num-display text-2xl mt-0.5 leading-none text-warn">
+              <p className="num-display text-xl mt-0.5 leading-none text-warn">
                 {session.prCount}
               </p>
             </div>
@@ -284,7 +300,7 @@ export function SessionDetailPage() {
                 toast.success('עודכן');
               }}
             >
-              <IconCheck size={16} /> שמור
+              <IconCheck size={16} /> שמור סט
             </button>
           </>
         }
@@ -292,7 +308,7 @@ export function SessionDetailPage() {
         {editing && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">משקל (kg נטו)</label>
+              <label className="label">משקל נטו (ק״ג)</label>
               <NumberInput
                 ariaLabel="משקל (kg נטו)"
                 value={editing.weight}
@@ -338,6 +354,15 @@ export function SessionDetailPage() {
             )}
           </div>
         )}
+        {editing && (
+          <button
+            type="button"
+            className="btn-subtle mt-4 !px-2 hover:text-bad"
+            onClick={() => void deleteSet(editing.setId)}
+          >
+            <IconTrash size={16} /> מחק סט
+          </button>
+        )}
       </Modal>
 
       <Modal
@@ -360,7 +385,7 @@ export function SessionDetailPage() {
                 setDateEditOpen(false);
               }}
             >
-              שמור
+              שמור תאריך
             </button>
           </>
         }
@@ -400,118 +425,51 @@ function ExerciseLogCard({
     return compareToPrevious(cur, allPrev[allPrev.length - 1] ?? null, allPrev);
   }, [log.id, sessionId, sessionDate]);
 
-  const completedSets = sets.filter((s) => s.completed);
-  const stats = statsForExercise(log.id, log.exerciseId, sessionDate, completedSets, log.targetSets);
-
   return (
     <li className="card overflow-hidden">
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line/60">
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm truncate">{log.exerciseName}</p>
+          <p className="font-semibold text-sm">{log.exerciseName}</p>
           <p className="text-2xs text-fg-muted truncate">
-            {log.muscleGroupName} · {log.targetSets}×{log.targetRepsMin}-{log.targetRepsMax}
+            <bdi dir="ltr">{log.targetSets}×{log.targetRepsMin}-{log.targetRepsMax}</bdi>
           </p>
         </div>
-        {tag && <ComparisonTag kind={tag.kind} label={tag.label} />}
+        {(tag?.kind === 'pr' || tag?.kind === 'new') && (
+          <span className={cn('shrink-0 text-xs', tag.kind === 'pr' ? 'text-warn' : 'text-fg-dim')}>
+            {tag.label}
+          </span>
+        )}
       </div>
 
-      <div className="p-2.5">
-        <div className="grid grid-cols-3 gap-1.5 mb-2">
-          <Mini label="משקל" value={`${stats.topWeight}kg`} />
-          <Mini label="נפח" value={`${stats.volume.toLocaleString('he-IL')}kg`} />
-          <Mini label="1RM" value={stats.est1RM.toFixed(1)} />
-        </div>
+      <div>
         {log.notes?.trim() && !/^\[.*\]$/.test(log.notes.trim()) && (
-          <p className="field mb-2 px-2.5 py-1.5 rounded-lg text-xs text-fg-muted whitespace-pre-wrap">
+          <p className="px-3 pb-1 pt-2 text-xs text-fg-muted whitespace-pre-wrap">
             {log.notes}
           </p>
         )}
-        <ul className="space-y-1">
+        <ul className="divide-y divide-line-muted">
           {sets.map((s) => (
-            <li
-              key={s.id}
-              className="field flex items-center gap-2 ps-2.5 pe-1 py-1 text-xs rounded-lg"
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                  s.completed ? 'bg-good' : 'bg-fg-ghost'
-                }`}
-                aria-hidden
-              />
-              <span className="num text-2xs text-fg-dim shrink-0">
-                {s.isDrop ? 'דרופ' : `סט ${s.setNumber}`}
-              </span>
-              {sidesLabel(s.sides) && (
-                <span className="text-2xs text-fg-muted ms-auto">{sidesLabel(s.sides)}</span>
-              )}
-              <span className={`num-display ${s.sides ? '' : 'ms-auto'}`}>
-                {s.weight}kg × {repsText(s)}
-              </span>
-              {s.rpe !== undefined && (
-                <span className="num text-2xs text-fg-dim shrink-0">RPE {s.rpe}</span>
-              )}
+            <li key={s.id}>
               <button
-                className="btn-icon !min-w-8 !min-h-9 shrink-0 text-fg-dim hover:text-info"
-                aria-label="ערוך סט"
+                type="button"
+                className="flex min-h-11 w-full items-center gap-3 px-3 text-xs"
+                aria-label={`ערוך סט ${s.isDrop ? 'דרופ' : s.setNumber}: ${s.weight} ק״ג × ${repsText(s)}`}
                 onClick={() => onEditSet(s)}
               >
-                <IconEdit size={14} />
-              </button>
-              <button
-                className="btn-icon !min-w-8 !min-h-9 shrink-0 text-fg-ghost hover:text-bad"
-                aria-label="מחק סט"
-                onClick={async () => {
-                  const ok = await confirmDialog({
-                    title: 'למחוק את הסט?',
-                    destructive: true,
-                    confirmLabel: 'מחק',
-                  });
-                  if (!ok) return;
-                  // Last set of the exercise → drop the exerciseLog too, or it
-                  // stays behind as a 0kg / 0-volume point in the exercise's
-                  // history and fakes PRs and stalls.
-                  const wasLastSet = sets.length === 1;
-                  await db.transaction('rw', [db.setLogs, db.exerciseLogs], async () => {
-                    await db.setLogs.delete(s.id);
-                    if (wasLastSet) await db.exerciseLogs.delete(s.exerciseLogId);
-                  });
-                  await recomputeFrom(s.sessionId);
-                }}
-              >
-                <IconTrash size={14} />
+                <span className="shrink-0 text-fg-dim">
+                  {s.isDrop ? 'דרופ' : s.setNumber}
+                  {!s.completed && ' · לא הושלם'}
+                </span>
+                <span className="num-display">
+                  {s.weight} ק״ג × {repsText(s)}
+                </span>
+                {sidesLabel(s.sides) && <span className="text-fg-muted">{sidesLabel(s.sides)}</span>}
+                {s.rpe !== undefined && <span className="num ms-auto shrink-0 text-fg-dim">RPE {s.rpe}</span>}
               </button>
             </li>
           ))}
         </ul>
       </div>
     </li>
-  );
-}
-
-/**
- * "שיא / שיפור / ירידה" is a status, not a headline: a hairline border and a
- * tint at a few percent, never a filled slab.
- */
-const TAG_STYLE: Record<string, string> = {
-  pr: 'border-warn/25 bg-warn/[0.07] text-warn',
-  up: 'border-good/25 bg-good/[0.06] text-good',
-  down: 'border-bad/25 bg-bad/[0.06] text-bad',
-};
-
-function ComparisonTag({ kind, label }: { kind: string; label: string }) {
-  return (
-    <span className={`chip shrink-0 ${TAG_STYLE[kind] ?? 'border-line text-fg-dim'}`}>
-      {kind === 'pr' && <IconTrophy size={11} />} {label}
-    </span>
-  );
-}
-
-/** A figure inside a card is recessed — the card is the raised surface, not it. */
-function Mini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="field px-2 py-1.5">
-      <p className="eyebrow truncate">{label}</p>
-      <p className="num-display text-sm mt-0.5">{value}</p>
-    </div>
   );
 }

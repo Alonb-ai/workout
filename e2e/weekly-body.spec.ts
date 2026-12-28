@@ -2,7 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openWorkout, logSet, finishAndSave, failOnConsoleErrors } from './helpers';
+import {
+  openWorkout,
+  logSet,
+  finishAndSave,
+  failOnConsoleErrors,
+  setWorkoutDate,
+} from './helpers';
 
 /**
  * Weekly summary and the body page's tape measurements + progress photos.
@@ -19,7 +25,7 @@ function daysAgo(n: number): string {
 
 async function benchSession(page: Page, date: string, weight: string) {
   await openWorkout(page);
-  await page.getByLabel('תאריך האימון').fill(date);
+  await setWorkoutDate(page, date);
   for (let i = 1; i <= 5; i++) await logSet(page, i, weight, '5');
   await finishAndSave(page);
 }
@@ -38,7 +44,8 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
 
   await page.goto('/#/progress');
   await page.getByRole('link', { name: 'סיכום שבועי' }).click();
-  await expect(page.getByText('השבוע הנוכחי · עד עכשיו')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'סיכום שבועי' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeDisabled(); // the current week
 
   const summary = page.getByLabel('סיכום השבוע');
   await expect(summary.locator('.field').filter({ hasText: 'אימונים' })).toContainText('1');
@@ -49,7 +56,7 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
 
   // Last week: one session, no PR (a first outing never is one).
   await page.getByRole('button', { name: 'שבוע קודם' }).click();
-  await expect(page.getByText('ראשון עד שבת')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeEnabled();
   await expect(page.getByText(/^שיאים/)).toHaveCount(0);
   await expect(summary.locator('.field').filter({ hasText: 'אימונים' })).toContainText('1');
   await page.getByRole('button', { name: 'חזרה לשבוע הנוכחי' }).click();
@@ -58,7 +65,8 @@ test('weekly summary counts the week and names a heavier bench as a PR', async (
   // Reachable from the dashboard too.
   await page.goto('/#/');
   await page.getByRole('link', { name: /סיכום שבועי/ }).click();
-  await expect(page.getByText('השבוע הנוכחי · עד עכשיו')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'סיכום שבועי' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'שבוע הבא' })).toBeDisabled(); // the current week
 
   expect(errors).toEqual([]);
 });
@@ -70,7 +78,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
   await page.getByLabel('תאריך', { exact: true }).fill(daysAgo(14));
   await page.getByLabel('משקל גוף (kg)').fill('83');
   await page.getByLabel('היקף מותניים (ס״מ)').fill('90');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
@@ -81,7 +89,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
     .locator('input[type=file]')
     .setInputFiles({ name: 'front.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByRole('img', { name: 'תמונת חזית' })).toBeVisible();
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('מדידה חדשה')).toBeHidden();
 
   await page.reload();
@@ -96,7 +104,7 @@ test('waist and a progress photo survive a reload and reach the backup file', as
   await page.getByRole('button', { name: 'מדידה', exact: true }).click();
   await page.getByLabel('משקל גוף (kg)').fill('82');
   await page.getByLabel('היקף זרוע (ס״מ)').fill('380');
-  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByRole('button', { name: 'שמור מדידה', exact: true }).click();
   await expect(page.getByText('היקף זרוע חייב להיות בין 15 ל-70 ס״מ')).toBeVisible();
   await page.getByRole('button', { name: 'ביטול' }).click();
 

@@ -5,16 +5,16 @@ import { IconCheck, IconInfo, IconWarn, IconX } from './Icon';
 import { cn } from '@/utils/cn';
 
 /**
- * Status colour arrives as a 3px rule plus a barely-there tint, not as a filled
+ * Status colour arrives as the icon plus a barely-there tint, not as a filled
  * slab — the message has to stay the loudest thing in the toast. (The old
  * version put `bg-good-soft` and `bg-ink-850/95` on the same element, so which
  * background actually won depended on Tailwind's output order.)
  */
-const KIND_STYLES: Record<ToastKind, { rule: string; tint: string; text: string; icon: React.ReactNode }> = {
-  success: { rule: 'bg-good', tint: 'bg-good/[0.07]', text: 'text-good', icon: <IconCheck size={18} /> },
-  info: { rule: 'bg-info', tint: 'bg-info/[0.07]', text: 'text-info', icon: <IconInfo size={18} /> },
-  warn: { rule: 'bg-warn', tint: 'bg-warn/[0.08]', text: 'text-warn', icon: <IconWarn size={18} /> },
-  error: { rule: 'bg-bad', tint: 'bg-bad/[0.08]', text: 'text-bad', icon: <IconX size={18} /> },
+const KIND_STYLES: Record<ToastKind, { tint: string; text: string; icon: React.ReactNode }> = {
+  success: { tint: 'bg-good/[0.07]', text: 'text-good', icon: <IconCheck size={18} /> },
+  info: { tint: 'bg-info/[0.07]', text: 'text-info', icon: <IconInfo size={18} /> },
+  warn: { tint: 'bg-warn/[0.08]', text: 'text-warn', icon: <IconWarn size={18} /> },
+  error: { tint: 'bg-bad/[0.08]', text: 'text-bad', icon: <IconX size={18} /> },
 };
 
 export function ToastHost() {
@@ -46,7 +46,6 @@ export function ToastHost() {
               className="pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-ink-850/90 shadow-raised backdrop-blur-xl"
               role="status"
             >
-              <span aria-hidden className={cn('absolute inset-y-0 start-0 w-[3px]', style.rule)} />
               <span aria-hidden className={cn('absolute inset-0', style.tint)} />
               <div className="relative flex items-center gap-2.5 ps-3.5 pe-1 py-1.5">
                 <span className={cn('shrink-0', style.text)}>{style.icon}</span>

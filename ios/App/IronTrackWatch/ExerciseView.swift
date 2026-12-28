@@ -193,7 +193,7 @@ struct ExerciseView: View {
             }
             .tint(Theme.good)
             .disabled(!values.canComplete)
-            .accessibilityHint(values.canComplete ? "" : "בחרו מספר חזרות עם הכתר")
+            .accessibilityHint(values.canComplete ? "" : "בחר מספר חזרות עם הכתר")
         }
     }
 

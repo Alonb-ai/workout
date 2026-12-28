@@ -246,7 +246,7 @@ describe('prescribe — bodyweight', () => {
 describe('targets helpers', () => {
   it('formats uniform and mixed per-set targets', () => {
     expect(formatSetReps({ kind: 'add-rep', weight: 40, reps: 8, setReps: [8, 8, 8], fromWeight: 40 })).toBe('8');
-    expect(formatSetReps({ kind: 'add-rep', weight: 40, reps: 10, setReps: [10, 10, 9], fromWeight: 40 })).toBe('10,10,9');
+    expect(formatSetReps({ kind: 'add-rep', weight: 40, reps: 10, setReps: [10, 10, 9], fromWeight: 40 })).toBe('10, 10, 9');
   });
 
   it('reads a pre-upgrade draft prescription with no per-set list', () => {
@@ -262,7 +262,7 @@ describe('targets helpers', () => {
 
 describe('formatLastSets', () => {
   it('groups reps under each weight, heaviest first', () => {
-    expect(formatLastSets([set(20, 10), set(40, 8), set(40, 7)])).toBe('40×8,7 · 20×10');
+    expect(formatLastSets([set(20, 10), set(40, 8), set(40, 7)])).toBe('40×8, 7 · 20×10');
   });
 
   it('drops incomplete and zero-rep sets', () => {
@@ -344,6 +344,6 @@ describe('prescribe — RPE of the last set', () => {
   });
 
   it('shows the rating in the recap', () => {
-    expect(formatLastSets(rated(40, 7, 10, 9, 9))).toBe('40×10,9,9 · RPE 7');
+    expect(formatLastSets(rated(40, 7, 10, 9, 9))).toBe('40×10, 9, 9 · RPE 7');
   });
 });

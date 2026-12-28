@@ -105,7 +105,7 @@ export function BodyPhotos({
               <figcaption className="mt-1.5 px-0.5">
                 {tag && <p className="eyebrow">{tag}</p>}
                 <p className="text-2xs text-fg-muted truncate">
-                  {formatHebDate(m.date)} · <span className="num">{m.bodyWeight.toFixed(1)} kg</span>
+                  {formatHebDate(m.date)} · <span className="num">{m.bodyWeight.toFixed(1)} ק״ג</span>
                   {m.waistCm !== undefined && (
                     <>
                       {' · '}מותניים <span className="num">{m.waistCm}</span>
@@ -152,7 +152,7 @@ export function BodyPhotos({
           שינוי במשקל בין התמונות:{' '}
           <bdi dir="ltr" className="num text-fg-muted">
             {weightDelta > 0 ? '+' : ''}
-            {weightDelta} kg
+            {weightDelta} ק״ג
           </bdi>
         </p>
       )}

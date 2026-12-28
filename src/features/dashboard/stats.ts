@@ -1,11 +1,11 @@
 import type { Session } from '@/types';
-import { parseISO, differenceInCalendarDays } from 'date-fns';
+import { weekStartOf } from '@/utils/weeklySummary';
 
+/** Sunday to today: the same week the weekly summary counts. */
 export function computeWeeklyVolume(sessions: Session[], today: string): number {
-  const todayD = parseISO(today);
-  return sessions.reduce((sum, s) => {
-    const days = differenceInCalendarDays(todayD, parseISO(s.date));
-    if (days < 0 || days >= 7) return sum;
-    return sum + (s.totalVolume ?? 0);
-  }, 0);
+  const from = weekStartOf(today);
+  return sessions.reduce(
+    (sum, s) => (s.date < from || s.date > today ? sum : sum + (s.totalVolume ?? 0)),
+    0,
+  );
 }

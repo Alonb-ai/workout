@@ -5,7 +5,11 @@ import {
   logSet,
   finishAndSave,
   weightBox,
-  repsBox, pickWorkout, progressTab } from './helpers';
+  repsBox,
+  pickWorkout,
+  progressTab,
+  setWorkoutDate,
+} from './helpers';
 
 test('a first session has nothing to prescribe and refuses to log an empty set', async ({ page }) => {
   await openWorkout(page);
@@ -37,13 +41,13 @@ test('hitting the top of the rep range prescribes more weight next session', asy
   await finishAndSave(page);
 
   await openWorkout(page);
-  // 60 + 2.5 (smallest owned plate pair: 1.25 × 2). The strip renders the
-  // figures themselves, so assert on the parts rather than on a sentence.
+  // 60 + 2.5 (smallest owned plate pair: 1.25 × 2). The strip says why,
+  // the row's ghosts carry the figures.
   const strip = page.locator('.card', { hasText: BENCH }).first();
   await expect(strip.getByText('העלאת משקל')).toBeVisible();
   await expect(strip.getByText('+2.5')).toBeVisible();
-  await expect(strip.getByText('62.5', { exact: true })).toBeVisible();
-  await expect(page.getByText('60×5,5,5,5,5')).toBeVisible();
+  await expect(weightBox(page, 1)).toHaveAttribute('placeholder', '62.5');
+  await expect(page.getByText('60×5, 5, 5, 5, 5')).toBeVisible();
   // …and one tap now logs exactly that.
   await page.getByLabel(`סמן לפי היעד · ${BENCH} · סט 1`).click();
   await expect(weightBox(page, 1)).toHaveValue('62.5');
@@ -58,12 +62,13 @@ test('falling short of the rep range holds the weight instead of raising it', as
 
   await openWorkout(page);
   const strip = page.locator('.card', { hasText: BENCH }).first();
-  await expect(strip.getByText('עוד חזרה')).toBeVisible();
-  await expect(strip.getByText('60', { exact: true })).toBeVisible();
+  await expect(weightBox(page, 1)).toHaveAttribute('placeholder', '60');
   await expect(strip.getByText('העלאת משקל')).toBeHidden();
   // Each set keeps its own target: the four full sets stay at 5, only the
   // short one is asked for one more rep — not 3 on every set, not 5 on every set.
-  await expect(strip.getByText('5,5,5,5,4', { exact: true })).toBeVisible();
+  for (const [i, reps] of ['5', '5', '5', '5', '4'].entries()) {
+    await expect(repsBox(page, i + 1)).toHaveAttribute('placeholder', reps);
+  }
   await page.getByLabel(`סמן לפי היעד · ${BENCH} · סט 5`).click();
   await expect(repsBox(page, 5)).toHaveValue('4');
   await page.getByLabel(`סמן לפי היעד · ${BENCH} · סט 1`).click();
@@ -76,7 +81,7 @@ test('a workout logged yesterday and never saved is rescued from the dashboard',
   await logSet(page, 2, '60', '5');
   // Backdate the session — this is what "I trained yesterday and forgot to
   // press save" looks like in the data.
-  await page.getByLabel('תאריך האימון').fill('2026-07-01');
+  await setWorkoutDate(page, '2026-07-01');
 
   await page.goto('/#/');
   await expect(page.getByText('אימון שלא נשמר')).toBeVisible();

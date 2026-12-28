@@ -120,7 +120,7 @@ export function Modal({
               'relative flex w-full flex-col overflow-hidden outline-none',
               'max-h-[92dvh] sm:max-h-[85dvh]',
               centered
-                ? 'rounded-[1.75rem] bg-gradient-to-b from-ink-700 to-ink-800 shadow-popup'
+                ? 'rounded-[1.75rem] bg-ink-750 shadow-popup'
                 : 'rounded-t-3xl border border-b-0 border-line bg-ink-850 shadow-raised sm:rounded-3xl sm:border-b',
               maxW,
             )}

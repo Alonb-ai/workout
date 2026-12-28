@@ -17,7 +17,7 @@
   }
 
   body {
-    @apply bg-ink-950 text-fg font-sans antialiased;
+    @apply bg-ink-950 text-sm text-fg font-sans antialiased;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
@@ -106,19 +106,19 @@
   .chip {
     @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-medium border;
   }
-  /* Section eyebrow: small, spaced, quiet. Lets the content below carry the weight. */
+  /* The label that names a value ("נפח" over 4,200). Never put it above a heading. */
   .eyebrow {
-    @apply text-2xs font-semibold uppercase tracking-[0.14em] text-fg-dim;
+    @apply text-2xs font-medium text-fg-muted;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 select-none font-semibold rounded-xl
+    @apply inline-flex items-center justify-center gap-2 select-none text-sm font-semibold rounded-xl
            transition-[transform,background,color,box-shadow] duration-150 active:scale-[0.97]
            disabled:opacity-40 disabled:pointer-events-none;
     min-height: 44px;
     padding-inline: 1rem;
   }
   .btn-primary {
-    @apply btn bg-accent text-ink-950 hover:bg-accent-hover shadow-accent-lift;
+    @apply btn bg-accent text-ink-950 hover:bg-accent-hover;
   }
   .btn-ghost {
     @apply btn bg-ink-800 text-fg hover:bg-ink-700 border border-line;
@@ -138,9 +138,10 @@
     @apply bg-ink-950 border border-line-muted rounded-xl shadow-field
            transition-[border-color,box-shadow] duration-150;
   }
+  /* 16px, never less: iOS zooms the page when a smaller field gets focus. */
   .input {
-    @apply field w-full px-3 py-2.5 text-fg placeholder:text-fg-ghost
-           focus:border-accent/70 focus:shadow-glow;
+    @apply field w-full px-3 py-2.5 text-base text-fg placeholder:text-fg-ghost
+           focus:border-accent;
     min-height: 44px;
   }
   .label {
@@ -159,7 +160,7 @@
            transition-[background,color,box-shadow] duration-150;
   }
   .pill-tab[data-active='true'] {
-    @apply bg-accent text-ink-950 border-accent shadow-accent-lift;
+    @apply bg-accent text-ink-950 border-accent;
   }
   .safe-top { padding-top: calc(0.5rem + var(--safe-top)); }
   /* --dock-h is the workout dock's height while the logger is mounted (0
@@ -171,6 +172,6 @@
 
 /* Recharts text in RTL */
 .recharts-wrapper { direction: ltr; }
-.recharts-cartesian-axis-tick text { fill: #9aa3ad; font-size: 11px; }
+.recharts-cartesian-axis-tick text { fill: #9aa3ad; font-size: 12px; }
 .recharts-cartesian-grid line { stroke: #1e232a; }
 .recharts-tooltip-wrapper { direction: rtl; }

@@ -21,7 +21,7 @@ export function EmptyState({ title, description, icon, action }: EmptyStateProps
         </div>
       )}
       <div className="space-y-1.5">
-        <h3 className="text-base font-bold">{title}</h3>
+        <h3 className="text-sm font-bold">{title}</h3>
         {description && (
           <p className="mx-auto max-w-xs text-sm leading-relaxed text-fg-muted">{description}</p>
         )}

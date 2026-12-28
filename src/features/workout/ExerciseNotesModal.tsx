@@ -60,7 +60,6 @@ export function ExerciseNotesModal({ open, onClose, draft, onChange }: Props) {
             value={pinned}
             onChange={(e) => savePinned(e.target.value)}
           />
-          <p className="text-2xs text-fg-muted mt-1">מופיעה בכל אימון. נשמרת מיד.</p>
         </div>
 
         <div>
