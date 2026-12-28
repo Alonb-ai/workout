@@ -84,7 +84,8 @@ test('an exercise finished on the Dynamic Island asks for RPE in the app', async
   await page.waitForTimeout(700); // autosave debounce
   await page.reload();
   await openWorkout(page);
-  await expect(page.getByLabel(`ערוך RPE · ${BENCH} · סט 5`)).toHaveText('R7');
+  // A finished exercise comes back folded, with its rating on the summary line.
+  await expect(page.getByLabel(`הצג סטים · ${BENCH}`)).toContainText('RPE 7');
   await expect(rpeDialog(page)).toHaveCount(0);
 });
 
