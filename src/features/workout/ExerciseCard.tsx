@@ -25,6 +25,7 @@ import {
   IconStairs,
   IconEdit,
   IconSplit,
+  IconChevronDown,
   IconChevronUp,
 } from '@/components/Icon';
 import { toast } from '@/store/toast';
@@ -432,7 +433,12 @@ function PrescriptionStrip({
                     draft.exerciseName
                   )}
                 </h3>
-                {allDone && !isFolded && <IconChevronUp size={16} className="shrink-0 text-fg-muted" />}
+                {allDone &&
+                  (isFolded ? (
+                    <IconChevronDown size={16} className="shrink-0 text-fg-muted" />
+                  ) : (
+                    <IconChevronUp size={16} className="shrink-0 text-fg-muted" />
+                  ))}
                 {isStalled && (
                   <span className="chip border-warn/40 text-warn bg-warn-soft" title="תקוע 3 אימונים">
                     <IconWarn size={11} /> תקוע
@@ -467,7 +473,6 @@ function PrescriptionStrip({
               {foldRpe !== undefined && foldRpe !== '' && (
                 <span className="num text-2xs text-fg-dim shrink-0">RPE {foldRpe}</span>
               )}
-              <span className="text-2xs text-fg-muted shrink-0">הצג</span>
             </button>
           ) : (
             <>
