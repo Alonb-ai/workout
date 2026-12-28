@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { db } from '@/db/db';
 import { ensureFreestyleWorkout } from '@/db/queries';
 import { buildDraftForExercise, buildDraftFromWorkout } from '@/features/workout/buildSession';
+import { askAfterDelivery } from '@/features/workout/rpeAsk';
 import type { DraftExercise } from '@/features/workout/types';
 import { applyWatchEvents, missingExerciseIds } from './applyEvents';
 import type { WatchEvent } from './protocol';
@@ -126,8 +127,10 @@ export async function deliverWatchEvents(events: WatchEvent[]): Promise<Delivery
     try {
       const handler = targets.get(workoutId);
       const outcome = handler ? await handler(group) : await applyToStoredDraft(workoutId, group);
-      if (outcome === 'applied') result.ack.push(...group.map((e) => e.id));
-      else result.retry = true;
+      if (outcome === 'applied') {
+        result.ack.push(...group.map((e) => e.id));
+        askAfterDelivery(group, (await db.workoutDrafts.get(workoutId))?.drafts ?? []);
+      } else result.retry = true;
     } catch (err) {
       console.error('Could not apply watch sets for workout', workoutId, err);
       result.retry = true;

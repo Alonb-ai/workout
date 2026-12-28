@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/db';
 import type { Exercise } from '@/types';
 import type { WorkoutDraft } from '@/features/workout/types';
+import { useRpeAsk } from '@/features/workout/rpeAsk';
 import { deliverWatchEvents, registerWatchTarget } from './deliver';
 import { WATCH_PROTOCOL, type WatchEvent } from './protocol';
 
@@ -165,5 +166,40 @@ describe('deliverWatchEvents with the workout screen open', () => {
     await deliverWatchEvents([ev()]);
     expect(calls).toBe(0);
     expect(await db.workoutDrafts.get('w1')).toBeDefined();
+  });
+});
+
+describe('the RPE question after a set ticked away from its card', () => {
+  const ask = () => useRpeAsk.getState().ask;
+  const last = () => {
+    const at = Date.now();
+    return [0, 1, 2].map((setIndex) => ev({ setIndex, at: at + setIndex }));
+  };
+
+  beforeEach(() => useRpeAsk.setState({ ask: null }));
+
+  it('waits for the set that finishes the exercise', async () => {
+    const [a, b, c] = last();
+    await deliverWatchEvents([a!, b!]);
+    expect(ask()).toBeNull();
+    await deliverWatchEvents([c!]);
+    expect(ask()).toEqual({ workoutId: 'w1', exerciseId: 'e1', setIndex: 2 });
+    // Moving on to the next exercise doesn't lose it.
+    await deliverWatchEvents([ev({ exerciseId: 'e2', at: Date.now() + 9 })]);
+    expect(ask()?.exerciseId).toBe('e1');
+  });
+
+  it.each([8, 0])('is dropped once answered or skipped there (%i)', async (rpe) => {
+    const sets = last();
+    await deliverWatchEvents(sets);
+    await deliverWatchEvents([{ ...sets[2]!, id: 'answer', rpe }]);
+    expect(ask()).toBeNull();
+    await deliverWatchEvents([...last(), { ...sets[2]!, id: 'again', at: Date.now() + 5, rpe }]);
+    expect(ask()).toBeNull();
+  });
+
+  it('is not asked long after the set', async () => {
+    await deliverWatchEvents(last().map((e) => ({ ...e, at: e.at - 2 * 3_600_000 })));
+    expect(ask()).toBeNull();
   });
 });

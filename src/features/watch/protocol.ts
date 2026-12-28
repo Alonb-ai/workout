@@ -98,7 +98,8 @@ export interface WatchEvent {
   reps: number;
   /**
    * Only from the phone's Live Activity: the same set sent again with the
-   * rating given after it. Absent = leave the set's RPE as it is.
+   * rating given after it. Absent = leave the set's RPE as it is; 0 = the user
+   * skipped the question there.
    */
   rpe?: number;
 }
@@ -145,7 +146,7 @@ export function parseWatchEvent(raw: unknown): WatchEvent | { error: string } {
   if (!isFiniteNumber(o.reps) || !Number.isInteger(o.reps) || o.reps < 0 || o.reps > MAX_REPS) {
     return { error: 'bad reps' };
   }
-  if (o.rpe !== undefined && (!isFiniteNumber(o.rpe) || o.rpe < 1 || o.rpe > 10)) return { error: 'bad rpe' };
+  if (o.rpe !== undefined && (!isFiniteNumber(o.rpe) || o.rpe < 0 || o.rpe > 10)) return { error: 'bad rpe' };
   // A ticked set needs reps; 0 kg is a legitimate bodyweight set.
   if (o.done && o.reps <= 0) return { error: 'done without reps' };
   return {

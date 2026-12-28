@@ -33,6 +33,7 @@ import { confirmDialog } from '@/components/Confirm';
 import { useStallFlags } from '../dashboard/useStallFlags';
 import { useTimerStore } from '@/store/timer';
 import { WorkoutDock } from './WorkoutDock';
+import { RemoteRpeAsk } from './RemoteRpeAsk';
 import { loadExtras, registerWatchTarget } from '@/features/watch/deliver';
 import { applyWatchEvents, missingExerciseIds } from '@/features/watch/applyEvents';
 import { AnimatePresence } from 'framer-motion';
@@ -730,6 +731,19 @@ export function WorkoutPage() {
         />
       )}
 
+      <RemoteRpeAsk
+        workoutId={loading || saveResult ? null : selectedWorkoutId}
+        drafts={drafts}
+        onPick={({ exerciseId, setIndex }, rpe) =>
+          setDrafts((cur) =>
+            cur.map((d) =>
+              d.exerciseId === exerciseId
+                ? { ...d, sets: d.sets.map((s, i) => (i === setIndex ? { ...s, rpe } : s)) }
+                : d,
+            ),
+          )
+        }
+      />
       <ReorderExercisesModal
         open={reorderOpen}
         onClose={() => setReorderOpen(false)}

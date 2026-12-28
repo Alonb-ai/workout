@@ -93,10 +93,6 @@ final class WorkoutActivityStore {
             let now = self.now
             guard commit({ $0.undo(eventId: UUID().uuidString, now: now) }) else { return }
         case .rate(let key, let rpe):
-            guard rpe > 0 else {
-                _ = model.rate(key: key, rpe: nil, eventId: "")
-                break
-            }
             guard commit({ $0.rate(key: key, rpe: Double(rpe), eventId: UUID().uuidString) }) else { return }
         case .adjust(let key, let up):
             model.adjust(key: key, up: up)
@@ -110,7 +106,7 @@ final class WorkoutActivityStore {
             model.showsMusic.toggle()
             refreshMusic = model.showsMusic
         case .music(let command):
-            model.music = await SpotifyRemote.shared.run(command)
+            model.music = await SpotifyRemote.shared.run(command, was: model.music)
         }
         if model.rev != before {
             await scheduleRestEnd()
