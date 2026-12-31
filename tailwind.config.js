@@ -64,17 +64,13 @@ export default {
         mono: [
           'JetBrains Mono Variable',
           '"JetBrains Mono"',
-          // JetBrains Mono has no Hebrew: without this the words next to a
-          // number fall back to a serif face.
-          'Heebo Variable',
           'ui-monospace',
           'SFMono-Regular',
           'monospace',
         ],
       },
       fontSize: {
-        // Same size as `xs`, tighter leading. Screens use 12 / 14 / 20 px.
-        '2xs': ['0.75rem', '1rem'],
+        '2xs': ['0.6875rem', '0.95rem'],
       },
       borderRadius: {
         xl: '0.875rem',
@@ -92,14 +88,21 @@ export default {
         popup: '0 1px 0 0 #ffffff1a inset, 0 0 0 1px #ffffff0f, 0 30px 70px -20px #000000',
         field: '0 1px 2px 0 #00000080 inset, 0 -1px 0 0 #ffffff08 inset',
         soft: '0 1px 2px #0006, 0 1px 0 #ffffff0a inset',
+        glow: '0 0 0 4px #ff7a1a33',
+        'accent-lift': '0 6px 20px -8px #ff7a1a66',
       },
       keyframes: {
+        pulseRing: {
+          '0%': { boxShadow: '0 0 0 0 #ff7a1a66' },
+          '100%': { boxShadow: '0 0 0 12px #ff7a1a00' },
+        },
         lastSeconds: {
           '0%': { transform: 'scale(1.18)' },
           '100%': { transform: 'scale(1)' },
         },
       },
       animation: {
+        pulseRing: 'pulseRing 1.6s ease-out infinite',
         lastSeconds: 'lastSeconds 0.45s ease-out',
       },
     },

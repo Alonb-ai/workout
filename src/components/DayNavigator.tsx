@@ -1,6 +1,6 @@
 import { addDays, format, isAfter, parseISO } from 'date-fns';
 import { IconArrowLeft, IconArrowRight, IconCalendar } from './Icon';
-import { formatHebDate, formatHebTodayLong } from '@/utils/dates';
+import { formatHebDate } from '@/utils/dates';
 import { cn } from '@/utils/cn';
 
 /**
@@ -34,7 +34,7 @@ export function DayNavigator({
         title={isToday ? '' : 'חזור להיום'}
       >
         <span className={cn('truncate', isToday ? 'text-fg' : 'text-accent-text')}>
-          {isToday ? formatHebTodayLong(value) : formatHebDate(value)}
+          {formatHebDate(value)}
         </span>
         {!isToday && (
           <span className="chip shrink-0 border-accent/30 bg-accent-soft text-accent-text">
