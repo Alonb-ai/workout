@@ -1,11 +1,10 @@
-import { niceAxis } from '@/utils/niceAxis';
 import { canonicalMuscleName } from '@/utils/muscleName';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
-import { IconArrowLeft, IconBarbell, IconCalendar, IconChart } from '@/components/Icon';
+import { IconArrowLeft, IconBarbell, IconCalendar, IconChart, IconTrophy } from '@/components/Icon';
 import { sortSessionsDesc } from '@/utils/scoring';
 import {
   Area,
@@ -33,7 +32,7 @@ import { AiAnalysisCard } from './AiAnalysisCard';
 import { he } from 'date-fns/locale';
 
 /** Palette-matched chart chrome. Axes are hairlines, ticks are quiet. */
-const AXIS_TICK = { fontSize: 12, fill: '#6a727d' } as const;
+const AXIS_TICK = { fontSize: 10, fill: '#6a727d' } as const;
 
 interface TipEntry {
   name?: string | number;
@@ -101,6 +100,13 @@ function signed(n: number): string {
 }
 
 /** ≥80 is a strong session, ≥60 a solid one. Quiet colour, no badge. */
+function scoreTone(score: number | undefined): string {
+  if (score === undefined) return 'text-fg-dim';
+  if (score >= 80) return 'text-good';
+  if (score >= 60) return 'text-accent-text';
+  return 'text-fg';
+}
+
 /** Strength change vs each exercise's previous outing — the stable sibling of the score. */
 function SessionChange({ pct }: { pct: number }) {
   const tone = pct > 1 ? 'text-good' : pct < -1 ? 'text-bad' : 'text-fg-muted';
@@ -236,7 +242,8 @@ export function ProgressPage() {
     <div className="pt-3">
       <header className="mb-4 px-1 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold tracking-tight">התקדמות</h1>
+          <p className="eyebrow">התקדמות</p>
+          <h1 className="text-2xl font-extrabold tracking-tight">היומן שלך</h1>
         </div>
         <Link to="/progress/week" className="btn-ghost !min-h-10 !px-3 text-xs shrink-0">
           <IconCalendar size={15} /> סיכום שבועי
@@ -304,7 +311,7 @@ export function ProgressPage() {
                 <div className="flex items-baseline gap-2 mt-1">
                   <span
                     dir="ltr"
-                    className={`num-display text-xl leading-none ${
+                    className={`num-display text-4xl leading-none ${
                       periodChange === null
                         ? 'text-fg-dim'
                         : periodChange > 0
@@ -329,7 +336,13 @@ export function ProgressPage() {
             {chartData.length > 1 && (
               <div className="mt-2" style={{ width: '100%', height: 168 }}>
                 <ResponsiveContainer>
-                  <ComposedChart data={chartData} margin={{ top: 8, right: 20, left: 0, bottom: 4 }}>
+                  <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                    <defs>
+                      <linearGradient id="indexFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ff7a1a" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#ff7a1a" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
                     {/* Horizontal rules only — vertical gridlines just add noise. */}
                     <CartesianGrid vertical={false} stroke="#1e232a" />
                     <XAxis
@@ -340,7 +353,7 @@ export function ProgressPage() {
                       minTickGap={18}
                     />
                     <YAxis
-                      {...niceAxis(chartData.map((d) => d.index))}
+                      domain={['dataMin - 2', 'dataMax + 2']}
                       width={30}
                       axisLine={false}
                       tickLine={false}
@@ -353,8 +366,7 @@ export function ProgressPage() {
                       dataKey="index"
                       stroke="#ff7a1a"
                       strokeWidth={2}
-                      fill="#ff7a1a"
-                      fillOpacity={0.1}
+                      fill="url(#indexFill)"
                       dot={false}
                       activeDot={{ r: 3.5, fill: '#ff7a1a', stroke: '#06080b', strokeWidth: 2 }}
                       name="מדד (100 = תחילת התקופה)"
@@ -417,7 +429,7 @@ export function ProgressPage() {
           )}
 
           {tab === 'journal' && (
-          <Section>
+          <Section title="יומן אימונים">
             <div className="space-y-4">
               {months.map((group) => (
                 <div key={group.key}>
@@ -431,20 +443,30 @@ export function ProgressPage() {
                           to={`/progress/session/${s.id}`}
                           className="card p-2.5 flex items-center gap-3 active:scale-[0.99] transition-transform duration-150"
                         >
+                          {/* The score is the figure the row is about — recessed
+                              well, so it reads as a reading, not a button. */}
+                          <div className="field shrink-0 w-14 h-14 flex flex-col items-center justify-center gap-0.5">
+                            <span className="eyebrow leading-none">ציון</span>
+                            <span
+                              className={`num-display text-xl leading-none ${scoreTone(s.score)}`}
+                            >
+                              {s.score ?? '—'}
+                            </span>
+                          </div>
+
                           <div className="flex-1 min-w-0">
                             <div className="flex items-baseline gap-1.5">
                               <span className="num-display text-sm text-accent-text shrink-0">
                                 {s.workoutCode}
                               </span>
-                              <span className="font-semibold text-sm line-clamp-2">{s.workoutName}</span>
+                              <span className="font-semibold text-sm truncate">{s.workoutName}</span>
                             </div>
                             <p className="text-2xs text-fg-muted mt-0.5 truncate">
                               {formatHebDate(s.date)}
-                              {(s.prCount ?? 0) > 0 && ` · ${s.prCount === 1 ? 'שיא אחד' : `${s.prCount} שיאים`}`}
                             </p>
                             <p className="text-2xs text-fg-dim mt-0.5">
                               <span className="num">
-                                {(s.totalVolume ?? 0).toLocaleString('he-IL')} ק״ג נפח
+                                {(s.totalVolume ?? 0).toLocaleString('he-IL')}kg נפח
                               </span>
                               {changeBySession.has(s.id) && (
                                 <SessionChange pct={changeBySession.get(s.id)!.changePct} />
@@ -452,6 +474,11 @@ export function ProgressPage() {
                             </p>
                           </div>
 
+                          {(s.prCount ?? 0) > 0 && (
+                            <span className="chip shrink-0 border-warn/25 bg-warn/[0.07] text-warn">
+                              <IconTrophy size={11} /> {s.prCount}
+                            </span>
+                          )}
                           <IconArrowLeft size={16} className="text-fg-ghost shrink-0" />
                         </Link>
                       </li>
