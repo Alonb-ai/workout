@@ -147,14 +147,15 @@ function Onboarding() {
             <IconBarbell size={28} />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight">Iron Track</h1>
+            <p className="eyebrow">ברוכים הבאים</p>
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Iron Track</h1>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">
               יומן אימונים שגם אומר לך מה להרים היום. בוחרים תכנית מוכנה או בונים אחת, ומתחילים להתאמן.
             </p>
           </div>
           <ul className="space-y-2.5">
             <Bullet>המשקל והחזרות לכל סט מוצעים לפי האימון הקודם</Bullet>
-            <Bullet>האימונים והמדידות נשמרים במכשיר הזה, בלי חשבון</Bullet>
+            <Bullet>כל הנתונים נשמרים רק במכשיר הזה, בלי חשבון ובלי שרת</Bullet>
             <Bullet>אפשר לשנות כל דבר בתכנית גם אחר כך</Bullet>
           </ul>
         </div>
@@ -220,7 +221,6 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
       title="בחר תכנית"
       hint="תכניות מוכנות לפי מספר האימונים בשבוע. בשלב הבא אפשר להוריד, להוסיף ולשנות תרגילים."
     >
-      <p className="px-1 text-xs text-fg-muted">ימי אימון בשבוע</p>
       <div className="seg w-full justify-between" role="radiogroup" aria-label="אימונים בשבוע">
         {DAY_FILTERS.map((d) => (
           <button
@@ -235,6 +235,7 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
           </button>
         ))}
       </div>
+      <p className="px-1 text-2xs text-fg-dim">ימי אימון בשבוע</p>
 
       {shown.map((p) => (
         <button
@@ -242,10 +243,18 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
           onClick={() => onPick(p)}
           className="card block w-full p-4 text-start transition-colors active:bg-ink-800"
         >
-          <span className="block text-sm font-bold leading-snug">{p.name}</span>
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-base font-bold leading-snug">{p.name}</span>
+            <span className="chip shrink-0 border-accent/40 text-accent-text num">{p.days} ימים</span>
+          </span>
           <span className="mt-1 block text-xs leading-relaxed text-fg-muted">{p.blurb}</span>
-          <span className="mt-1 block text-2xs text-fg-dim">
-            {p.days} ימים · {p.level}
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            <span className="chip border-line text-fg-muted">{p.level}</span>
+            {p.workouts.map((wk) => (
+              <span key={wk.code} className="chip border-line text-fg-dim">
+                {wk.name.split(' · ')[0]}
+              </span>
+            ))}
           </span>
         </button>
       ))}
@@ -254,7 +263,7 @@ function ChoosePlan({ onPick }: { onPick: (preset: PlanPreset | null) => void })
         onClick={() => onPick(null)}
         className="card block w-full border-dashed p-4 text-start transition-colors active:bg-ink-800"
       >
-        <span className="flex items-center gap-2 text-sm font-bold">
+        <span className="flex items-center gap-2 text-base font-bold">
           <IconPlus size={18} /> בנייה מאפס
         </span>
         <span className="mt-1 block text-xs leading-relaxed text-fg-muted">
@@ -571,8 +580,8 @@ const TOUR: TourSlide[] = [
     title: 'מה עושים היום',
     points: [
       'האימון הבא בתור, לפי מה שלא עשית הכי הרבה זמן. לחיצה מתחילה אותו.',
-      'כמה אימונים החודש, הנפח השבוע, ותרגילים שנתקעו עם הצעה מה לשנות.',
-      'אימון שהתחלת ולא שמרת מופיע כאן, ואפשר לשמור אותו בלחיצה.',
+      'רצף אימונים, נפח שבועי, ותרגילים שנתקעו עם הצעה מה לשנות.',
+      'אימון שהתחלתם ולא שמרת מופיע כאן, ואפשר לשמור אותו בלחיצה.',
     ],
   },
   {
@@ -581,8 +590,8 @@ const TOUR: TourSlide[] = [
     title: 'רושמים סט בלחיצה אחת',
     points: [
       'בפעם הראשונה בכל תרגיל רושמים משקל וחזרות. המשקל תמיד נטו, בלי המוט.',
-      'מהפעם השנייה האפליקציה מציעה משקל וחזרות לכל סט. לחיצה על כפתור הסימון מאמצת את ההצעה.',
-      'שלוש הנקודות בכותרת התרגיל: היסטוריה, הערות, חימום, עריכת סטים, החלפה וסדר התרגילים.',
+      'מהפעם השנייה האפליקציה מציעה משקל וחזרות לכל סט. לחיצה על ✓ מאמצת את ההצעה.',
+      'הכפתור ⋯ בשורת הסט: מחשבון פלטות, RPE ומחיקה. ⋯ בכותרת התרגיל: החלפה, הזזה, סופרסט והערות.',
     ],
   },
   {
@@ -590,9 +599,9 @@ const TOUR: TourSlide[] = [
     where: 'אימון',
     title: 'מנוחה, ושמירה בסוף',
     points: [
-      'אחרי סימון סט מתחיל טיימר מנוחה, עם צפצוף והתראה כשהוא נגמר.',
+      'אחרי ✓ מתחיל טיימר מנוחה, עם צפצוף והתראה כשהוא נגמר.',
       'כל מה שמקלידים נשמר מיד, גם אם יוצאים מהאפליקציה באמצע.',
-      'בסוף לוחצים "סיים אימון" בתחתית המסך. רק אז האימון נכנס להיסטוריה.',
+      'בסוף לוחצים "סיים ושמור" בתחתית המסך. רק אז האימון נכנס להיסטוריה.',
     ],
   },
   {
@@ -634,7 +643,8 @@ export function Tour({ onDone }: { onDone: () => void | Promise<void> }) {
   return (
     <div className="flex flex-1 flex-col" aria-label="סיור באפליקציה">
       <header className="flex items-center justify-between pb-2">
-        <button className="btn-subtle ms-auto !px-2 text-xs" onClick={() => void onDone()}>
+        <p className="eyebrow">סיור קצר</p>
+        <button className="btn-subtle !px-2 text-xs" onClick={() => void onDone()}>
           דלג
         </button>
       </header>
@@ -644,7 +654,8 @@ export function Tour({ onDone }: { onDone: () => void | Promise<void> }) {
           {slide.icon}
         </div>
         <div>
-          <h2 className="text-xl font-extrabold tracking-tight">{slide.title}</h2>
+          <p className="text-xs font-semibold text-accent-text">{slide.where}</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight">{slide.title}</h2>
         </div>
         <ul className="card space-y-3 p-4">
           {slide.points.map((p) => (
@@ -702,7 +713,7 @@ function StepBody({
     <div className="flex flex-1 flex-col">
       <div className="flex-1 space-y-3">
         <div className="pb-1">
-          <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted">{hint}</p>
         </div>
         {children}
