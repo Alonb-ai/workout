@@ -6,7 +6,7 @@ export type CircumferenceKey = 'waistCm' | 'chestCm' | 'armCm' | 'thighCm' | 'hi
 export const CIRCUMFERENCES: { key: CircumferenceKey; label: string; hint: string }[] = [
   { key: 'waistCm', label: 'מותניים', hint: 'בגובה הטבור' },
   { key: 'chestCm', label: 'חזה', hint: 'בגובה הפטמות' },
-  { key: 'armCm', label: 'זרוע', hint: 'כפופה' },
+  { key: 'armCm', label: 'זרוע', hint: 'כפופה, בנקודה הרחבה' },
   { key: 'thighCm', label: 'ירך', hint: 'בנקודה הרחבה' },
   { key: 'hipsCm', label: 'אגן', hint: 'בנקודה הרחבה' },
 ];

@@ -70,28 +70,12 @@ export async function logSet(
 export const exerciseCard = (page: Page, exercise = BENCH) =>
   page.locator('.card', { has: page.getByRole('heading', { name: exercise, exact: true }) }).first();
 
-/** Pick something from an exercise's ⋯ menu. */
-export async function fromExerciseMenu(page: Page, item: string, exercise = BENCH) {
-  await exerciseCard(page, exercise).getByLabel('פעולות').click();
-  const dialog = page.getByRole('dialog');
-  await dialog
-    .getByRole('button', { name: item, exact: true })
-    .or(dialog.getByRole('link', { name: item, exact: true }))
-    .click();
-}
-
-/** Date the session, in the "החלף אימון" sheet. */
-export async function setWorkoutDate(page: Page, date: string) {
-  await page.getByRole('button', { name: 'החלף אימון' }).click();
-  await page.getByLabel('תאריך האימון').fill(date);
-  await page.getByRole('dialog').getByLabel('סגור').click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-}
-
-/** Walk Finish & Save to a committed session. */
+/** Walk Finish & Save through the incomplete-workout warning to a committed session. */
 export async function finishAndSave(page: Page) {
   await skipRpe(page);
-  await page.getByRole('button', { name: 'סיים אימון' }).click();
+  await page.getByRole('button', { name: 'סיים ושמור' }).click();
+  const saveAnyway = page.getByRole('button', { name: 'שמור בכל זאת' });
+  if (await saveAnyway.isVisible().catch(() => false)) await saveAnyway.click();
   await page.getByRole('button', { name: 'שמור אימון' }).click();
   await expect(page.getByText('האימון נשמר')).toBeVisible();
   await page.getByRole('button', { name: 'עבור להתקדמות' }).click();

@@ -32,7 +32,3 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
   stop: () => set({ endsAt: null, label: '' }),
 }));
-
-/** True while the workout dock is on screen: it shows the rest itself, so the
- *  floating bar (which still owns the sound and the wake lock) stays hidden. */
-export const useRestDocked = create<{ docked: boolean }>(() => ({ docked: false }));

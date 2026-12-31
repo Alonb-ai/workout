@@ -176,7 +176,7 @@ export function ExercisePicker({
   const refMuscles = reference ? inferMuscles(reference) : [];
 
   if (rows === null) {
-    return <div className="min-h-[60vh]" aria-busy="true" />;
+    return <p className="py-8 text-center text-sm text-fg-muted">טוען…</p>;
   }
 
   return (
@@ -263,8 +263,8 @@ function PickList({ children }: { children: React.ReactNode }) {
 
 function ExistingRow({ row, onPick }: { row: PickRow; onPick: () => void }) {
   const where = row.archived
-    ? 'בספרייה'
-    : `${row.group?.name ?? ''}${!row.isInCurrentWorkout && row.workoutName ? ` · ${shortWorkout(row.workoutName)}` : ''}`;
+    ? `ספרייה${row.workoutName ? ` · היה ב${shortWorkout(row.workoutName)}` : ''}`
+    : `${row.group?.name ?? ''}${!row.isInCurrentWorkout && row.workoutName ? ` · מאימון: ${shortWorkout(row.workoutName)}` : ''}`;
   return (
     <li>
       <button
@@ -284,7 +284,7 @@ function ExistingRow({ row, onPick }: { row: PickRow; onPick: () => void }) {
           <p className="text-2xs text-fg-dim truncate">
             {where}
             {row.sessions > 0 && row.lastDate
-              ? ` · ${row.sessions === 1 ? 'אימון אחד' : `${row.sessions} אימונים`}, אחרון ${formatHebDateShort(row.lastDate)}`
+              ? ` · ${row.sessions} אימונים, אחרון ${formatHebDateShort(row.lastDate)}`
               : ''}
           </p>
         </div>

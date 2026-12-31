@@ -90,6 +90,7 @@ export function App() {
     return (
       <div className="min-h-full flex items-center justify-center">
         <div className="flex items-center gap-3 text-fg-muted">
+          <div className="w-3 h-3 rounded-full bg-accent animate-pulseRing" />
           <span>טוען…</span>
         </div>
       </div>

@@ -4,12 +4,7 @@ import {
   openWorkout,
   logSet,
   finishAndSave,
-  failOnConsoleErrors,
-  progressTab,
-  setWorkoutDate,
-  fromExerciseMenu,
-  weightBox,
-} from './helpers';
+  failOnConsoleErrors, progressTab } from './helpers';
 
 /**
  * Everything that reads history back: the per-exercise history page, the
@@ -20,6 +15,13 @@ import {
 
 const INCLINE = 'Incline DB Press';
 
+/** Index of each UA card's chart icon, in on-screen order. */
+const HISTORY_ICON: Record<string, number> = {
+  [BENCH]: 0,
+  [INCLINE]: 1,
+  'Overhead Press': 2,
+  'Lateral Raise': 3,
+};
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** yyyy-MM-dd, N days before today, in local time (never UTC — that shifts a day). */
@@ -29,10 +31,10 @@ function daysAgo(n: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Open the per-exercise history page from the exercise's ⋯ menu. */
+/** Open the per-exercise history page via the chart icon in the card header. */
 async function openExerciseHistory(page: Page, exercise: string) {
   await openWorkout(page);
-  await fromExerciseMenu(page, 'היסטוריה', exercise);
+  await page.getByLabel('היסטוריה').nth(HISTORY_ICON[exercise]!).click();
   await expect(page.getByRole('heading', { name: exercise })).toBeVisible();
 }
 
@@ -51,7 +53,7 @@ const stat = (page: Page, label: string) =>
 /** Log one full 5×5 bench session on a given date. */
 async function benchSession(page: Page, date: string, weight: string, reps = '5') {
   await openWorkout(page);
-  await setWorkoutDate(page, date);
+  await page.getByLabel('תאריך האימון').fill(date);
   for (let i = 1; i <= 5; i++) await logSet(page, i, weight, reps);
   await finishAndSave(page);
 }
@@ -74,11 +76,12 @@ test('one session of history renders the right numbers and no crash', async ({ p
   await benchSession(page, daysAgo(0), '60');
 
   await openExerciseHistory(page, BENCH);
-  await expect(page.getByText('60×5, 5, 5, 5, 5').first()).toBeVisible();
-  await expect(page.getByText('1,500 ק״ג').first()).toBeVisible();
+  await expect(page.getByText('תרגיל חדש')).toBeVisible();
+  await expect(page.getByText('60kg × 5').first()).toBeVisible();
+  await expect(page.getByText('1,500kg').first()).toBeVisible();
   // Epley: 60 × (1 + 5/30) = 70.0
-  await expect(page.getByText(/1RM 70\.0 ק״ג/)).toBeVisible();
-  await expect(page.locator('li', { hasText: '1RM' })).toHaveCount(1);
+  await expect(page.getByText('70.0', { exact: true })).toBeVisible();
+  await expect(page.locator('li.card')).toHaveCount(1);
   // One data point is not a trend and not a stall.
   await expect(page.getByText('קצב התקדמות')).toBeHidden();
   await expect(page.getByText('סטטוס: תקוע')).toBeHidden();
@@ -92,29 +95,29 @@ test('editing a set rewrites the session volume, score and PR count — and it s
   await benchSession(page, daysAgo(0), '60');
 
   await openNewestSession(page);
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('1,500');
+  await expect(stat(page, 'נפח')).toHaveText('1,500kg');
   await expect(stat(page, 'ציון')).toHaveText('41');
   await expect(page.getByText('שיאים')).toBeHidden();
 
   // Set 1 was really a 100 kg top set — a PR on weight, on 1RM and on volume.
   await page.getByLabel('ערוך סט').first().click();
   await page.getByLabel('משקל (kg נטו)').fill('100');
-  await page.getByRole('button', { name: 'שמור סט' }).click();
+  await page.getByRole('button', { name: 'שמור' }).click();
   await expect(page.getByText('עודכן')).toBeVisible();
 
   // volume 1700 → ratio 1.133 vs the 1500 baseline, and 1 PR now counts.
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('1,700');
+  await expect(stat(page, 'נפח')).toHaveText('1,700kg');
   await expect(stat(page, 'שיאים')).toHaveText('1');
   await expect(stat(page, 'ציון')).toHaveText('60');
 
   await page.reload();
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('1,700');
+  await expect(stat(page, 'נפח')).toHaveText('1,700kg');
   await expect(stat(page, 'שיאים')).toHaveText('1');
   await expect(stat(page, 'ציון')).toHaveText('60');
   // …and the journal agrees with the detail page.
   await page.goto('/#/progress');
   await progressTab(page, 'יומן');
-  await expect(page.getByText('1,700 ק״ג נפח')).toBeVisible();
+  await expect(page.getByText('1,700kg נפח')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -127,24 +130,22 @@ test('deleting a set rescores the session, and deleting an exercise last set dro
   await finishAndSave(page);
 
   await openNewestSession(page);
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('810'); // 600 + 210
+  await expect(stat(page, 'נפח')).toHaveText('810kg'); // 600 + 210
   await expect(stat(page, 'ציון')).toHaveText('39');
 
   // Drop bench set 2.
-  await page.getByLabel(/^ערוך סט/).nth(1).click();
-  await page.getByRole('button', { name: 'מחק סט' }).click();
+  await page.getByLabel('מחק סט').nth(1).click();
   await page.getByRole('button', { name: 'מחק' }).last().click();
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('510');
+  await expect(stat(page, 'נפח')).toHaveText('510kg');
 
   // Drop the incline set — its last one, so the whole exercise leaves the session.
-  await page.getByLabel(/^ערוך סט/).last().click();
-  await page.getByRole('button', { name: 'מחק סט' }).click();
+  await page.getByLabel('מחק סט').last().click();
   await page.getByRole('button', { name: 'מחק' }).last().click();
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('300');
+  await expect(stat(page, 'נפח')).toHaveText('300kg');
   await expect(page.getByText(INCLINE)).toBeHidden();
 
   await page.reload();
-  await expect(stat(page, 'נפח (ק״ג)')).toHaveText('300');
+  await expect(stat(page, 'נפח')).toHaveText('300kg');
   await expect(page.getByText(INCLINE)).toBeHidden();
   // Gone from the exercise's own history too, not just from this screen.
   await openExerciseHistory(page, INCLINE);
@@ -160,7 +161,7 @@ test('a better session is reported as a שיא and a worse one is not', async ({
   await openNewestSession(page);
   await expect(stat(page, 'שיאים')).toHaveText('1');
   await openExerciseHistory(page, BENCH);
-  await expect(page.locator('li', { hasText: '1RM' }).first().getByText('שיא חדש')).toBeVisible();
+  await expect(page.locator('li.card').first().getByText('שיא חדש')).toBeVisible();
 
   // Clearly worse: a light day is not a record.
   await benchSession(page, daysAgo(0), '50', '3');
@@ -168,8 +169,8 @@ test('a better session is reported as a שיא and a worse one is not', async ({
   await openNewestSession(page);
   await expect(page.getByText('שיאים')).toBeHidden();
   await openExerciseHistory(page, BENCH);
-  await expect(page.locator('li', { hasText: '1RM' })).toHaveCount(3);
-  await expect(page.locator('li', { hasText: '1RM' }).first().getByText('שיא חדש')).toBeHidden();
+  await expect(page.locator('li.card').first().getByText('ירידה')).toBeVisible();
+  await expect(page.locator('li.card').first().getByText('שיא חדש')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -185,10 +186,11 @@ test('three identical sessions flag a stall and suggest a concrete deload', asyn
   await expect(page.getByText('סטטוס: תקוע')).toBeVisible();
   // One plate-pair step back — the old flat 10% was "excessive" for a lift
   // that is still inside its rep range.
-  await expect(page.getByText('מ-60.0 ל-57.5 ק״ג')).toBeVisible();
+  await expect(page.getByText('60.0 → 57.5 kg')).toBeVisible();
+  await expect(page.getByText('(–4%)')).toBeVisible();
   await expect(page.getByText('או החלף ל:')).toBeVisible();
   // 14 days with no change in top weight → a flat rate, not a divide-by-zero.
-  await expect(page.getByText('ללא שינוי במשקל')).toBeVisible();
+  await expect(page.getByText('+0 kg / חודש')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -201,12 +203,12 @@ test('a "stalled" lift sitting at the top of its range is not told to deload', a
   await openExerciseHistory(page, BENCH);
   await expect(page.getByText('סטטוס: תקוע')).toBeVisible();
   // Every set hit 5 of 5: the coach raises the weight, so no deload figure.
-  await expect(page.getByText(/מ-.* ל-.* ק״ג/)).toBeHidden();
+  await expect(page.getByText(/→ .* kg/)).toBeHidden();
 
   await openWorkout(page);
   const strip = page.locator('.card', { hasText: BENCH }).first();
   await expect(strip.getByText('העלאת משקל')).toBeVisible();
-  await expect(weightBox(page, 1)).toHaveAttribute('placeholder', '62.5');
+  await expect(strip.getByText('62.5', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -220,11 +222,10 @@ test('two sessions of the same workout on one day are both kept and scored again
   const cards = page.locator('a[href*="/progress/session/"]');
   await expect(cards).toHaveCount(2);
   // Newest first, and the second one is scored against the first (ratio 1.167).
-  await expect(cards.first()).toContainText('1,750 ק״ג נפח');
-  await expect(cards.last()).toContainText('1,500 ק״ג נפח');
-  // The score itself is on the session's own page.
-  await cards.first().click();
-  await expect(stat(page, 'ציון')).toHaveText('61');
+  await expect(cards.first()).toContainText('1,750kg נפח');
+  await expect(cards.first()).toContainText('61');
+  await expect(cards.last()).toContainText('1,500kg נפח');
+  await expect(cards.last()).toContainText('41');
   expect(errors).toEqual([]);
 });
 
@@ -240,13 +241,13 @@ test('the strength standard shows up once sex and bodyweight are on file', async
   await page.getByRole('button', { name: 'הוסף מדידה ראשונה' }).click();
   await page.getByLabel('משקל גוף (kg)').fill('80');
   await page.getByLabel('אחוז שומן').fill('20');
-  await page.getByRole('button', { name: 'שמור מדידה' }).click();
+  await page.getByRole('button', { name: 'שמור' }).click();
   await expect(page.getByText('מדידה נשמרה')).toBeVisible();
 
   await page.getByRole('button', { name: 'הגדר פרופיל' }).click();
   await page.getByRole('button', { name: 'זכר' }).click();
-  await page.getByLabel('גובה (ס״מ)').fill('180');
-  await page.getByRole('button', { name: 'שמור פרופיל' }).click();
+  await page.getByLabel('גובה (cm)').fill('180');
+  await page.getByRole('button', { name: 'שמור' }).click();
   await expect(page.getByText('הפרופיל נשמר')).toBeVisible();
 
   // FFMI on the body page: lean 64 kg / 1.8 m² → 19.8, height-normalised.
@@ -259,7 +260,7 @@ test('the strength standard shows up once sex and bodyweight are on file', async
   await expect(page.getByText('סטנדרט כוח · מתחיל')).toBeVisible();
   await expect(page.getByText('×0.88')).toBeVisible(); // 70 kg 1RM / 80 kg BW
   await expect(page.getByText('מתחיל-בינוני')).toBeVisible();
-  await expect(page.getByText('80 ק״ג', { exact: true })).toBeVisible(); // novice bar at this BW
+  await expect(page.getByText('80kg', { exact: true })).toBeVisible(); // novice bar at this BW
   expect(errors).toEqual([]);
 });
 

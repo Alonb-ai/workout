@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { niceAxis } from '@/utils/niceAxis';
 import { formatHebDate } from '@/utils/dates';
 import type { BodyMeasurement } from '@/types';
 import { CIRCUMFERENCES, circumferenceChange, type CircumferenceKey } from './bodyMetrics';
@@ -68,7 +67,13 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
       {data.length >= 2 ? (
         <div className="h-40 mt-3">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 4, right: 16, left: -10, bottom: 0 }}>
+            <AreaChart data={data} margin={{ top: 4, right: 0, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="circFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={COLOR} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={COLOR} stopOpacity={0} />
+                </linearGradient>
+              </defs>
               <CartesianGrid strokeDasharray="2 4" vertical={false} />
               <XAxis
                 dataKey="date"
@@ -78,7 +83,7 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
                 tickMargin={8}
                 minTickGap={24}
               />
-              <YAxis axisLine={false} tickLine={false} width={40} {...niceAxis(data.map((d) => d.value))} />
+              <YAxis axisLine={false} tickLine={false} width={40} domain={['dataMin - 1', 'dataMax + 1']} />
               <Tooltip
                 cursor={{ stroke: '#2c323a', strokeWidth: 1 }}
                 contentStyle={{
@@ -87,7 +92,7 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
                   borderRadius: 12,
                   fontSize: 12,
                 }}
-                labelStyle={{ color: '#6a727d', fontSize: 12, marginBottom: 2 }}
+                labelStyle={{ color: '#6a727d', fontSize: 11, marginBottom: 2 }}
                 labelFormatter={(d: string) => formatHebDate(d)}
                 formatter={(value: number) => [`${value} ס״מ`, active.label]}
               />
@@ -96,8 +101,7 @@ export function BodyCircumferences({ list }: { list: BodyMeasurement[] }) {
                 dataKey="value"
                 stroke={COLOR}
                 strokeWidth={2}
-                fill={COLOR}
-                      fillOpacity={0.1}
+                fill="url(#circFill)"
                 dot={{ r: 2.5, fill: COLOR, strokeWidth: 0 }}
                 activeDot={{ r: 4 }}
                 isAnimationActive={false}

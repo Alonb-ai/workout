@@ -29,7 +29,7 @@ async function openLibrary(page: Page) {
 }
 
 const libraryRow = (page: Page, name: string) =>
-  page.getByRole('listitem').filter({ has: page.getByRole('button', { name: new RegExp(`${name}.*(אימון|היסטוריה)`) }) });
+  page.getByRole('listitem').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'החזר לתכנית' }) });
 
 test('a session-only swap survives a reload and leaves the plan alone', async ({ page }) => {
   const errors = failOnConsoleErrors(page);
@@ -62,7 +62,7 @@ test('a session-only swap survives a reload and leaves the plan alone', async ({
   // …but it lives in the library with its history.
   await openPlan(page);
   await openLibrary(page);
-  await expect(libraryRow(page, NEW)).toContainText('אימון אחד');
+  await expect(libraryRow(page, NEW)).toContainText('1 אימונים');
   expect(errors).toEqual([]);
 });
 
@@ -75,13 +75,12 @@ test('removing an exercise from the plan keeps its history, and restoring it res
   await openPlan(page);
   await page.getByRole('button', { name: /^UAUpper A/ }).click();
   const row = workoutCard(page, '^UAUpper A').getByRole('listitem').filter({ hasText: BENCH });
-  await row.getByRole('button', { name: /מנוחה/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'הסר תרגיל' }).click();
+  await row.getByLabel('הסר תרגיל').click();
   await page.getByRole('dialog').getByRole('button', { name: 'הוצא', exact: true }).click();
   await expect(page.getByText('הועבר לספריית התרגילים')).toBeVisible();
 
   await openLibrary(page);
-  await expect(libraryRow(page, BENCH)).toContainText('אימון אחד');
+  await expect(libraryRow(page, BENCH)).toContainText('1 אימונים');
 
   // Gone from the next session…
   await page.goto('/#/workout');
@@ -92,7 +91,6 @@ test('removing an exercise from the plan keeps its history, and restoring it res
   // …and back, with its last session intact.
   await openPlan(page);
   await openLibrary(page);
-  await libraryRow(page, BENCH).getByRole('button', { name: BENCH }).click();
   await libraryRow(page, BENCH).getByRole('button', { name: 'החזר לתכנית' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'חזה', exact: true }).click();
   await expect(page.getByText(/הוחזר ל/)).toBeVisible();
@@ -115,7 +113,7 @@ test('a permanent swap puts the new exercise in the plan and archives the old on
   await expect(page.getByRole('heading', { name: NEW })).toBeVisible();
 
   // Start over: a fresh session is built from the plan, which now has it.
-  await page.getByRole('button', { name: 'התחל מחדש' }).click();
+  await page.getByLabel('התחל מחדש').click();
   await page.getByRole('dialog').getByRole('button', { name: 'התחל מחדש' }).click();
   await expect(page.getByRole('heading', { name: NEW })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Incline DB Press' })).toHaveCount(0);
@@ -135,8 +133,7 @@ test('an exercise can be moved to another workout, history and all', async ({ pa
   await openPlan(page);
   await page.getByRole('button', { name: /^UAUpper A/ }).click();
   const row = workoutCard(page, '^UAUpper A').getByRole('listitem').filter({ hasText: 'Lateral Raise' });
-  await row.getByRole('button', { name: /מנוחה/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'העבר תרגיל' }).click();
+  await row.getByLabel('העבר תרגיל').click();
   await page.getByRole('dialog').getByRole('button', { name: 'גב-רוחב', exact: true }).click();
   await expect(page.getByText(/הועבר ל/)).toBeVisible();
 

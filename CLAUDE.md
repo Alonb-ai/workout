@@ -199,9 +199,8 @@ difference between a logbook and a coach, so treat it as load-bearing.
 - **A first-ever session with no `seedWeight` has no prescription at all** — no ghost
   reps, and the ✓ button stays disabled, so one tap can't log a 0 kg set.
 
-The prescription reaches the UI as `DraftExercise.prescription` and is written into every set
-row as ghost text. The strip on the `ExerciseCard` shows last time's sets, and a coloured
-word only when today differs from the usual one more rep (increase, hold, deload).
+The prescription reaches the UI as `DraftExercise.prescription`, is shown as the coloured
+strip at the top of each `ExerciseCard`, and is written into every set row as ghost text.
 **Tapping ✓ on an untouched row adopts the ghost values as real numbers** — that one-tap
 path is the primary way sets get logged, so don't break it. Anything typed always wins.
 
@@ -217,9 +216,7 @@ Covered by `src/utils/progression.test.ts` and the E2E specs; run both after tou
   are archived, empty ones deleted. Archived rows still carry their old `muscleGroupId`;
   code must tolerate that group being gone. **Every query that builds a lineup filters
   `isLive`** (`buildDraftFromWorkout`, `reconcileDraftWithPlan`, plan editor, stall flags).
-- **Plan rows are buttons** (2026-12-27): tapping an exercise opens its edit sheet, and move /
-  remove / delete / duplicate live at the bottom of the edit sheets, not as icons on rows.
-- The plan screen's **"ספריית תרגילים"** lists archived rows (tap a row for its actions): put back into a group
+- The plan screen's **"ספריית תרגילים"** lists archived rows: put back into a group
   (`placeExercise`), link history into another exercise, or delete (only with no history).
 - **Linked history** (`historyIds`): an exercise reads other rows' logs as its own.
   `getExerciseHistory` and progression use `historyIdsOf(ex)`. Linking is non-destructive
@@ -229,7 +226,7 @@ Covered by `src/utils/progression.test.ts` and the E2E specs; run both after tou
   old id in `WorkoutDraft.removedExerciseIds` (so restore doesn't re-append it); "גם בתכנית"
   is `swapInPlan` — new exercise takes the old one's group + order, old one is archived.
   A swapped-away card that already holds completed sets is kept, never replaced.
-- **Reorder** (logger ⋯ → "סדר תרגילים") is session-only:
+- **Reorder** (logger "סדר תרגילים" list, or ⋯ → הזז למעלה/למטה) is session-only:
   `moveDraft` in `features/workout/reorder.ts` renumbers `order`; `WorkoutDraft.reordered`
   keeps a reorder-only draft alive across reload. Reconcile inserts plan exercises added
   mid-session after their plan predecessor, never re-sorting the user's order.
@@ -354,8 +351,8 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 - **Split sets (one arm / one leg)** are `sides: {right, left}` on `DraftSet` / `SetLog`
   (`utils/sides.ts`): one row, one weight, two rep boxes, still ONE set. `reps` is always
   the weaker side, so volume, 1RM, progression and the watch keep reading a single number;
-  write `sides` only through `withSides` / `withReps`. ⋯ → "ימין ושמאל" splits
-  every open set, "צדדים" in "עריכת סטים" just that one. The next session opens split because
+  write `sides` only through `withSides` / `withReps`. "צדדים" in the card footer splits
+  every open set, ⋯ on a row splits just that one. The next session opens split because
   `buildDraftForExercise` looks at last time's sets; nothing is stored on the exercise.
 - **Supersets**: neighbouring exercises sharing `Exercise.supersetGroup` (non-indexed,
   persisted when linked from the logger ⋯ menu). Membership is by adjacency
@@ -370,13 +367,14 @@ whenever `settings.spotifyAuth` exists. Connecting is iOS-app only (`native/spot
 
 ## Design system
 
-**Every UI change goes through the `clean-ui` skill** (`.claude/skills/clean-ui`, Alon's 20
-rules, 2026-12-27): read it before touching a screen or its text, and measure before and
-after with its `measure.cjs`. The style sweep removed the old side rules, glow, accent
-shadows, chart gradients and labels above headings; don't bring them back.
+**The owner prefers this look** (2026-12-31): PR #37 stripped it (stripes, glow, large
+figures, buttons moved into menus) and they found the app less good; "crowded" had been said
+about the Dynamic Island only. Don't simplify existing screens on your own initiative.
+New or changed screens still follow the project's UI rules (`.claude/skills/clean-ui`);
+where the existing look breaks a rule, tell the owner instead of cleaning it up.
 
 Tokens live in `tailwind.config.js`, primitives in `src/index.css` under `@layer
-components`. Reference implementations: the `SetRow` layout in
+components`. Reference implementations: the `PrescriptionStrip` in
 `features/workout/ExerciseCard.tsx` and the hero card + `Stat` tile in
 `features/dashboard/DashboardPage.tsx`. Match those rather than inventing a
 second language.
@@ -392,26 +390,21 @@ second language.
 An input that is *lighter* than its container reads as a button. That inversion
 is most of what makes the app feel finished.
 
-**Type.** Three sizes per screen: 12 (`text-xs`/`2xs`), 14 (`text-sm`, the body default) and
-20 px (`text-xl`). Text inputs are 16 px or more, or iOS zooms on focus. `.eyebrow` names a value
-("נפח" by 4,200), never a heading. `.num-display`
+**Type.** `.eyebrow` for the small label above a value or section. `.num-display`
 for a number that IS the message (a prescribed weight, a score, a count) — mono,
 tabular, tight. `.num` for numbers inside running text. Never render a raw ISO
 date as a value; use the `formatHebDate*` helpers.
 
 **Colour.** Orange *text* on dark uses `text-accent-text` (#ffa257) — the pure
 accent vibrates at small sizes. Status colours go on as a very low-alpha tint
-(`bg-good/[0.06]`) with the icon or word in full colour, and no side rule; never fill
+(`bg-good/[0.06]`) plus a 3px full-strength rule on the leading edge; never fill
 a block with a status colour, it out-shouts the content it belongs to.
 Destructive controls are `text-fg-ghost hover:text-bad` — red when you reach for
 it, not while you read.
 
-**Wording.** Texts address the user in the singular (בחר, הוסף, שלך), never the plural, and a
-save button says what it saves ("שמור מדידה").
-
-**Questions inside a sheet** use `InlineConfirm` in place; `confirmDialog` is for screens, or after
-closing the sheet. Every on/off is `ToggleRow`. Loading shows an empty space, not "טוען…".
-Chart axes use `niceAxis`; muscle names in charts go through `canonicalMuscleName`.
+**Wording.** Texts address the user in the singular (בחר, הוסף, שלך), never the plural.
+Muscle names in charts and summaries go through `canonicalMuscleName`; ranges and rep lists
+(`3×8-10`, `10, 10, 9`) sit in `<bdi dir="ltr">` or RTL reorders them.
 
 **Fonts are bundled** (`@fontsource-variable/*`, imported in `main.tsx`), not
 fetched from a CDN. An offline-first PWA that loses its typography the moment
@@ -423,26 +416,20 @@ fonts.googleapis.com.
 framer measure and tween all six exercise cards on every keystroke.
 
 **Gym-first layout (2026-11-23 redesign).** Whatever is touched every set sits in
-the thumb zone. `WorkoutDock` pins progress + "סיים אימון" above the tab bar and
+the thumb zone. `WorkoutDock` pins progress + "סיים ושמור" above the tab bar and
 publishes `--dock-h`, which `.pb-tabbar*` and the rest timer bar add to their
-offsets. A set row is #, weight, reps and a 48px ✓, nothing else. The exercise's only
-button is ⋯: history, notes, warm-up, drop set, right/left split, order, swap, and
-"עריכת סטים", which opens split / plate calc / RPE / delete on every row until "סיום
-עריכה" (2026-12-27, 98 → 54 controls). "פלטות" stays on the card for barbell lifts. An RPE
-shows as text under its set. A card whose every set
+offsets. A set row is #, weight, reps, a 48px ✓ and a ⋯ that opens plate calc /
+RPE / delete (an RPE already set keeps that strip open). A card whose every set
 is ticked folds to a summary line and scrolls the next card up, and is still folded
 when the logger is reopened; tapping a finished exercise's name toggles it, and
 unticking or tapping the line opens it. ✓ fires `hapticTap` (`native/haptics.ts`,
 @capacitor/haptics in the app, `navigator.vibrate` on the web). Sheets (`Modal`)
 spring in and dismiss by dragging the header down. The logger header is one row
-(name and "החלף אימון" → a sheet with the date and workout buttons named by code; E2E
-uses `pickWorkout`, `setWorkoutDate`, `fromExerciseMenu`). A date other than today shows
-under the name. Finishing is one sheet that lists only the exercises with missing sets. Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
+(name, date, "החלף אימון" → a sheet of workout buttons named by code; E2E uses
+`pickWorkout`). Progress has three tabs kept in `?tab=` (סקירה / תרגילים / יומן;
 saving a workout and "חזרה ליומן" open `?tab=journal`; E2E uses `progressTab`),
-and the journal pages 12 at a time (no score there, only "כוח ±x%"; the score is on the session page).
-While resting, the dock itself is the timer (`RestRow`, shared with the floating bar; `useRestDocked`
-hides that bar but it still owns the sound and wake lock). UI/UX skills for this work
-live in `.claude/skills` (clean-ui first; web-design-guidelines, apple-design, ui-ux-pro-max, hig-* for depth).
+and the journal pages 12 at a time. UI/UX skills for this work
+live in `.claude/skills` (web-design-guidelines, apple-design, ui-ux-pro-max, hig-*).
 
 **Accessible names are an API.** 51 Playwright tests find controls by their
 Hebrew `aria-label` and visible button text. Restyling is free; renaming a

@@ -158,7 +158,7 @@ export function NumberInput({
             // gets a dimmed accent instead of placeholder grey — the same colour
             // family as the prescription strip it came from. A real placeholder
             // ("—") stays grey.
-            ghost !== undefined && text === '' && 'placeholder:text-accent-text/70',
+            ghost !== undefined && text === '' && 'placeholder:text-accent-text/50',
             clamped && 'ring-2 ring-warn/70',
             inputClassName,
           )}

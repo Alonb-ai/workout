@@ -139,7 +139,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
             ביטול
           </button>
           <button className="btn-primary" onClick={save}>
-            שמור מדידה
+            שמור
           </button>
         </>
       }
@@ -160,7 +160,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
             />
           </div>
           <div>
-            <label className="label">משקל גוף (ק״ג) *</label>
+            <label className="label">משקל גוף (kg) *</label>
             <NumberInput
               ariaLabel="משקל גוף (kg)"
               value={bodyWeight}
@@ -169,8 +169,8 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
               step={0.1}
               withSteppers
               placeholder="—"
-              suffix="ק״ג"
-              inputClassName="!text-xl font-semibold tracking-tight !py-3"
+              suffix="kg"
+              inputClassName="!text-2xl font-semibold tracking-tight !py-3"
             />
           </div>
         </div>
@@ -191,7 +191,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
               />
             </div>
             <div>
-              <label className="label">מסת שריר (ק״ג)</label>
+              <label className="label">מסת שריר (kg)</label>
               <NumberInput
                 ariaLabel="מסת שריר (kg)"
                 value={muscleMass}
@@ -199,10 +199,13 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
                 decimals={1}
                 step={0.1}
                 placeholder="—"
-                suffix="ק״ג"
+                suffix="kg"
               />
             </div>
           </div>
+          <p className="text-2xs text-fg-dim mt-2">
+            ימים שאין לך את אלה — רק משקל מספיק.
+          </p>
         </div>
 
         <div>
@@ -218,7 +221,7 @@ export function MeasurementModal({ open, onClose, editing }: Props) {
                   decimals={1}
                   step={0.5}
                   placeholder={c.hint}
-                  suffix="ס״מ"
+                  suffix="cm"
                 />
               </div>
             ))}

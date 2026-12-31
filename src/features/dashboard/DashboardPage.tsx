@@ -6,7 +6,6 @@ import { db } from '@/db/db';
 import { Section } from '@/components/Section';
 import { EmptyState } from '@/components/EmptyState';
 import {
-  IconArrowLeft,
   IconBarbell,
   IconCalendar,
   IconChart,
@@ -18,11 +17,11 @@ import {
   IconTrophy,
   IconWarn,
 } from '@/components/Icon';
-import { formatHebDate, formatHebDateShort, formatHebDayMonth, todayISO } from '@/utils/dates';
+import { formatHebDate, formatHebDateFull, todayISO } from '@/utils/dates';
 import { daysSinceLastWorkout } from '@/utils/dates';
 import { commitDraft } from '../workout/buildSession';
 import { isDraftStale } from '../workout/unsavedWorkoutPlan';
-import { draftHasWork, getLatestBodyMeasurement } from '@/db/queries';
+import { getLatestBodyMeasurement } from '@/db/queries';
 import { toast } from '@/store/toast';
 import { useStallFlags } from './useStallFlags';
 import { useTodaySupplements } from '../supplements/useTodaySupplements';
@@ -84,7 +83,7 @@ export function DashboardPage() {
   // Conflating them replaced the whole dashboard with "אין תכנית פעילה" for a
   // frame on every single visit.
   if (activePlan === undefined) {
-    return <div className="min-h-[60vh]" aria-busy="true" />;
+    return <div className="card p-6 text-center text-fg-muted mt-6">טוען…</div>;
   }
 
   if (!activePlan) {
@@ -117,9 +116,9 @@ export function DashboardPage() {
       return a.lastDate < b.lastDate ? -1 : 1;
     })[0]?.w;
 
-  const hasOpenWorkout = (drafts ?? []).some(
-    (d) => d.sessionDate >= today && !isDraftStale(d, Date.now()) && draftHasWork(d),
-  );
+  // Same rule as the supplements screen: every dose whose time has passed.
+  const nowHM = format(new Date(), 'HH:mm');
+  const isLate = (row: (typeof supplements)[number]) => !row.log && row.scheduledTime < nowHM;
 
   const daysSince = daysSinceLastWorkout((completedSessions ?? []).map((s) => s.date));
 
@@ -136,7 +135,8 @@ export function DashboardPage() {
     <div className="pt-3">
       <header className="flex items-center justify-between mb-4 px-1">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight">{formatHebDayMonth(today)}</h1>
+          <p className="text-xs text-fg-muted">{formatHebDateFull(today)}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight">היי, מוכן לאימון?</h1>
         </div>
         <button
           onClick={() => navigate('/settings')}
@@ -153,11 +153,12 @@ export function DashboardPage() {
       {isNativeApp() && !settings.onboarded && completedSessions && completedSessions.length === 0 && (
         <Link
           to="/settings"
-          className="card relative mb-5 block overflow-hidden p-3 bg-accent/[0.06]"
+          className="card relative mb-5 block overflow-hidden p-3 ps-4 bg-accent/[0.06]"
         >
+          <span className="absolute inset-y-0 start-0 w-[3px] bg-accent" aria-hidden />
           <p className="text-sm font-semibold">יש לך היסטוריה באפליקציה הישנה?</p>
           <p className="text-2xs text-fg-muted mt-1 leading-relaxed">
-            ייצא גיבוי מהאפליקציה שבמסך הבית וייבא אותו כאן בהגדרות, תחת גיבוי ונתונים.
+            ייצא גיבוי מהאפליקציה שבמסך הבית וייבא אותו כאן בהגדרות ← גיבוי ונתונים.
           </p>
         </Link>
       )}
@@ -195,7 +196,7 @@ export function DashboardPage() {
                       <IconWarn size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-2xs text-warn">
+                      <p className="text-2xs uppercase tracking-wider text-warn">
                         אימון שלא נשמר
                       </p>
                       <p className="font-bold truncate text-sm">{d.workoutName}</p>
@@ -250,22 +251,21 @@ export function DashboardPage() {
                   <IconEdit size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-2xs text-accent-text">המשך טיוטה</p>
+                  <p className="text-2xs uppercase tracking-wider text-accent">המשך טיוטה</p>
                   <p className="font-bold truncate text-sm">{d.workoutName}</p>
                   <p className="text-2xs text-fg-muted num">
                     {doneSets}/{totalSets} סטים · נשמרה {format(new Date(d.updatedAt), 'HH:mm')}
                   </p>
                 </div>
-                <IconArrowLeft size={16} className="shrink-0 text-accent-text" />
+                <span className="text-accent text-xs font-semibold">המשך ←</span>
               </Link>
             );
           })}
         </motion.div>
       )}
 
-      {/* Next workout card. Not while a workout is open: one thing to continue
-          beats two orange cards pulling at different workouts. */}
-      {nextWorkout && !hasOpenWorkout && (
+      {/* Next workout card */}
+      {nextWorkout && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -281,11 +281,12 @@ export function DashboardPage() {
           >
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="num-display text-xl leading-none text-accent-text">
+                <p className="eyebrow">האימון הבא</p>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="num-display text-3xl leading-none text-accent-text">
                     {nextWorkout.code}
                   </span>
-                  <h2 className="text-xl font-bold truncate">
+                  <h2 className="text-base font-bold truncate">
                     {nextWorkout.name.split('—')[0]?.trim()}
                   </h2>
                 </div>
@@ -298,7 +299,7 @@ export function DashboardPage() {
                     : 'עוד לא ביצעת אותו'}
                 </p>
               </div>
-              <span className="shrink-0 w-12 h-12 rounded-2xl bg-accent text-ink-950 flex items-center justify-center">
+              <span className="shrink-0 w-12 h-12 rounded-2xl bg-accent text-ink-950 flex items-center justify-center shadow-accent-lift">
                 <IconBarbell size={24} />
               </span>
             </div>
@@ -313,8 +314,8 @@ export function DashboardPage() {
       <Section
         title="תוספים להיום"
         action={
-          <Link to="/supplements" className="text-xs text-accent-text font-semibold">
-            הכל
+          <Link to="/supplements" className="text-xs text-accent font-semibold">
+            הכל ←
           </Link>
         }
       >
@@ -339,14 +340,25 @@ export function DashboardPage() {
                     {row.supplement.withFood ? ' · עם אוכל' : ''}
                   </p>
                 </div>
-                {/* A dose that simply isn't due yet needs no word. */}
-                {row.log?.status === 'taken' ? (
-                  <span className="text-xs text-good">נלקח</span>
-                ) : row.log?.status === 'skipped' ? (
-                  <span className="text-xs text-fg-dim">דולג</span>
-                ) : row.scheduledTime < format(new Date(), 'HH:mm') ? (
-                  <span className="text-xs text-warn">באיחור</span>
-                ) : null}
+                <span
+                  className={`chip ${
+                    row.log?.status === 'taken'
+                      ? 'border-good/40 text-good bg-good-soft'
+                      : row.log?.status === 'skipped'
+                        ? 'border-bad/40 text-bad bg-bad-soft'
+                        : isLate(row)
+                          ? 'border-warn/30 text-warn bg-warn/[0.07]'
+                          : 'border-line text-fg-muted'
+                  }`}
+                >
+                  {row.log?.status === 'taken'
+                    ? '✓ נלקח'
+                    : row.log?.status === 'skipped'
+                      ? 'דולג'
+                      : isLate(row)
+                        ? 'באיחור'
+                        : 'ממתין'}
+                </span>
               </li>
             ))}
           </ul>
@@ -359,7 +371,7 @@ export function DashboardPage() {
         title="סטטיסטיקות"
         action={
           <Link to="/progress/week" className="text-xs text-accent-text font-semibold">
-            סיכום שבועי
+            סיכום שבועי ←
           </Link>
         }
       >
@@ -373,16 +385,16 @@ export function DashboardPage() {
           <Stat icon={<IconCalendar className="text-info" />} label="החודש" value={String(sessionsThisMonth)} sub="אימונים" />
           <Stat
             icon={<IconChart className="text-good" />}
-            label="נפח השבוע"
+            label="נפח שבועי"
             value={weeklyVolume === 0 ? '—' : `${weeklyVolume.toLocaleString('he-IL')}`}
             sub="ק״ג × חזרות"
           />
           {/* Was rendering the raw ISO date ("2026-07-23") as a display figure. */}
           <Stat
             icon={<IconTrophy className="text-warn" />}
-            label="שיאים"
+            label="שיא אחרון"
             value={recentPR ? String(recentPR.count) : '—'}
-            sub={recentPR ? formatHebDateShort(recentPR.date) : 'אין עדיין'}
+            sub={recentPR ? `שיאים · ${formatHebDate(recentPR.date)}` : 'אין עדיין'}
           />
         </div>
       </Section>
@@ -399,6 +411,7 @@ export function DashboardPage() {
             onClick={() => setStallsOpen((v) => !v)}
             aria-expanded={stallsOpen}
           >
+            <span className="absolute inset-y-0 start-0 w-[3px] bg-warn" aria-hidden />
             <IconWarn className="text-warn shrink-0" size={18} />
             <span className="flex-1 min-w-0 text-sm font-semibold truncate">
               {visibleStalls.length === 1
@@ -422,8 +435,9 @@ export function DashboardPage() {
                       <p className="text-xs mt-1">
                         <span className="text-fg-muted">דה-לוד: </span>
                         <span className="num">
-                          מ-{s.deload.fromKg.toFixed(1)} ל-{s.deload.toKg.toFixed(1)} ק״ג
+                          {s.deload.fromKg.toFixed(1)} → {s.deload.toKg.toFixed(1)} kg
                         </span>
+                        <span className="text-fg-muted"> (–{s.deload.pct}%)</span>
                       </p>
                     )}
                     {s.substitutes && s.substitutes.length > 0 && (
@@ -472,7 +486,7 @@ export function DashboardPage() {
           {latestBody ? (
             <div className="flex-1 min-w-0">
               <p className="flex items-baseline gap-1.5">
-                <span className="num-display text-xl leading-none">
+                <span className="num-display text-lg leading-none">
                   {latestBody.bodyWeight.toFixed(1)}
                 </span>
                 <span className="text-2xs text-fg-muted">ק״ג</span>
@@ -494,7 +508,7 @@ export function DashboardPage() {
               <p className="text-2xs text-fg-muted">משקל · % שומן · מסת שריר</p>
             </div>
           )}
-          <IconArrowLeft size={16} className="shrink-0 text-fg-ghost" />
+          <span className="text-info text-xs font-semibold">פתח ←</span>
         </Link>
       </Section>
 
@@ -522,7 +536,7 @@ function Stat({
       <span className="mx-auto w-6 h-6 rounded-lg bg-ink-800 border border-line-muted flex items-center justify-center [&>svg]:w-3.5 [&>svg]:h-3.5">
         {icon}
       </span>
-      <p className="num-display text-xl mt-1.5 leading-none truncate">{value}</p>
+      <p className="num-display text-lg mt-1.5 leading-none truncate">{value}</p>
       <p className="text-2xs text-fg-muted mt-1 truncate">{label}</p>
       <p className="text-2xs text-fg-dim truncate">{sub}</p>
     </div>

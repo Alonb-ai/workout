@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '@/db/db';
-import { IconCheck, IconX } from '@/components/Icon';
 import { Section } from '@/components/Section';
 import { useSettings } from '@/hooks/useSettings';
 import { useToday } from '@/hooks/useToday';
@@ -22,14 +21,7 @@ export function TodayMealsCard() {
   const rows = useMemo(() => mealRowsForDay(slots ?? [], logs ?? [], today), [slots, logs, today]);
   const totals = useMemo(() => dayTotals(rows), [rows]);
 
-  if (slots === undefined || logs === undefined) {
-    // Hold the card's place, or everything below it jumps when it loads.
-    return (
-      <Section title="ארוחות היום">
-        <div className="card h-[4.25rem]" aria-busy="true" />
-      </Section>
-    );
-  }
+  if (slots === undefined || logs === undefined) return null;
   // Nothing to track and nothing logged: the user removed every meal on purpose.
   if (rows.length === 0) return null;
 
@@ -38,7 +30,7 @@ export function TodayMealsCard() {
       title="ארוחות היום"
       action={
         <Link to="/nutrition" className="text-xs font-semibold text-accent-text">
-          הכל
+          הכל ←
         </Link>
       }
     >
@@ -58,15 +50,12 @@ export function TodayMealsCard() {
                       : 'border-line text-fg-muted',
                 )}
               >
-                {st === 'eaten' && <IconCheck size={12} />}
-                {st !== null && st !== undefined && <span className="sr-only">{st === 'eaten' ? 'אכלתי' : 'דילגתי'} </span>}
-                {st === 'skipped' && <IconX size={12} />}
+                {st === 'eaten' ? '✓ ' : st === 'skipped' ? '✗ ' : ''}
                 {r.name}
               </li>
             );
           })}
         </ul>
-        {(totals.kcal > 0 || totals.proteinG > 0) && (
         <p className="mt-2 text-2xs text-fg-dim">
           <bdi dir="ltr" className="num text-fg">
             {approxText(totals.kcal, totals.estimated.kcal)}
@@ -78,7 +67,6 @@ export function TodayMealsCard() {
           {targets.proteinG !== undefined && <span className="num"> / {targets.proteinG}</span>} ג׳ חלבון
           {(totals.estimated.kcal || totals.estimated.proteinG) && <span className="text-warn"> · ≈ הערכה</span>}
         </p>
-        )}
       </Link>
     </Section>
   );
