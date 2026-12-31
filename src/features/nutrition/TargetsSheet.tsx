@@ -7,7 +7,7 @@ import { db } from '@/db/db';
 import { toast } from '@/store/toast';
 import { updateSettings, useSettings } from '@/hooks/useSettings';
 import type { NutritionTargets } from '@/types';
-import { PROTEIN_PER_KG, checkTarget, suggestTargets } from './nutrition';
+import { ACTIVITY_FACTOR, PROTEIN_PER_KG, checkTarget, suggestTargets } from './nutrition';
 
 /**
  * Daily calorie and protein targets. Typed numbers are range-checked on save
@@ -66,7 +66,7 @@ export function TargetsSheet({ open, onClose }: { open: boolean; onClose: () => 
       title="יעדים יומיים"
       footer={
         <button type="button" className="btn-primary w-full" onClick={onSave}>
-          שמור יעדים
+          שמור
         </button>
       }
     >
@@ -98,7 +98,7 @@ export function TargetsSheet({ open, onClose }: { open: boolean; onClose: () => 
             הצע לפי הפרופיל
           </button>
           <p className="text-2xs text-fg-dim">
-            חלבון {PROTEIN_PER_KG} ג׳ לק״ג משקל גוף. קלוריות לשמירה על המשקל.
+            חלבון {PROTEIN_PER_KG} ג׳ לק״ג משקל גוף. קלוריות לשמירה על המשקל (Mifflin-St Jeor × {ACTIVITY_FACTOR}).
             להורדה במשקל הורד כ-300–500, לעלייה הוסף כ-200–300.
           </p>
           {missing.length > 0 && (
