@@ -14,3 +14,10 @@ export function moveDraft(drafts: DraftExercise[], from: number, to: number): Dr
   next.splice(to, 0, moved!);
   return next.map((d, i) => (d.order === i ? d : { ...d, order: i }));
 }
+
+/** Move by exercise id, one step up (-1) or down (+1). */
+export function stepDraft(drafts: DraftExercise[], exerciseId: string, dir: -1 | 1): DraftExercise[] {
+  const from = drafts.findIndex((d) => d.exerciseId === exerciseId);
+  if (from < 0) return drafts;
+  return moveDraft(drafts, from, from + dir);
+}

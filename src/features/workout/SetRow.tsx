@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NumberInput } from '@/components/NumberInput';
 import type { DraftSet } from './types';
-import { IconCalc, IconCheck, IconSplit, IconTrash, IconX } from '@/components/Icon';
+import { IconCalc, IconCheck, IconDots, IconSplit, IconTrash, IconX } from '@/components/Icon';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { ghostForSide, splitSet, unsplitSet, withSides, type DraftSides } from '@/utils/sides';
@@ -24,10 +24,6 @@ interface Props {
   onRemove: () => void;
   onOpenPlate: (weight: number) => void;
   canRemove: boolean;
-  /** "עריכת סטים" in the exercise menu: every row shows its tools. */
-  editing: boolean;
-  /** Plates only make sense where plates are loaded. */
-  hasPlates: boolean;
 }
 
 export function SetRow({
@@ -40,19 +36,25 @@ export function SetRow({
   onRemove,
   onOpenPlate,
   canRemove,
-  editing,
-  hasPlates,
 }: Props) {
   const isDrop = ordinal === null;
   const suffix = isDrop
     ? `${exerciseName} · דרופ ${index + 1}`
     : `${exerciseName} · סט ${ordinal ?? index + 1}`;
-  // Rows are keyed by index, so state here outlives a deleted row; it only
-  // tracks the tap that opens an empty RPE field while editing.
+  // Expand RPE row when the chip is tapped, or whenever the set already has
+  // an RPE — so a previously-entered value is editable without a second tap.
+  // Derived, not initialised-once local state: rows are keyed by index, so after
+  // a delete React reuses the instance at that index and mount-time state leaked
+  // the removed row's expansion onto its replacement. `rpeTouched` only tracks
+  // the tap that opens an empty RPE field.
   const [rpeTouched, setRpeTouched] = useState(false);
+  // The plate calculator, RPE and delete are reached for a few times a session,
+  // not every set; they live one tap behind ⋯ so the row is just the numbers
+  // and a ✓ big enough to hit without looking. An RPE that is already set keeps
+  // the strip open, so the value is never hidden.
+  const [toolsTouched, setToolsTouched] = useState(false);
   const reduceMotion = useReducedMotion();
-  const hasRpe = set.rpe !== undefined && set.rpe !== '';
-  const rpeOpen = editing && (rpeTouched || hasRpe);
+  const rpeOpen = rpeTouched || (set.rpe !== undefined && set.rpe !== '');
   const { sides } = set;
   const typed =
     set.weight !== '' && set.reps !== '' && (!sides || (sides.right !== '' && sides.left !== ''));
@@ -60,6 +62,7 @@ export function SetRow({
   // values get written in as real numbers. Only reps are required; 0 kg is a
   // legitimate bodyweight set.
   const canComplete = typed || set.reps !== '' || (set.ghostReps !== undefined && set.ghostReps > 0);
+  const toolsOpen = toolsTouched || rpeOpen;
   const rpeLabel = set.rpe === undefined || set.rpe === '' ? 'RPE' : `R${set.rpe}`;
 
   return (
@@ -67,17 +70,18 @@ export function SetRow({
       className={cn(
         'rounded-xl border transition-colors duration-150',
         set.completed ? 'bg-good-soft/25 border-good/25' : 'border-transparent',
+        isDrop && 'ms-4',
       )}
     >
       {/* A split row leaves room under the boxes for the right / left captions. */}
       <div className={cn('flex items-center gap-1.5 pt-1.5 px-1.5', sides ? 'pb-5' : 'pb-1.5')}>
         <span
           className={cn(
-            'num w-7 text-center text-2xs font-bold shrink-0 tabular-nums',
+            'num w-5 text-center text-2xs font-bold shrink-0 tabular-nums',
             set.completed ? 'text-good' : 'text-fg-dim',
           )}
         >
-          {isDrop ? 'דרופ' : (ordinal ?? index + 1)}
+          {isDrop ? '↓' : (ordinal ?? index + 1)}
         </span>
 
         <div className="flex-1 min-w-0 grid grid-cols-2 gap-1.5">
@@ -89,7 +93,7 @@ export function SetRow({
             step={2.5}
             decimals={2}
             min={0}
-            inputClassName="!px-1.5 text-xl"
+            inputClassName="!px-1.5"
           />
           {sides ? (
             // Same slot as the single box, split down the middle: right | left.
@@ -104,7 +108,7 @@ export function SetRow({
                     step={1}
                     decimals={0}
                     min={0}
-                    inputClassName="!px-0.5 text-xl"
+                    inputClassName="!px-0.5"
                   />
                   <p className="absolute inset-x-0 top-full pt-1 text-center text-2xs leading-none text-fg-dim" aria-hidden>
                     {label}
@@ -121,14 +125,14 @@ export function SetRow({
               step={1}
               decimals={0}
               min={0}
-              inputClassName="!px-1.5 text-xl"
+              inputClassName="!px-1.5"
             />
           )}
         </div>
 
         {/* ✓ sits immediately after the two inputs — it is the one control the
             user reaches for every single set, so it gets the shortest thumb
-            path and the most weight. */}
+            path and the most weight. The rarely-used trio sits behind ⋯. */}
         {/* Three states, no in-between mud. Done: solid green. Typed and ready:
             solid accent. Prescribed but untouched: OUTLINED accent — an invitation,
             not a half-lit version of the real button. `bg-accent/40` over the dark
@@ -142,7 +146,7 @@ export function SetRow({
             set.completed
               ? 'bg-good text-ink-950 hover:bg-good shadow-soft'
               : typed
-                ? 'bg-accent text-ink-950 hover:bg-accent-hover'
+                ? 'bg-accent text-ink-950 hover:bg-accent-hover shadow-accent-lift'
                 : canComplete
                   ? 'border border-accent/60 text-accent-text hover:bg-accent-soft'
                   : 'field text-fg-ghost',
@@ -160,13 +164,21 @@ export function SetRow({
           <IconCheck size={22} />
         </motion.button>
 
+        <button
+          type="button"
+          className={cn(
+            'btn-icon !min-w-9 !min-h-11 shrink-0 text-fg-dim hover:text-fg',
+            toolsOpen && 'text-fg',
+          )}
+          aria-label={`עוד · ${suffix}`}
+          aria-expanded={toolsOpen}
+          onClick={() => setToolsTouched((v) => !v)}
+        >
+          <IconDots size={18} />
+        </button>
       </div>
 
-      {!editing && hasRpe && (
-        <p className="num pb-1.5 text-center text-2xs text-fg-dim">RPE {set.rpe}</p>
-      )}
-
-      {editing && (
+      {toolsOpen && (
         <div className="flex items-center justify-end gap-1.5 px-1.5 pb-1.5">
           <button
             type="button"
@@ -178,19 +190,17 @@ export function SetRow({
             <IconSplit size={16} /> צדדים
           </button>
 
-          {hasPlates && (
-            <button
-              type="button"
-              className="btn-ghost !min-h-11 !px-3 text-xs text-fg-muted hover:text-info"
-              aria-label={`חישוב פלטות · ${suffix}`}
-              onClick={() => {
-                const w = set.weight === '' ? (set.ghostWeight ?? 0) : Number(set.weight);
-                onOpenPlate(w);
-              }}
-            >
-              <IconCalc size={16} /> פלטות
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn-ghost !min-h-11 !px-3 text-xs text-fg-muted hover:text-info"
+            aria-label={`חישוב פלטות · ${suffix}`}
+            onClick={() => {
+              const w = set.weight === '' ? (set.ghostWeight ?? 0) : Number(set.weight);
+              onOpenPlate(w);
+            }}
+          >
+            <IconCalc size={16} /> פלטות
+          </button>
 
           <button
             type="button"
@@ -220,7 +230,12 @@ export function SetRow({
               type="button"
               className="btn-ghost !min-h-11 !px-3 text-xs text-fg-ghost hover:text-bad"
               aria-label={`מחק · ${suffix}`}
-              onClick={onRemove}
+              onClick={() => {
+                // Rows are keyed by index: the next row reuses this instance, so
+                // close the strip rather than leak it onto the row that moves up.
+                setToolsTouched(false);
+                onRemove();
+              }}
             >
               <IconTrash size={14} /> מחק
             </button>

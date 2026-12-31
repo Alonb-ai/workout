@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import { hapticTap } from '@/native/haptics';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { SetRow } from './SetRow';
 import { PlateCalcModal } from './PlateCalcModal';
 import { WarmupModal } from './WarmupModal';
@@ -10,6 +10,7 @@ import { ExerciseNotesModal } from './ExerciseNotesModal';
 import { afterSet, doneWorkSets } from './setFlow';
 import type { DraftExercise, DraftSet } from './types';
 import {
+  formatSetReps,
   PRESCRIPTION_KIND_LABEL,
   type Prescription,
   type ProgressionKind,
@@ -20,13 +21,15 @@ import {
   IconPlus,
   IconCalc,
   IconCheck,
+  IconClock,
+  IconTarget,
   IconWarn,
   IconNote,
   IconStairs,
-  IconEdit,
-  IconSplit,
-  IconChevronDown,
+  IconLink,
   IconChevronUp,
+  IconChevronDown,
+  IconSplit,
 } from '@/components/Icon';
 import { toast } from '@/store/toast';
 import { formatHebDate } from '@/utils/dates';
@@ -34,7 +37,6 @@ import { cn } from '@/utils/cn';
 import { ghostForSide, repsOfSides, repsText, splitSet, unsplitSet, type DraftSides } from '@/utils/sides';
 import { formatHM } from '@/utils/dates';
 import { useTimerStore } from '@/store/timer';
-import { ToggleRow } from '@/components/ToggleRow';
 import { Modal } from '@/components/Modal';
 import { confirmDialog } from '@/components/Confirm';
 import { NumberInput } from '@/components/NumberInput';
@@ -42,17 +44,16 @@ import { db } from '@/db/db';
 
 /**
  * The prescription reads as a marginal note against the exercise, not as a
- * banner across it: a barely-there tint.
+ * banner across it: an accent rule on the leading edge and a barely-there tint.
  * A solid colour block here out-shouted the exercise name it belonged to.
  */
-const PRESCRIPTION_STYLE: Record<ProgressionKind, { tint: string; text: string }> = {
-  increase: { tint: 'bg-good/[0.06]', text: 'text-good' },
-  break: { tint: 'bg-good/[0.06]', text: 'text-good' },
-  // The normal case. No label and no tint, so an exception stands out.
-  'add-rep': { tint: '', text: '' },
-  hold: { tint: 'bg-info/[0.06]', text: 'text-info' },
-  deload: { tint: 'bg-warn/[0.07]', text: 'text-warn' },
-  first: { tint: 'bg-ink-800/50', text: 'text-fg-muted' },
+const PRESCRIPTION_STYLE: Record<ProgressionKind, { rule: string; tint: string; text: string }> = {
+  increase: { rule: 'bg-good', tint: 'bg-good/[0.06]', text: 'text-good' },
+  break: { rule: 'bg-good', tint: 'bg-good/[0.06]', text: 'text-good' },
+  'add-rep': { rule: 'bg-accent', tint: 'bg-accent/[0.07]', text: 'text-accent-text' },
+  hold: { rule: 'bg-info', tint: 'bg-info/[0.06]', text: 'text-info' },
+  deload: { rule: 'bg-warn', tint: 'bg-warn/[0.07]', text: 'text-warn' },
+  first: { rule: 'bg-fg-ghost', tint: 'bg-ink-800/50', text: 'text-fg-muted' },
 };
 
 
@@ -88,53 +89,72 @@ function resizeSets(sets: DraftSet[], targetSets: number): DraftSet[] {
 }
 
 /**
- * Why today's numbers are what they are, and what was done last time. The
- * numbers themselves are the ghosts in the set rows right below, one per set.
+ * "What to lift now", with the numbers as the hero rather than a sentence —
+ * this is the one thing the user reads between sets, at arm's length, tired.
  */
 function PrescriptionStrip({
   prescription,
   lastSummary,
+  isMachine,
 }: {
   prescription: Prescription;
   lastSummary?: string;
+  isMachine: boolean;
 }) {
   const style = PRESCRIPTION_STYLE[prescription.kind];
   const delta = prescription.weight - prescription.fromWeight;
   const showDelta =
-    delta !== 0 &&
-    (prescription.kind === 'increase' || prescription.kind === 'break' || prescription.kind === 'deload');
-  const noStart = prescription.weight === 0 && prescription.kind === 'first';
-
-  if (prescription.kind === 'add-rep' && !lastSummary) return null;
+    prescription.kind === 'increase' || prescription.kind === 'break' || prescription.kind === 'deload';
 
   return (
-    <div className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-xs', style.tint)}>
-      {prescription.kind !== 'add-rep' && (
-        <span className={cn('font-semibold', style.text)}>
-          {noStart ? 'קבע משקל התחלה' : PRESCRIPTION_KIND_LABEL[prescription.kind]}
-          {showDelta && (
-            <bdi dir="ltr" className="num ms-1.5">
+    <div className={cn('relative flex items-center gap-3 px-3 py-2.5', style.tint)}>
+      <span className={cn('absolute inset-y-0 start-0 w-[3px]', style.rule)} aria-hidden />
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-1.5">
+          <span className={cn('eyebrow', style.text)}>{PRESCRIPTION_KIND_LABEL[prescription.kind]}</span>
+          {showDelta && delta !== 0 && (
+            <span className={cn('num text-2xs font-bold', style.text)}>
               {delta > 0 ? '+' : ''}
               {delta % 1 === 0 ? delta : delta.toFixed(2).replace(/0$/, '')}
-            </bdi>
+            </span>
           )}
-        </span>
-      )}
-      {lastSummary && (
-        <span className="text-fg-muted">
-          קודם{' '}
-          {/* Each weight reads left to right, the list itself right to left. */}
-          {lastSummary.split(' · ').map((group, i) => (
-            <Fragment key={i}>
-              {i > 0 && ' · '}
-              <bdi dir="ltr" className="num">{group}</bdi>
-            </Fragment>
-          ))}
-        </span>
-      )}
-    </div>
-  );
-}
+        </div>
+
+        {prescription.weight > 0 || prescription.kind !== 'first' ? (
+          <p className="mt-0.5 flex items-baseline gap-1.5">
+            {prescription.weight > 0 && (
+              <>
+                    <span className="num-display text-xl leading-none">{prescription.weight}</span>
+                    <span className="text-2xs text-fg-muted">{isMachine ? 'סטאק' : 'ק״ג'}</span>
+                    <span className="text-fg-ghost">×</span>
+                  </>
+                )}
+                <span className="num-display text-xl leading-none"><bdi dir="ltr">{formatSetReps(prescription)}</bdi></span>
+                <span className="text-2xs text-fg-muted">חזרות</span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-fg-muted">קבע משקל התחלה</p>
+            )}
+
+            {lastSummary && (
+              <p className="mt-1 text-2xs text-fg-dim">
+                קודם{' '}
+                {/* Each weight reads left to right, the list itself right to left. */}
+                {lastSummary.split(' · ').map((group, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && ' · '}
+                    <bdi dir="ltr" className="num">{group}</bdi>
+                  </Fragment>
+                ))}
+              </p>
+            )}
+          </div>
+
+          <IconTarget size={16} className={cn('shrink-0 opacity-40', style.text)} />
+        </div>
+      );
+    }
 
     interface TargetForm {
       targetSets: number;
@@ -172,6 +192,9 @@ function PrescriptionStrip({
       onSwap?: () => void;
       /** Take the exercise out of the plan for good (archived, history kept). */
       onRetire?: () => void;
+      /** Move this card one slot up / down in today's session (absent at the edge). */
+      onMoveUp?: () => void;
+      onMoveDown?: () => void;
       /** Open the full reorder list for today's session. */
       onReorder?: () => void;
     }
@@ -186,6 +209,8 @@ function PrescriptionStrip({
       onRemove,
       onSwap,
       onRetire,
+      onMoveUp,
+      onMoveDown,
       onReorder,
     }: Props) {
       const [plateOpen, setPlateOpen] = useState(false);
@@ -198,9 +223,6 @@ function PrescriptionStrip({
       const [loadForm, setLoadForm] = useState<LoadForm | null>(null);
       const [notesOpen, setNotesOpen] = useState(false);
       const [warmupOpen, setWarmupOpen] = useState(false);
-      // Per-set tools (split, plates, RPE, delete) are used a few times a session,
-      // so rows stay bare until the menu turns this on.
-      const [editing, setEditing] = useState(false);
       // Focus mode: a finished lift folds to one summary line so the next one is
       // what fills the screen. It folds on the tick that finishes it, comes back
       // folded when the logger is opened again, and its name toggles it. Any edit
@@ -281,12 +303,6 @@ function PrescriptionStrip({
         const after = afterSet(next, index, superset?.members ?? [next]);
         if (after.kind === 'partner') toast.info(`סופרסט · עכשיו ${after.exercise.exerciseName}`);
         else if (after.kind === 'rest') startTimer(after.sec, after.label);
-      };
-
-      /** Close the menu, then do the thing it was opened for. */
-      const fromMenu = (action: () => void) => {
-        setMenuOpen(false);
-        action();
       };
 
       const addSet = () => {
@@ -370,6 +386,7 @@ function PrescriptionStrip({
         onChange({ ...draft, sets });
       };
 
+      const incomplete = completedCount < draft.targetSets;
 
       // Planned sets are numbered 1..n; a drop set shows as "דרופ" under its set.
       let ordinal = 0;
@@ -397,7 +414,6 @@ function PrescriptionStrip({
         return groups.map((g) => `${g.w}×${g.reps.join(', ')}`).join(' · ');
       })();
 
-      const hasPlates = !draft.isMachine && draft.barWeight > 0;
       const hasNotes = !!(draft.notes || draft.lastNote || draft.sessionNote?.trim());
 
       return (
@@ -423,7 +439,6 @@ function PrescriptionStrip({
                       className="text-right after:absolute after:-inset-y-2.5 after:inset-x-0"
                       aria-expanded={!isFolded}
                       onClick={() => {
-                        setEditing(false);
                         setFolded(!isFolded);
                       }}
                     >
@@ -446,14 +461,51 @@ function PrescriptionStrip({
                 )}
               </div>
               <p className="text-2xs text-fg-muted">
-                <bdi dir="ltr">{draft.targetSets}×{draft.targetRepsMin}-{draft.targetRepsMax}</bdi>
-                {/* In a superset the rest comes once, after the whole round. */}
-                {!superset && ` · מנוחה ${formatHM(draft.defaultRestSec)}`}
+                {draft.muscleGroupName} · <bdi dir="ltr">{draft.targetSets}×{draft.targetRepsMin}-{draft.targetRepsMax}</bdi>
+                {' '}· מנוחה {formatHM(draft.defaultRestSec)}
+                {draft.isMachine && ' · מכונה'}
               </p>
+              {superset && (
+                <p className="text-2xs text-accent-text flex items-center gap-1">
+                  <IconLink size={11} /> סופרסט {superset.index + 1}/{superset.members.length}
+                </p>
+              )}
             </div>
+            {/* Turns green the moment the exercise is finished — the card's own
+                "done" signal, so the user can scan the list rather than count. */}
+            <span
+              className={cn(
+                'num-display shrink-0 text-sm px-2 py-0.5 rounded-lg',
+                completedCount === 0
+                  ? 'field text-fg-dim'
+                  : completedCount >= draft.targetSets
+                    ? 'bg-good-soft text-good'
+                    : 'field text-accent-text',
+              )}
+            >
+              {completedCount}/{draft.targetSets}
+            </span>
             <button
               type="button"
-              className="btn-icon !min-w-11 !min-h-11 -me-1.5 text-fg-muted"
+              className={cn(
+                'btn-icon !min-w-10 !min-h-11',
+                hasNotes ? 'text-accent-text' : 'text-fg-dim hover:text-accent-text',
+              )}
+              aria-label="הערות לתרגיל"
+              onClick={() => setNotesOpen(true)}
+            >
+              <IconNote size={18} />
+            </button>
+            <Link
+              to={`/workout/exercise/${draft.exerciseId}/history`}
+              className="btn-icon !min-w-10 !min-h-11 text-fg-dim hover:text-info"
+              aria-label="היסטוריה"
+            >
+              <IconChart size={18} />
+            </Link>
+            <button
+              type="button"
+              className="btn-icon !min-w-9 !min-h-9"
               aria-label="פעולות"
               onClick={() => setMenuOpen(true)}
             >
@@ -468,6 +520,7 @@ function PrescriptionStrip({
               className="w-full flex items-center gap-2 px-3 min-h-12 text-right bg-good/[0.06] relative"
               aria-label={`הצג סטים · ${draft.exerciseName}`}
             >
+              <span className="absolute inset-y-0 start-0 w-[3px] bg-good" aria-hidden />
               <IconCheck size={16} className="text-good shrink-0" />
               <span className="flex-1 min-w-0 num text-sm text-fg truncate"><bdi dir="ltr">{foldSummary}</bdi></span>
               {foldRpe !== undefined && foldRpe !== '' && (
@@ -483,6 +536,7 @@ function PrescriptionStrip({
               className="relative block w-full text-right px-3 py-2 bg-ink-800/40 border-b border-line/60 space-y-0.5"
               aria-label="פתח הערות"
             >
+              <span className="absolute inset-y-0 start-0 w-[3px] bg-accent/70" aria-hidden />
               {draft.notes && (
                 <p className="text-xs text-fg whitespace-pre-wrap line-clamp-3">
                   <IconNote size={12} className="inline -mt-0.5 me-1 text-accent-text" />
@@ -508,18 +562,20 @@ function PrescriptionStrip({
             <PrescriptionStrip
               prescription={draft.prescription}
               lastSummary={draft.lastSummary}
+              isMachine={draft.isMachine}
             />
           )}
 
           <div className="px-2 pt-1 pb-2">
             <div className="flex items-center gap-1.5 px-1.5 pb-1 text-2xs text-fg-muted">
-              <span className="w-7 shrink-0" />
+              <span className="w-5 shrink-0" />
               <div className="flex-1 min-w-0 grid grid-cols-2 gap-1.5">
-                <span className="text-center">ק״ג</span>
+                <span className="text-center">משקל (נטו kg)</span>
                 <span className="text-center">חזרות</span>
               </div>
-              {/* aligns with the row's ✓ */}
+              {/* spacers align with the row's ✓ and ⋯ */}
               <span className="w-12 shrink-0" />
+              <span className="w-9 shrink-0" />
             </div>
 
             <div className="space-y-1.5">
@@ -531,8 +587,6 @@ function PrescriptionStrip({
                   ordinal={ordinals[i] ?? null}
                   exerciseName={draft.exerciseName}
                   canRemove={draft.sets.length > 1}
-                  editing={editing}
-                  hasPlates={hasPlates}
                   onChange={(n) => updateSet(i, n)}
                   onComplete={() => completeSet(i)}
                   onRemove={() => removeSet(i)}
@@ -544,33 +598,63 @@ function PrescriptionStrip({
               ))}
             </div>
 
-            <div className="mt-1 flex items-center justify-between">
-              <button type="button" onClick={addSet} className="btn-subtle !min-h-11 !px-2 text-xs">
-                <IconPlus size={16} /> הוסף סט
-              </button>
-              {editing ? (
+            <div className="flex flex-wrap items-center justify-between mt-2 pt-2 border-t border-line/60 whitespace-nowrap">
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  className="btn-subtle !min-h-11 !px-2 text-xs text-accent-text"
-                  aria-label={`סיום עריכת סטים · ${draft.exerciseName}`}
-                  onClick={() => setEditing(false)}
+                  onClick={addSet}
+                  className="btn-subtle !min-h-11 !px-2 text-xs"
                 >
-                  סיום עריכה
+                  <IconPlus size={16} /> הוסף סט
                 </button>
-              ) : (
-                hasPlates && (
-                  <button
-                    type="button"
-                    className="btn-subtle !min-h-11 !px-2 text-xs"
-                    onClick={() => {
-                      setPlateWeight(workWeight);
-                      setPlateOpen(true);
-                    }}
-                  >
-                    <IconCalc size={16} /> פלטות
-                  </button>
-                )
-              )}
+                <button
+                  type="button"
+                  onClick={addDrop}
+                  className="btn-subtle !min-h-11 !px-2 text-xs"
+                  aria-label={`הוסף דרופ סט · ${draft.exerciseName}`}
+                >
+                  <IconPlus size={14} /> דרופ
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSides}
+                  disabled={openSets.length === 0}
+                  aria-pressed={sidesOn}
+                  className={cn('btn-subtle !min-h-11 !px-2 text-xs', sidesOn && 'text-accent-text')}
+                  aria-label={`פיצול לשני צדדים · ${draft.exerciseName}`}
+                >
+                  <IconSplit size={16} /> צדדים
+                </button>
+              </div>
+              <div className="flex items-center gap-1">
+                {/* Only once he has actually started this lift. Flagging "חסר" on a
+                    card he has not touched yet is nagging, not information — the
+                    0/5 counter in the header already says it is untouched. */}
+                {incomplete && completedCount > 0 && (
+                  <span className="chip border-warn/30 text-warn bg-warn/[0.07]">
+                    <IconWarn size={11} /> חסר
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="btn-subtle !min-h-11 !px-2 text-xs"
+                  aria-label={`חימום · ${draft.exerciseName}`}
+                  onClick={() => setWarmupOpen(true)}
+                >
+                  <IconStairs size={16} /> חימום
+                </button>
+                <button
+                  type="button"
+                  className="btn-subtle !min-h-11 !px-2 text-xs"
+                  onClick={() => {
+                    const w = draft.sets.find((s) => s.weight !== '')?.weight ?? draft.sets[0]?.ghostWeight ?? 0;
+                    setPlateWeight(typeof w === 'number' ? w : 0);
+                    setPlateOpen(true);
+                  }}
+                >
+                  <IconCalc size={16} /> פלטות
+                </button>
+              </div>
             </div>
           </div>
         </>
@@ -610,44 +694,34 @@ function PrescriptionStrip({
         onChange={onChange}
       />
 
-      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={draft.exerciseName}>
-        {/* What he reaches for between sets comes first, two to a row. */}
-        <div className="mb-3 grid grid-cols-2 gap-2">
-          <Link to={`/workout/exercise/${draft.exerciseId}/history`} className="btn-ghost">
-            <IconChart size={16} /> היסטוריה
-          </Link>
-          <button type="button" className="btn-ghost" onClick={() => fromMenu(() => setNotesOpen(true))}>
-            <IconNote size={16} /> הערות
-          </button>
-          <button type="button" className="btn-ghost" onClick={() => fromMenu(() => setWarmupOpen(true))}>
-            <IconStairs size={16} /> חימום
-          </button>
-          <button type="button" className="btn-ghost" onClick={() => fromMenu(addDrop)}>
-            <IconPlus size={16} /> דרופ סט
-          </button>
-          <button
-            type="button"
-            className={cn('btn-ghost', sidesOn && 'text-accent-text')}
-            disabled={openSets.length === 0}
-            aria-pressed={sidesOn}
-            onClick={() => fromMenu(toggleSides)}
-          >
-            <IconSplit size={16} /> ימין ושמאל
-          </button>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() =>
-              fromMenu(() => {
-                setFolded(false);
-                setEditing(true);
-              })
-            }
-          >
-            <IconEdit size={16} /> עריכת סטים
-          </button>
-        </div>
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="פעולות תרגיל">
         <ul className="divide-y divide-line">
+          {(onMoveUp || onMoveDown) && (
+            <li className="flex gap-2 py-2">
+              <button
+                type="button"
+                className="btn-ghost flex-1 justify-center"
+                disabled={!onMoveUp}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onMoveUp?.();
+                }}
+              >
+                <IconChevronUp size={16} /> הזז למעלה
+              </button>
+              <button
+                type="button"
+                className="btn-ghost flex-1 justify-center"
+                disabled={!onMoveDown}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onMoveDown?.();
+                }}
+              >
+                <IconChevronDown size={16} /> הזז למטה
+              </button>
+            </li>
+          )}
           {onReorder && (
             <li>
               <button
@@ -658,6 +732,9 @@ function PrescriptionStrip({
                 }}
               >
                 סדר תרגילים
+                <span className="block text-2xs text-fg-dim">
+                  שינוי הסדר של כל התרגילים באימון הזה בלבד. התכנית לא משתנה
+                </span>
               </button>
             </li>
           )}
@@ -700,6 +777,9 @@ function PrescriptionStrip({
                 }}
               >
                 החלף תרגיל
+                <span className="block text-2xs text-fg-dim">
+                  לאימון הזה או גם בתכנית, עם הצעות לתרגילים דומים
+                </span>
               </button>
             </li>
           )}
@@ -727,6 +807,16 @@ function PrescriptionStrip({
                   targetRepsMax: draft.targetRepsMax,
                   defaultRestSec: draft.defaultRestSec,
                 });
+              }}
+            >
+              עריכת יעד (סטים × חזרות, מנוחה)
+            </button>
+          </li>
+          <li>
+            <button
+              className="w-full text-right py-3 px-1 hover:bg-ink-800 rounded-lg"
+              onClick={() => {
+                setMenuOpen(false);
                 setLoadForm({
                   barWeight: draft.barWeight,
                   isMachine: draft.isMachine,
@@ -734,7 +824,18 @@ function PrescriptionStrip({
                 });
               }}
             >
-              יעד ומשקל
+              מוט וקפיצת משקל
+            </button>
+          </li>
+          <li>
+            <button
+              className="w-full text-right py-3 px-1 hover:bg-ink-800 rounded-lg"
+              onClick={() => {
+                setMenuOpen(false);
+                setNotesOpen(true);
+              }}
+            >
+              הערות
             </button>
           </li>
           <li>
@@ -786,7 +887,7 @@ function PrescriptionStrip({
       <Modal
         open={targetForm !== null}
         onClose={() => setTargetForm(null)}
-        title="יעד ומשקל"
+        title="עריכת יעד"
         footer={
           <>
             <button className="btn-ghost" onClick={() => setTargetForm(null)}>
@@ -795,22 +896,11 @@ function PrescriptionStrip({
             <button
               className="btn-primary"
               onClick={async () => {
-                if (!targetForm || !loadForm) return;
+                if (!targetForm) return;
                 // A backwards range is a typo: swap, never discard a number.
                 const repsMin = Math.min(targetForm.targetRepsMin, targetForm.targetRepsMax);
                 const repsMax = Math.max(targetForm.targetRepsMin, targetForm.targetRepsMax);
-                const incrementKg =
-                  loadForm.incrementKg === '' || Number(loadForm.incrementKg) <= 0
-                    ? undefined
-                    : Number(loadForm.incrementKg);
-                const next = {
-                  ...targetForm,
-                  targetRepsMin: repsMin,
-                  targetRepsMax: repsMax,
-                  barWeight: loadForm.barWeight,
-                  isMachine: loadForm.isMachine,
-                  incrementKg,
-                };
+                const next = { ...targetForm, targetRepsMin: repsMin, targetRepsMax: repsMax };
                 // Before the await: after it, `draft` could overwrite a set typed meanwhile.
                 onChange({ ...draft, ...next, sets: resizeSets(draft.sets, next.targetSets) });
                 // Persist to the source exercise so future sessions use it.
@@ -818,7 +908,7 @@ function PrescriptionStrip({
                 setTargetForm(null);
               }}
             >
-              שמור יעד
+              שמור
             </button>
           </>
         }
@@ -888,14 +978,49 @@ function PrescriptionStrip({
               />
             </div>
             <p className="col-span-2 text-2xs text-fg-muted">
-              היעד קובע מתי האפליקציה מעלה משקל: כשכל הסטים מגיעים לקצה העליון של הטווח, המשקל עולה.
+              היעד קובע מתי האפליקציה מעלה משקל: כל הסטים בקצה העליון של הטווח → עלייה.
             </p>
           </div>
         )}
+      </Modal>
+
+      <Modal
+        open={loadForm !== null}
+        onClose={() => setLoadForm(null)}
+        title="מוט וקפיצת משקל"
+        footer={
+          <>
+            <button className="btn-ghost" onClick={() => setLoadForm(null)}>
+              ביטול
+            </button>
+            <button
+              className="btn-primary"
+              onClick={async () => {
+                if (!loadForm) return;
+                const incrementKg =
+                  loadForm.incrementKg === '' || Number(loadForm.incrementKg) <= 0
+                    ? undefined
+                    : Number(loadForm.incrementKg);
+                const next = {
+                  barWeight: loadForm.barWeight,
+                  isMachine: loadForm.isMachine,
+                  incrementKg,
+                };
+                // Before the await: after it, `draft` could overwrite a set typed meanwhile.
+                onChange({ ...draft, ...next });
+                await db.exercises.update(draft.exerciseId, { ...next, updatedAt: Date.now() });
+                setLoadForm(null);
+              }}
+            >
+              שמור
+            </button>
+          </>
+        }
+      >
         {loadForm && (
-          <div className="mt-4 space-y-3 border-t border-line pt-4">
+          <div className="space-y-3">
             <div>
-              <label className="label">משקל המוט (ק״ג)</label>
+              <label className="label">משקל המוט (kg)</label>
               <NumberInput
                 value={loadForm.barWeight}
                 onChange={(v) => setLoadForm({ ...loadForm, barWeight: v === '' ? 0 : Number(v) })}
@@ -909,7 +1034,7 @@ function PrescriptionStrip({
               </p>
             </div>
             <div>
-              <label className="label">קפיצת משקל (ק״ג)</label>
+              <label className="label">קפיצת משקל (kg)</label>
               <NumberInput
                 value={loadForm.incrementKg}
                 onChange={(v) => setLoadForm({ ...loadForm, incrementKg: v })}
@@ -923,12 +1048,15 @@ function PrescriptionStrip({
                 בכמה לעלות כשהיעד הושג. ריק = אוטומטי (זוג הפלטות הקטן שיש לך, או 2.5 במכונה).
               </p>
             </div>
-            <ToggleRow
-              title="תרגיל מכונה / סטאק"
-              sub="חישוב פלטות לא רלוונטי"
-              checked={loadForm.isMachine}
-              onChange={(v) => setLoadForm({ ...loadForm, isMachine: v })}
-            />
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="w-5 h-5 accent-orange-500"
+                checked={loadForm.isMachine}
+                onChange={(e) => setLoadForm({ ...loadForm, isMachine: e.target.checked })}
+              />
+              תרגיל מכונה / סטאק (חישוב פלטות לא רלוונטי)
+            </label>
           </div>
         )}
       </Modal>
@@ -963,7 +1091,7 @@ function PrescriptionStrip({
                 setRenameOpen(false);
               }}
             >
-              <IconCheck size={16} /> שמור שם
+              <IconCheck size={16} /> שמור
             </button>
           </>
         }
@@ -978,12 +1106,21 @@ function PrescriptionStrip({
               onChange={(e) => setRenameDraft(e.target.value)}
             />
           </div>
-          <ToggleRow
-            title="החל גם על אימונים הבאים"
-            sub="בלי זה השם משתנה רק באימון הזה."
-            checked={renamePersist}
-            onChange={(v) => setRenamePersist(v)}
-          />
+          <label className="flex items-start gap-2 text-sm bg-ink-900 rounded-xl p-3 border border-line cursor-pointer">
+            <input
+              type="checkbox"
+              className="w-5 h-5 accent-orange-500 mt-0.5 shrink-0"
+              checked={renamePersist}
+              onChange={(e) => setRenamePersist(e.target.checked)}
+            />
+            <span>
+              <span className="font-semibold">החל גם על אימונים הבאים</span>
+              <span className="block text-2xs text-fg-muted mt-0.5">
+                אם לא תסמן — השם החדש יחול רק על האימון הזה. תרגיל המקור ושמות תרגילים
+                באימונים הבאים יישארו ללא שינוי.
+              </span>
+            </span>
+          </label>
           <p className="text-2xs text-fg-muted">
             אימונים שכבר נשמרו לא מושפעים בכל מקרה (שומרים תמיד את השם שהיה בעת השמירה).
           </p>
@@ -1005,6 +1142,20 @@ function PrescriptionStrip({
           )}
         </div>
       </Modal>
+
+      <AnimatePresence>
+        {completedCount === draft.targetSets && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="bg-good-soft border-t border-good/30 px-3 py-2 text-xs text-good font-semibold flex items-center gap-1.5"
+          >
+            <IconCheck size={14} /> כל הסטים הושלמו · מנוחה
+            <IconClock size={14} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

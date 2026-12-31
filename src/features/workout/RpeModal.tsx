@@ -23,8 +23,8 @@ export function RpeModal({ open, exerciseName, onPick, onSkip }: Props) {
       placement="center"
       title={
         <>
-          <span className="block text-base">כמה קשה היה הסט האחרון?</span>
-          <span className="mt-1 block truncate text-xs font-normal text-fg-muted">{exerciseName}</span>
+          <span className="block truncate text-xs font-normal text-fg-muted">{exerciseName}</span>
+          <span className="mt-1 block text-lg">כמה קשה היה הסט האחרון?</span>
         </>
       }
     >
@@ -37,7 +37,7 @@ export function RpeModal({ open, exerciseName, onPick, onSkip }: Props) {
           <button
             key={n}
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.07] text-xl font-semibold tabular-nums transition-[transform,background,color] duration-150 active:scale-90 active:bg-accent active:text-ink-950"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.07] text-lg font-semibold tabular-nums transition-[transform,background,color] duration-150 active:scale-90 active:bg-accent active:text-ink-950"
             aria-label={`RPE ${n}`}
             onClick={() => onPick(n)}
           >

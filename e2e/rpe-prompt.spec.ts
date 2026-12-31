@@ -9,7 +9,6 @@ import {
   rpeDialog,
   tickButton,
   weightBox,
-  exerciseCard,
 } from './helpers';
 
 /** UA bench ships with 5 sets; tick them all without answering anything. */
@@ -43,8 +42,10 @@ test('finishing an exercise asks for RPE once; one tap stores it on the last set
   await page.waitForTimeout(700); // autosave debounce
   await page.reload();
   await pickWorkout(page, 'UA');
-  // Shown under its set, and only there.
-  await expect(exerciseCard(page).getByText('RPE 8', { exact: true })).toHaveCount(1);
+  // A finished exercise comes back folded.
+  await page.getByLabel(`הצג סטים · ${BENCH}`).click();
+  await expect(page.getByLabel(`ערוך RPE · ${BENCH} · סט 5`)).toHaveText('R8');
+  await expect(page.getByLabel(`ערוך RPE · ${BENCH} · סט 4`)).toHaveCount(0);
 
   await finishAndSave(page);
   await page.getByRole('link', { name: /Upper A/ }).first().click();

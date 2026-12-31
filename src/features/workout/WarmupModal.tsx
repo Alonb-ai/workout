@@ -74,7 +74,7 @@ export function WarmupModal({ open, onClose, draft, workWeight }: Props) {
     >
       <div className="space-y-3">
         <div>
-          <label className="label">משקל עבודה נטו (ק״ג)</label>
+          <label className="label">משקל עבודה (נטו kg)</label>
           <NumberInput
             value={weight}
             onChange={setWeight}
@@ -106,8 +106,8 @@ export function WarmupModal({ open, onClose, draft, workWeight }: Props) {
                 >
                   <span className="num text-2xs text-fg-dim w-12 shrink-0">חימום {i + 1}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="num-display text-sm leading-tight">
-                      {s.weight === 0 && barbell ? 'מוט' : `${s.weight} ק״ג`}
+                    <p className="num-display text-base leading-tight">
+                      {s.weight === 0 && barbell ? 'מוט' : `${s.weight}kg`}
                       <span className="text-fg-ghost"> × </span>
                       {s.reps}
                     </p>
@@ -133,7 +133,8 @@ export function WarmupModal({ open, onClose, draft, workWeight }: Props) {
         )}
 
         <p className="text-2xs text-fg-muted">
-          סטי החימום לא נשמרים באימון ולא נספרים בנפח.
+          האחוזים מחושבים מהמשקל הכולל{barbell ? ` (כולל מוט ${draft.barWeight}kg)` : ''} ומעוגלים
+          כלפי מטה. סטי החימום לא נשמרים באימון ולא נספרים בנפח.
         </p>
       </div>
     </Modal>

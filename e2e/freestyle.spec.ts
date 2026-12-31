@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { BENCH, openWorkout, logSet, finishAndSave, failOnConsoleErrors, pickWorkout, weightBox } from './helpers';
+import { BENCH, openWorkout, logSet, finishAndSave, failOnConsoleErrors, pickWorkout } from './helpers';
 
 /**
  * The freestyle workout: off-plan training. It must start empty every time, and
@@ -76,7 +76,7 @@ test('a lift pulled in from the plan keeps its history and its prescription', as
   // Same lift, same id → the coach carries on instead of restarting.
   const card = page.locator('.card', { hasText: BENCH }).first();
   await expect(card.getByText('העלאת משקל')).toBeVisible();
-  await expect(weightBox(page, 1)).toHaveAttribute('placeholder', '62.5');
+  await expect(card.getByText('62.5', { exact: true })).toBeVisible();
   await expect(page.getByText('60×5, 5, 5, 5, 5')).toBeVisible();
 
   expect(errors).toEqual([]);

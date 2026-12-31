@@ -1,14 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import {
-  BENCH,
-  openWorkout,
-  logSet,
-  finishAndSave,
-  tickButton,
-  failOnConsoleErrors,
-  pickWorkout,
-  fromExerciseMenu,
-} from './helpers';
+import { BENCH, openWorkout, logSet, finishAndSave, tickButton, failOnConsoleErrors, pickWorkout } from './helpers';
 
 /**
  * Reordering exercises mid-workout (owner, 23.11.2026: "I can't change the
@@ -25,27 +16,20 @@ const order = (page: Page) => page.locator('main h3').allTextContents();
 const card = (page: Page, exercise: string) =>
   page.locator('.card', { has: page.getByRole('heading', { name: exercise, exact: true }) }).first();
 
-/** One step down in the reorder list, opened from the exercise's ⋯ menu. */
-async function moveDown(page: Page, exercise: string) {
-  await fromExerciseMenu(page, 'סדר תרגילים', exercise);
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(`הזז למטה ${exercise}`).click();
-  await dialog.getByRole('button', { name: 'סיום' }).click();
-}
-
-test('move an exercise from the reorder list; survives reload; plan unchanged', async ({ page }) => {
+test('move an exercise from its ⋯ menu and from the reorder list; survives reload; plan unchanged', async ({ page }) => {
   const errors = failOnConsoleErrors(page);
   await openWorkout(page);
   expect((await order(page)).slice(0, 3)).toEqual([BENCH, INCLINE, OHP]);
 
   await logSet(page, 1, '60', '5');
 
-  // Move down: bench swaps with the incline press, its set comes along.
-  await moveDown(page, BENCH);
+  // ⋯ → move down: bench swaps with the incline press, its set comes along.
+  await card(page, BENCH).getByLabel('פעולות').click();
+  await page.getByRole('button', { name: 'הזז למטה' }).click();
   expect((await order(page)).slice(0, 3)).toEqual([INCLINE, BENCH, OHP]);
 
   // Reorder list: bring the overhead press to the top with two arrow taps.
-  await fromExerciseMenu(page, 'סדר תרגילים');
+  await page.getByRole('button', { name: 'סדר תרגילים' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(`הזז למעלה ${OHP}`).click();
   await dialog.getByLabel(`הזז למעלה ${OHP}`).click();
@@ -69,7 +53,8 @@ test('move an exercise from the reorder list; survives reload; plan unchanged', 
 
 test('a reorder alone is kept across a reload', async ({ page }) => {
   await openWorkout(page);
-  await moveDown(page, BENCH);
+  await card(page, BENCH).getByLabel('פעולות').click();
+  await page.getByRole('button', { name: 'הזז למטה' }).click();
   expect((await order(page)).slice(0, 2)).toEqual([INCLINE, BENCH]);
   await page.waitForTimeout(700);
   await page.reload();
@@ -93,8 +78,7 @@ test('an exercise moved into the workout in the plan mid-session shows up at its
     .locator('.card', { has: ua })
     .getByRole('listitem')
     .filter({ hasText: 'Lateral Raise' });
-  await row.getByRole('button', { name: /מנוחה/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'העבר תרגיל' }).click();
+  await row.getByLabel('העבר תרגיל').click();
   await page.getByRole('dialog').getByRole('button', { name: 'גב-רוחב', exact: true }).click();
   await expect(page.getByText(/הועבר ל/)).toBeVisible();
 
