@@ -1,12 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import {
-  failOnConsoleErrors,
-  openWorkout,
-  logSet,
-  weightBox,
-  pickWorkout,
-  setWorkoutDate,
-} from './helpers';
+import { failOnConsoleErrors, openWorkout, logSet, weightBox, pickWorkout } from './helpers';
 
 /**
  * Plan editor (/#/plan).
@@ -41,10 +34,6 @@ const workoutCard = (page: Page, text: string) =>
 
 const exerciseRow = (page: Page, workout: string, exercise: string) =>
   workoutCard(page, workout).getByRole('listitem').filter({ hasText: exercise });
-
-/** Tapping an exercise opens its edit sheet (the row's other button is the drag grip). */
-const openExercise = (row: ReturnType<typeof exerciseRow>) =>
-  row.getByRole('button', { name: /מנוחה/ }).click();
 
 const addPlanBtn = (page: Page) => page.getByRole('button', { name: 'תכנית', exact: true });
 const addWorkoutBtn = (page: Page) => page.getByRole('button', { name: 'אימון', exact: true });
@@ -93,6 +82,7 @@ test('a new plan is empty, and the header, card and workout list never disagree'
 
   // Header, card and list must all be describing the brand-new plan.
   await expect(page.getByRole('heading', { name: 'תכנית חדשה' })).toBeVisible();
+  await expect(planCard(page)).toContainText('תכנית חדשה');
   await expect(page.getByText('אין אימונים')).toBeVisible();
   // …and it is not active: the seeded program still is.
   await expect(planCard(page).getByRole('button', { name: 'הגדר כפעילה' })).toBeVisible();
@@ -121,6 +111,7 @@ test('renaming a plan updates every place it is shown and survives a reload', as
 
   await expect(page.getByRole('heading', { name: LONG })).toBeVisible();
   await expect(planCard(page)).toContainText('מחזור חדש · 4 אימונים בשבוע');
+  await expect(planPill(page, LONG.slice(0, 20))).toBeVisible();
 
   // A name that long must not push the phone's viewport sideways.
   const box = await page.evaluate(() => ({
@@ -147,8 +138,7 @@ test('duplicating a plan produces an independent deep copy', async ({ page }) =>
   await openPlan(page);
   expect(await table(page, 'exercises')).toHaveLength(27);
 
-  await planCard(page).getByLabel('ערוך תכנית').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'שכפל תכנית' }).click();
+  await planCard(page).getByLabel('שכפל').click();
   await expect(planPill(page, /עותק/)).toBeVisible();
   // Duplicating must not steal the "active" flag from the plan he is training on.
   await expect(planPill(page, 'תכנית לדוגמה · Upper/Lower·')).toContainText('פעילה');
@@ -161,7 +151,7 @@ test('duplicating a plan produces an independent deep copy', async ({ page }) =>
   // The copy owns its own exercises: 27 more rows, and editing one is local to it.
   expect(await table(page, 'exercises')).toHaveLength(54);
   await expandWorkout(page, 'UA', 'Upper A');
-  await openExercise(exerciseRow(page, 'Upper A', 'Barbell Bench Press'));
+  await exerciseRow(page, 'Upper A', 'Barbell Bench Press').getByLabel('ערוך').click();
   await textField(page, 'שם תרגיל').fill('לחיצת חזה — גרסת העותק');
   await saveModal(page).click();
   await expect(exerciseRow(page, 'Upper A', 'לחיצת חזה — גרסת העותק')).toBeVisible();
@@ -179,8 +169,7 @@ test('switching the active plan switches the program the logger and dashboard us
 }) => {
   const errors = failOnConsoleErrors(page);
   await openPlan(page);
-  await planCard(page).getByLabel('ערוך תכנית').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'שכפל תכנית' }).click();
+  await planCard(page).getByLabel('שכפל').click();
   await planPill(page, /עותק/).click();
   await expect(page.getByRole('heading', { name: /— עותק$/ })).toBeVisible();
 
@@ -229,9 +218,7 @@ test('a workout built from scratch round-trips every field through a reload', as
 
   const pp = workoutCard(page, 'דחיפה');
   await expect(pp).toContainText('PP');
-  await pp.getByLabel('ערוך').click();
-  await expect(numField(page, 'מנוחה ברירת מחדל (שניות)')).toHaveValue('210');
-  await page.getByRole('dialog').getByRole('button', { name: 'ביטול' }).click();
+  await expect(pp).toContainText('3:30');
 
   await expandWorkout(page, 'PP', 'דחיפה');
   await pp.getByRole('button', { name: 'הוסף קבוצת שרירים' }).click();
@@ -242,30 +229,30 @@ test('a workout built from scratch round-trips every field through a reload', as
 
   await pp.getByRole('button', { name: 'הוסף תרגיל' }).click();
   await expect(exerciseRow(page, 'דחיפה', 'תרגיל חדש')).toBeVisible();
-  await openExercise(exerciseRow(page, 'דחיפה', 'תרגיל חדש'));
+  await exerciseRow(page, 'דחיפה', 'תרגיל חדש').getByLabel('ערוך').click();
   await textField(page, 'שם תרגיל').fill('לחיצת חזה בשיפוע');
   await numField(page, 'סטים').fill('4');
   await numField(page, 'חזרות מינ׳').fill('8');
   await numField(page, 'חזרות מקס׳').fill('12');
   await numField(page, 'מנוחה (שניות)').fill('90');
-  await numField(page, 'משקל מוט (ק״ג, לפלטות)').fill('20');
-  await numField(page, 'קפיצת משקל (ק״ג)').fill('1.25');
-  await page.getByText('מכונה/סטאק').click();
+  await numField(page, 'משקל מוט (kg, לפלטות)').fill('20');
+  await numField(page, 'קפיצת משקל (kg)').fill('1.25');
+  await page.getByRole('checkbox').check();
   await saveModal(page).click();
   await expect(exerciseRow(page, 'דחיפה', 'לחיצת חזה בשיפוע')).toContainText(
-    '4×8-12 · מנוחה',
+    '4×8-12 · מוט 20kg · מכונה',
   );
 
   // Everything must come back after a cold start, not just live in React state.
   await page.reload();
   await expandWorkout(page, 'PP', 'דחיפה');
-  await openExercise(exerciseRow(page, 'דחיפה', 'לחיצת חזה בשיפוע'));
+  await exerciseRow(page, 'דחיפה', 'לחיצת חזה בשיפוע').getByLabel('ערוך').click();
   await expect(numField(page, 'סטים')).toHaveValue('4');
   await expect(numField(page, 'חזרות מינ׳')).toHaveValue('8');
   await expect(numField(page, 'חזרות מקס׳')).toHaveValue('12');
   await expect(numField(page, 'מנוחה (שניות)')).toHaveValue('90');
-  await expect(numField(page, 'משקל מוט (ק״ג, לפלטות)')).toHaveValue('20');
-  await expect(numField(page, 'קפיצת משקל (ק״ג)')).toHaveValue('1.25');
+  await expect(numField(page, 'משקל מוט (kg, לפלטות)')).toHaveValue('20');
+  await expect(numField(page, 'קפיצת משקל (kg)')).toHaveValue('1.25');
   await expect(page.getByRole('checkbox')).toBeChecked();
 
   expect(errors).toEqual([]);
@@ -278,8 +265,8 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
   await expandWorkout(page, 'UA', 'Upper A');
   const bench = () => exerciseRow(page, 'Upper A', 'Barbell Bench Press');
 
-  await openExercise(bench());
-  await numField(page, 'קפיצת משקל (ק״ג)').fill('5');
+  await bench().getByLabel('ערוך').click();
+  await numField(page, 'קפיצת משקל (kg)').fill('5');
   await saveModal(page).click();
   await expect(bench()).toBeVisible();
   const withInc = await table<{ name: string; incrementKg?: number }>(page, 'exercises');
@@ -287,9 +274,9 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
 
   // Clearing the field must remove the override, not store 0 (0 would mean
   // "never add weight" to the progression engine).
-  await openExercise(bench());
-  await expect(numField(page, 'קפיצת משקל (ק״ג)')).toHaveValue('5');
-  await numField(page, 'קפיצת משקל (ק״ג)').fill('');
+  await bench().getByLabel('ערוך').click();
+  await expect(numField(page, 'קפיצת משקל (kg)')).toHaveValue('5');
+  await numField(page, 'קפיצת משקל (kg)').fill('');
   await saveModal(page).click();
   await expect(bench()).toBeVisible();
   await expect
@@ -300,10 +287,10 @@ test('out-of-range numbers are clamped, and קפיצת משקל can be cleared b
     .toBe(false);
 
   // Negative / zero input must never reach the database.
-  await openExercise(bench());
+  await bench().getByLabel('ערוך').click();
   await numField(page, 'סטים').fill('-5');
   await numField(page, 'חזרות מינ׳').fill('0');
-  await numField(page, 'משקל מוט (ק״ג, לפלטות)').fill('-20');
+  await numField(page, 'משקל מוט (kg, לפלטות)').fill('-20');
   await saveModal(page).click();
   await expect(bench()).toContainText('1×1-5');
   const clamped = (await table<{ name: string; targetSets: number; barWeight: number }>(
@@ -322,8 +309,7 @@ test('adding workouts after deleting one produces no code or order collisions', 
 
   await addWorkoutBtn(page).click();
   await expect(workoutCard(page, 'W5')).toBeVisible();
-  await workoutCard(page, 'W5').getByLabel('ערוך').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק אימון' }).click();
+  await workoutCard(page, 'W5').getByLabel('מחק אימון').click();
   await confirmDelete(page).click();
   await expect(workoutCard(page, 'W5')).toBeHidden();
 
@@ -352,8 +338,7 @@ test('deleting a workout takes its muscle groups and exercises with it', async (
   expect(await table(page, 'muscleGroups')).toHaveLength(13);
   expect(await table(page, 'exercises')).toHaveLength(27);
 
-  await workoutCard(page, 'Upper A').getByLabel('ערוך').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק אימון' }).click();
+  await workoutCard(page, 'Upper A').getByLabel('מחק אימון').click();
   await confirmDelete(page).click();
   await expect(workoutCard(page, 'Upper A')).toBeHidden();
 
@@ -383,9 +368,8 @@ test('deleting a plan leaves no orphaned workouts, groups or exercises', async (
   const errors = failOnConsoleErrors(page);
   await openPlan(page);
 
-  await planCard(page).getByLabel('ערוך תכנית').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק תכנית' }).click();
-  await expect(page.getByRole('dialog').last()).toContainText('תמחק את התכנית ואת כל האימונים שלה');
+  await planCard(page).getByLabel('מחק תכנית').click();
+  await expect(page.getByRole('dialog')).toContainText('תמחק את התכנית ואת כל האימונים שלה');
   await confirmDelete(page).click();
 
   await expect(page.getByText('אין תכניות')).toBeVisible();
@@ -401,9 +385,7 @@ test('deleting a plan leaves no orphaned workouts, groups or exercises', async (
   // The first plan created into an empty database becomes the active one.
   await page.goto('/#/plan');
   await page.getByRole('button', { name: 'צור תכנית' }).click();
-  // The last plan left is the active one, and there is nothing to switch to.
-  await expect(page.getByRole('heading', { name: 'תכנית חדשה' })).toBeVisible();
-  await expect(planPill(page, 'תכנית חדשה')).toHaveCount(0);
+  await expect(planPill(page, 'תכנית חדשה')).toContainText('פעילה');
 
   expect(errors).toEqual([]);
 });
@@ -415,7 +397,7 @@ test('an edit made in the plan is what the logger shows next time the workout is
   await openPlan(page);
   await expandWorkout(page, 'UA', 'Upper A');
 
-  await openExercise(exerciseRow(page, 'Upper A', 'Barbell Bench Press'));
+  await exerciseRow(page, 'Upper A', 'Barbell Bench Press').getByLabel('ערוך').click();
   await textField(page, 'שם תרגיל').fill('לחיצת חזה במוט');
   await numField(page, 'סטים').fill('2');
   await numField(page, 'מנוחה (שניות)').fill('120');
@@ -423,8 +405,7 @@ test('an edit made in the plan is what the logger shows next time the workout is
   await expect(exerciseRow(page, 'Upper A', 'לחיצת חזה במוט')).toBeVisible();
 
   // Delete a second exercise so the planned-set total has to be recomputed.
-  await openExercise(exerciseRow(page, 'Upper A', 'Lateral Raise'));
-  await page.getByRole('dialog').getByRole('button', { name: 'הסר תרגיל' }).click();
+  await exerciseRow(page, 'Upper A', 'Lateral Raise').getByLabel('הסר תרגיל').click();
   await page.getByRole('dialog').getByRole('button', { name: 'הוצא', exact: true }).click();
   await expect(exerciseRow(page, 'Upper A', 'Lateral Raise')).toBeHidden();
 
@@ -433,7 +414,7 @@ test('an edit made in the plan is what the logger shows next time the workout is
   await expect(page.getByRole('heading', { name: 'לחיצת חזה במוט' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Barbell Bench Press' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Lateral Raise' })).toBeHidden();
-  await expect(page.getByText('2×3-5 · מנוחה 2:00')).toBeVisible();
+  await expect(page.getByText('חזה · 2×3-5 · מנוחה 2:00')).toBeVisible();
   // 21 planned − 3 (bench 5→2) − 3 (lateral raise removed) = 15
   await expect(page.getByText('0 / 15 סטים')).toBeVisible();
 
@@ -450,14 +431,13 @@ test('deleting a workout warns about, and preserves, an unsaved session', async 
   await openWorkout(page);
   await logSet(page, 1, '60', '5');
   await logSet(page, 2, '60', '5');
-  await setWorkoutDate(page, '2026-07-24');
+  await page.getByLabel('תאריך האימון').fill('2026-07-24');
   await page.goto('/#/');
   await expect(page.getByText('אימון שלא נשמר')).toBeVisible();
 
   await openPlan(page);
-  await workoutCard(page, 'Upper A').getByLabel('ערוך').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק אימון' }).click();
-  await expect(page.getByRole('dialog').last()).toContainText('2 סטים');
+  await workoutCard(page, 'Upper A').getByLabel('מחק אימון').click();
+  await expect(page.getByRole('dialog')).toContainText('2 סטים');
   await confirmDelete(page).click();
 
   await page.goto('/#/');
@@ -470,14 +450,13 @@ test('deleting a workout warns about, and preserves, an unsaved session', async 
 test('deleting a plan warns about, and preserves, an unsaved session', async ({ page }) => {
   await openWorkout(page);
   await logSet(page, 1, '60', '5');
-  await setWorkoutDate(page, '2026-07-24');
+  await page.getByLabel('תאריך האימון').fill('2026-07-24');
   await page.goto('/#/');
   await expect(page.getByText('אימון שלא נשמר')).toBeVisible();
 
   await openPlan(page);
-  await planCard(page).getByLabel('ערוך תכנית').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק תכנית' }).click();
-  await expect(page.getByRole('dialog').last()).toContainText('1 סטים');
+  await planCard(page).getByLabel('מחק תכנית').click();
+  await expect(page.getByRole('dialog')).toContainText('1 סטים');
   await confirmDelete(page).click();
 
   await expect.poll(async () => (await table(page, 'workoutDrafts')).length).toBe(1);
@@ -489,10 +468,9 @@ test('a typed-but-unticked draft survives deleting its workout', async ({ page }
   // is worth keeping, so the cascade must not drop it (CLAUDE.md rule 7).
   await weightBox(page, 1).fill('60');
   await openPlan(page);
-  await workoutCard(page, 'Upper A').getByLabel('ערוך').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק אימון' }).click();
+  await workoutCard(page, 'Upper A').getByLabel('מחק אימון').click();
   // No ticked sets, so there is no "unsaved sets" count to warn about.
-  await expect(page.getByRole('dialog').last()).not.toContainText('סטים שטרם נשמרו');
+  await expect(page.getByRole('dialog')).not.toContainText('סטים שטרם נשמרו');
   await confirmDelete(page).click();
   await expect.poll(async () => (await table(page, 'workoutDrafts')).length).toBe(1);
 });
@@ -501,8 +479,7 @@ test('deleting the active plan promotes another one', async ({ page }) => {
   await openPlan(page);
   await addPlanBtn(page).click();
   await planPill(page, 'תכנית לדוגמה').click();
-  await planCard(page).getByLabel('ערוך תכנית').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'מחק תכנית' }).click();
+  await planCard(page).getByLabel('מחק תכנית').click();
   await confirmDelete(page).click();
 
   const plans = await table<{ isActive: boolean }>(page, 'plans');
