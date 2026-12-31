@@ -50,7 +50,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
             ביטול
           </button>
           <button className="btn-primary" onClick={save}>
-            שמור פרופיל
+            שמור
           </button>
         </>
       }
@@ -88,7 +88,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="profile-height">
-              גובה (ס״מ)
+              גובה (cm)
             </label>
             <NumberInput
               id="profile-height"
@@ -99,7 +99,7 @@ export function ProfileModal({ open, onClose, initial }: Props) {
               decimals={0}
               step={1}
               placeholder="—"
-              suffix="ס״מ"
+              suffix="cm"
             />
           </div>
           <div>
